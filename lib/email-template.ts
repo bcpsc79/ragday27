@@ -275,8 +275,8 @@ a{color:#0e1318;text-decoration:none}
             <td style="width:10px" width="10">&nbsp;</td>
             <td valign="middle">
               <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-align:center;text-decoration:underline">
-                <a href="https://ssc27.hylith.com" style="color:#2c3135;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
-                  <span style="color:#2c3135">ssc27.hylith.com</span>
+                <a href="https://hylith.com" style="color:#2c3135;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
+                  <span style="color:#2c3135">hylith.com</span>
                 </a>
               </div>
             </td>
@@ -303,7 +303,7 @@ a{color:#0e1318;text-decoration:none}
         <td width="24">&nbsp;</td>
         <td>
           <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-            <span>Made for you with&nbsp;<img alt="love" height="14" src="https://braze-images.com/appboy/communication/assets/image_assets/images/62dde73399539f763df89c34/original.png?1658709811" style="transform:translateY(2px);width:14px;height:14px" width="14">&nbsp; by Raiyan</span><br>
+            <span>Made for you with&nbsp;<img alt="love" height="14" src="https://braze-images.com/appboy/communication/assets/image_assets/images/62dde73399539f763df89c34/original.png?1658709811" style="transform:translateY(2px);width:14px;height:14px" width="14">&nbsp;by Raiyan</span><br>
             <span>If you need help, contact your class representative.</span>
           </div>
         </td>
@@ -323,11 +323,6 @@ a{color:#0e1318;text-decoration:none}
             </td>
             <td style="width:16px" width="16">&nbsp;</td>
             <td>
-              <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-                <a href="${unsubUrl}" style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
-                  <span style="color:#515559">Sign in</span>
-                </a>
-              </div>
             </td>
           </tr>
         </table>
@@ -358,7 +353,7 @@ a{color:#0e1318;text-decoration:none}
               <td style="width:16px" width="16"></td>
               <td style="width:24px" width="24">
                 <a aria-label="portfolio" href="https://raiyan.is-a.dev/" target="_blank" style="line-height:0;display:block;color:#0E1318;text-decoration:underline">
-                  <img alt="portfolio" src="https://img.icons8.com/ios-filled/48/0e1318/globe--v1.png" style="display:block;width:24px;height:24px;border:0">
+                  <img alt="portfolio" src="https://img.icons8.com/ios-filled/48/d7dade/globe--v1.png" style="display:block;width:24px;height:24px;border:0">
                 </a>
               </td>
             </tr>
