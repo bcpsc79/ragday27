@@ -21,11 +21,11 @@ export const nav = [
       { label: "Committee", href: "#" },
     ],
   },
-  { label: "Register", href: "/join" },
+  { label: "Register", href: "/join#join-form" },
   { label: "Expenses", href: "/expenses" },
 ];
 
-export const donate = { label: "Join In", href: "/join" };
+export const donate = { label: "Join In", href: "/join#join-form" };
 
 export const headline = {
   lead: "One last",
@@ -48,7 +48,7 @@ export const heroPanels = [
     heading: "No batchmate left behind",
     description:
       "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 15 December, and make the day loud. It won’t be the same without you.",
-    cta: { label: "Register Now", href: "/join" },
+    cta: { label: "Register Now", href: "/join#join-form" },
     image: `${photo}/school-courtyard.jpg`,
   },
   {
@@ -78,7 +78,7 @@ export const signup = {
 export const pillars = [
   {
     headline: "One batch, one unforgettable day",
-    link: { label: "Include me", href: "/join" },
+    link: { label: "Include me", href: "/join#join-form" },
   },
   {
     headline: "Money you can track, down to the last taka",
@@ -106,7 +106,7 @@ export const activationGroups = [
     {
       category: "Registration",
       title: "Calling all of SSC 27: your Rag Day spot starts here",
-      cta: { label: "Register now", href: "/join" },
+      cta: { label: "Register now", href: "/join#join-form" },
       image: `${photo}/school-main-gate.jpg`,
     },
     {
@@ -163,7 +163,7 @@ export const spotlight = {
 export const featured = {
   title: "Join Rag Day 27",
   text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 15 December 2026.",
-  button: { label: "Register now", href: "/join" },
+  button: { label: "Register now", href: "/join#join-form" },
   image: `${photo}/school-gate-evening.jpg`,
   alt: "School entrance gate under an evening sky",
 };

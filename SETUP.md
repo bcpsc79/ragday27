@@ -18,7 +18,7 @@
    and the bKash number that receives money. Registration stays closed until
    both are saved.
 
-On the host (for example Vercel), add the same variables as `.env.local`.
+To put the site on a server, follow `deploy/SERVER.md`.
 
 ## How the money moves
 
