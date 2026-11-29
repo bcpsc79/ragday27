@@ -6,8 +6,9 @@ const photo = `${img}/photos`;
 
 export const brand = {
   name: "RAGDAY 27",
-  logo: `${img}/logo-ragday27.svg`,
-  footerLogo: `${img}/logo-ragday27-footer.svg`,
+  // The number after ?v= gives browsers and Cloudflare a fresh address.
+  logo: `${img}/logo-ragday27.svg?v=2`,
+  footerLogo: `${img}/logo-ragday27-footer.svg?v=2`,
 };
 
 type NavLink = { label: string; href: string };
