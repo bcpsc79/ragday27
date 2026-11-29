@@ -180,7 +180,7 @@ export function Header({ alwaysShowLogo = false }) {
                   src={brand.logo}
                   alt={`${brand.name} logo`}
                   width="145"
-                  height="25"
+                  height="19"
                 />
               </Link>
             </div>

@@ -7,8 +7,9 @@ const defaultUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: "Rag Day 27 - BCPSC SSC 27",
+  description:
+    "Rag Day 27 for the SSC 27 batch of Bogura Cantonment Public School & College, 15 December 2026.",
 };
 
 const geistSans = Geist({

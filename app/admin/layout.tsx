@@ -53,7 +53,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="rd-grid-container">
         <div className="rd-admin-bar">
           <Link href="/" aria-label={`${brand.name} homepage`}>
-            <img src={brand.logo} alt={brand.name} width="145" height="25" />
+            <img src={brand.logo} alt={brand.name} width="145" height="19" />
           </Link>
         </div>
         <Suspense
