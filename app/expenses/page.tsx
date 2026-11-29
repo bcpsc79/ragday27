@@ -22,13 +22,17 @@ type Expense = {
   category: string;
   amount: number;
   spent_on: string;
+  spent_by: string;
 };
+
+type Holder = { name: string; spent: number; money_left: number };
 
 async function Ledger() {
   const supabase = await createClient();
-  const [totals, expenses] = await Promise.all([
+  const [totals, expenses, holders] = await Promise.all([
     supabase.rpc("public_totals").single(),
     supabase.rpc("public_expenses"),
+    supabase.rpc("public_holders"),
   ]);
   if (totals.error || expenses.error) {
     return <p>The expense list isn’t available right now. Check back soon.</p>;
@@ -44,15 +48,35 @@ async function Ledger() {
           { label: "Left", value: collected - spent },
         ]}
       />
+      {!holders.error && (
+        <>
+          <h2>Who has the money</h2>
+          <Table
+            empty="No money collected yet."
+            head={["Name", "Used", "Money left"]}
+            rows={(holders.data as Holder[]).map((holder, index) => ({
+              key: `${index}-${holder.name}`,
+              cells: [
+                holder.name,
+                taka(holder.spent),
+                taka(holder.money_left),
+              ],
+            }))}
+          />
+        </>
+      )}
+
+      <h2>What it was spent on</h2>
       <Table
         empty="Nothing spent yet."
-        head={["Date", "Spent on", "Category", "Amount"]}
+        head={["Date", "Spent on", "Category", "Used by", "Amount"]}
         rows={(expenses.data as Expense[]).map((expense) => ({
           key: expense.id,
           cells: [
             day(expense.spent_on),
             expense.title,
             expense.category,
+            expense.spent_by,
             taka(expense.amount),
           ],
         }))}
