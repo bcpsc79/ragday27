@@ -1,6 +1,6 @@
 <svg data-name="symbol" width="29" height="28" viewBox="0 -2 170 192" fill="none" xmlns="http://www.w3.org/2000/svg">
   <path d="M0 0H96C139 0 166 25 166 62C166 90 150 111 124 121L170 188H114L76 128H56V188H0Z" fill="#161616"/>
   <path d="M14 44L56 188H14Z" fill="#7DEDF6"/>
-  <path d="M56 40H92C107 40 116 49 116 63S107 86 92 86H56Z" fill="#F06C13"/>
+  <path d="M56 40H92C107 40 116 49 116 63S107 86 92 86H56Z" fill="#F04438"/>
   <path d="M76 128L124 121L170 188H114Z" fill="#F7EC36"/>
 </svg>

@@ -39,7 +39,7 @@ export const heroVideo = {
   label: "SSC 27, this one is ours",
   text: "15 December 2026. One batch, one day, and way too many memories. Rag Day 27 is where BCPSC’s SSC 27 goes out with a bang.",
   image: `${photo}/hero-video.jpg`,
-  alt: "Group of people looking at each other and smiling in conversation",
+  alt: "Students in signed Rag Day shirts playing football on the school field",
   videoUrl: "https://www.youtube.com/embed/NZ3sLupVh0Y",
 };
 
@@ -50,7 +50,7 @@ export const heroPanels = [
     description:
       "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 15 December, and make the day loud. It won’t be the same without you.",
     cta: { label: "Register Now", href: "/auth/sign-up" },
-    image: `${photo}/hero-funded.jpg`,
+    image: `${photo}/school-courtyard.jpg`,
   },
   {
     label: "Follow the money",
@@ -58,7 +58,7 @@ export const heroPanels = [
     description:
       "No mystery math. No “trust me, bro”. See exactly where the Rag Day money goes: powered by our batch, open to our batch.",
     cta: { label: "See Expenses", href: "#" },
-    image: `${photo}/hero-community.jpg`,
+    image: `${photo}/school-gate-evening.jpg`,
   },
 ];
 
@@ -108,19 +108,19 @@ export const activationGroups = [
       category: "Registration",
       title: "Calling all of SSC 27: your Rag Day spot starts here",
       cta: { label: "Register now", href: "/auth/sign-up" },
-      image: `${photo}/card-incubator.jpg`,
+      image: `${photo}/school-main-gate.jpg`,
     },
     {
       category: "Your money, your business",
       title: "Open expenses so the whole batch knows what was bought and why",
       cta: { label: "Follow the money", href: "#" },
-      image: `${photo}/card-data.png`,
+      image: `${photo}/school-batch-gathering.jpg`,
     },
     {
       category: "Schedule",
       title: "15 December 2026: the full day plan is coming soon",
       cta: { label: "Peek at the plan", href: "#" },
-      image: `${photo}/card-magazine.jpg`,
+      image: `${photo}/school-auditorium.jpg`,
     },
   ],
   [
@@ -129,7 +129,7 @@ export const activationGroups = [
       title:
         "Old photos, inside jokes and classroom legends deserve one last spotlight",
       cta: { label: "Relive the good times", href: "#" },
-      image: `${photo}/card-zine.png`,
+      image: `${photo}/school-corridor.jpg`,
     },
   ],
 ];
@@ -141,22 +141,22 @@ export const spotlight = {
       role: "Organising Team",
       name: "Name coming soon",
       text: "The planners. They turn “we should totally do this” into an actual event, one checklist at a time.",
-      image: `${photo}/spotlight-1.jpg`,
-      alt: "A person standing outside in front of a body of water",
+      image: `${photo}/school-courtyard.jpg`,
+      alt: "Courtyard and staircases inside the school building",
     },
     {
       role: "Finance Team",
       name: "Name coming soon",
       text: "The keepers of the cash. Their job: collect it, spend it wisely, and show everyone exactly where it went.",
-      image: `${photo}/spotlight-2.jpg`,
-      alt: "A person standing in front of a white wall with hands clasped",
+      image: `${photo}/school-gate-evening.jpg`,
+      alt: "School entrance gate under an evening sky",
     },
     {
       role: "Creative Team",
       name: "Name coming soon",
       text: "The vibe makers. Designs, decorations and all the little things that make the day look as good as it feels.",
-      image: `${photo}/spotlight-3.jpg`,
-      alt: "A person standing in front of a black backdrop",
+      image: `${photo}/school-group-display.jpg`,
+      alt: "Students performing a group display at the school sports day",
     },
   ],
 };
@@ -165,8 +165,8 @@ export const featured = {
   title: "Join Rag Day 27",
   text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 15 December 2026.",
   button: { label: "Register now", href: "/auth/sign-up" },
-  image: `${photo}/donate.jpg`,
-  alt: "A woman looks into a crowd",
+  image: `${photo}/school-gate-evening.jpg`,
+  alt: "School entrance gate under an evening sky",
 };
 
 export const footer = {
