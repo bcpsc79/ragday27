@@ -1,39 +1,14 @@
 "use client";
 
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { CSSProperties, useState } from "react";
 import { heroPanels, heroVideo } from "./content";
 
 const TOTAL = heroPanels.length + 1;
 
 export function HeroAccordion() {
-  const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    const setWidths = () => {
-      const el = root.current;
-      if (!el) return;
-      const multiplier =
-        parseFloat(
-          getComputedStyle(el).getPropertyValue("--open-multiplier"),
-        ) || 0;
-      const units = TOTAL - 1 + multiplier;
-      const scrollbar =
-        window.innerWidth - document.documentElement.clientWidth;
-      const unit = `(100vw - ${scrollbar}px) / ${units}`;
-      el.style.setProperty("--total-units", String(units));
-      el.style.setProperty(
-        "--open-panel-width",
-        `calc(${unit} * ${multiplier})`,
-      );
-      el.style.setProperty("--closed-panel-width", `calc(${unit})`);
-    };
-    setWidths();
-    window.addEventListener("resize", setWidths);
-    return () => window.removeEventListener("resize", setWidths);
-  }, []);
 
   const open = (index: number) => {
     if (index === active) return;
@@ -69,7 +44,6 @@ export function HeroAccordion() {
     <div
       className="rd-hero-accordion"
       style={{ "--total-panels": TOTAL } as CSSProperties}
-      ref={root}
     >
       <div {...panelProps(0, "video_panel")}>
         <div className="rd-hero-accordion__panel-inner">

@@ -1110,7 +1110,7 @@ html:has(.rd-page)[lang=nl] .rd-page .rd-primary-nav-ns .rd-primary-nav-ns__menu
 .rd-page button.rd-btn-play--vimeo svg .rd-icon{fill:#fff}
 .rd-page button.rd-btn-play--vimeo:hover{background-color:#ff5c4d}
 .rd-page button.rd-btn-play--vimeo:hover svg .rd-icon{fill:#000}
-.rd-page .rd-hero-accordion{--open-multiplier: 5;--total-panels: 3;--closed-panel-width: 100% / 3;--open-panel-width: 100% / 3;display:flex;flex-direction:column;width:100%;overflow:visible;margin-bottom:3rem}
+.rd-page .rd-hero-accordion{--open-multiplier: 5;--total-panels: 3;--total-units:calc(var(--total-panels) - 1 + var(--open-multiplier));--closed-panel-width:calc(100cqw / var(--total-units));--open-panel-width:calc(100cqw * var(--open-multiplier) / var(--total-units));container-type:inline-size;display:flex;flex-direction:column;width:100%;overflow:visible;margin-bottom:3rem}
 @media print,screen and (min-width: 64em){
 .rd-page .rd-hero-accordion{flex-direction:row;margin:1rem 0 4rem}
 }
