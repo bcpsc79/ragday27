@@ -15,8 +15,8 @@ export function Footer() {
                 <img
                   src={brand.footerLogo}
                   alt={`${brand.name} logo`}
-                  width="293"
-                  height="92"
+                  width="277"
+                  height="47"
                 />
               </Link>
             </div>

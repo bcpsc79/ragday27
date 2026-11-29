@@ -179,15 +179,8 @@ export function Header({ alwaysShowLogo = false }) {
                   data-name="logo"
                   src={brand.logo}
                   alt={`${brand.name} logo`}
-                  width="153"
-                  height="48"
-                />
-                <img
-                  data-name="symbol"
-                  src={brand.symbol}
-                  alt={`${brand.name} symbol`}
-                  width="29"
-                  height="28"
+                  width="145"
+                  height="25"
                 />
               </Link>
             </div>

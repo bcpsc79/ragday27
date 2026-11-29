@@ -628,28 +628,25 @@ html:has(.rd-page){box-sizing:border-box;font-size:100%}
 .rd-page .rd-primary-nav-ns__grid{display:flex;flex-flow:row wrap;align-items:center;gap:1rem;position:relative;transition:all .3s ease-in-out}
 @media print,screen and (min-width: 64em){
 .rd-page .rd-primary-nav-ns__grid{gap:1.5rem;flex-flow:row nowrap}
-.rd-page .rd-primary-nav-ns__grid:not(.rd-hidden-wordmark){padding-left:calc(229px + 3rem)}
+.rd-page .rd-primary-nav-ns__grid:not(.rd-hidden-wordmark){padding-left:calc(145px + 3rem)}
 }
 @media print,screen and (min-width: 64em){
 .rd-page .rd-primary-nav-ns__hamburger{display:none}
 }
-.rd-page .rd-primary-nav-ns__wordmark{flex:1;height:2rem;margin:1.5rem 0;display:flex;align-items:center;transition:all .3s ease-in-out;overflow:hidden}
+.rd-page .rd-primary-nav-ns__wordmark{flex:1;min-width:0;height:2.5rem;margin:1.25rem 0;display:flex;align-items:center;transition:all .3s ease-in-out;overflow:hidden}
 @media print,screen and (min-width: 64em){
-.rd-page .rd-primary-nav-ns__wordmark{flex:0;position:absolute;left:0;width:229px;height:48px}
+.rd-page .rd-primary-nav-ns__wordmark{flex:0;position:absolute;left:0;width:145px;height:48px}
 }
 .rd-page .rd-primary-nav-ns__wordmark img{transition:all .3s ease-in-out}
 @media print,screen and (min-width: 64em){
 .rd-page .rd-primary-nav-ns__wordmark img{transition-delay:.15s}
 }
-.rd-page .rd-primary-nav-ns__wordmark img[data-name=logo]{display:none}
+.rd-page .rd-primary-nav-ns__wordmark img[data-name=logo]{display:block;width:100%;max-width:145px;height:auto}
+.rd-page .rd-primary-nav-ns__wordmark a{display:none}
 @media print,screen and (min-width: 64em){
-.rd-page .rd-primary-nav-ns__wordmark img[data-name=logo]{display:block}
+.rd-page .rd-primary-nav-ns__wordmark a{display:block}
 }
-.rd-page .rd-primary-nav-ns__wordmark img[data-name=symbol]{display:block}
-@media print,screen and (min-width: 64em){
-.rd-page .rd-primary-nav-ns__wordmark img[data-name=symbol]{display:none}
-}
-.rd-page .rd-primary-nav-ns__wordmark.rd-hidden img{transform:translateY(120%)}
+.rd-page .rd-primary-nav-ns__wordmark.rd-hidden img{transform:translateY(200%)}
 @media print,screen and (min-width: 64em){
 .rd-page .rd-primary-nav-ns__wordmark.rd-hidden img{transition-delay:0ms}
 }

@@ -7,7 +7,6 @@ const photo = `${img}/photos`;
 export const brand = {
   name: "Rag Day 27",
   logo: `${img}/logo.svg`,
-  symbol: `${img}/symbol.svg`,
   footerLogo: `${img}/logo-footer.svg`,
 };
 
@@ -22,8 +21,8 @@ export const nav = [
       { label: "Committee", href: "#" },
     ],
   },
-  { label: "Register", href: "/auth/sign-up" },
-  { label: "Expenses", href: "#" },
+  { label: "Register", href: "/join" },
+  { label: "Expenses", href: "/expenses" },
 ];
 
 export const donate = { label: "Join In", href: "/join" };
@@ -49,7 +48,7 @@ export const heroPanels = [
     heading: "No batchmate left behind",
     description:
       "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 15 December, and make the day loud. It won’t be the same without you.",
-    cta: { label: "Register Now", href: "/auth/sign-up" },
+    cta: { label: "Register Now", href: "/join" },
     image: `${photo}/school-courtyard.jpg`,
   },
   {
@@ -57,7 +56,7 @@ export const heroPanels = [
     heading: "Every taka, out in the open",
     description:
       "No mystery math. No “trust me, bro”. See exactly where the Rag Day money goes: powered by our batch, open to our batch.",
-    cta: { label: "See Expenses", href: "#" },
+    cta: { label: "See Expenses", href: "/expenses" },
     image: `${photo}/school-gate-evening.jpg`,
   },
 ];
@@ -79,11 +78,11 @@ export const signup = {
 export const pillars = [
   {
     headline: "One batch, one unforgettable day",
-    link: { label: "Include me", href: "#" },
+    link: { label: "Include me", href: "/join" },
   },
   {
     headline: "Money you can track, down to the last taka",
-    link: { label: "Check the expenses", href: "#" },
+    link: { label: "Check the expenses", href: "/expenses" },
   },
   {
     headline: "Made by SSC 27, for SSC 27",
@@ -107,13 +106,13 @@ export const activationGroups = [
     {
       category: "Registration",
       title: "Calling all of SSC 27: your Rag Day spot starts here",
-      cta: { label: "Register now", href: "/auth/sign-up" },
+      cta: { label: "Register now", href: "/join" },
       image: `${photo}/school-main-gate.jpg`,
     },
     {
       category: "Your money, your business",
       title: "Open expenses so the whole batch knows what was bought and why",
-      cta: { label: "Follow the money", href: "#" },
+      cta: { label: "Follow the money", href: "/expenses" },
       image: `${photo}/school-batch-gathering.jpg`,
     },
     {
@@ -164,7 +163,7 @@ export const spotlight = {
 export const featured = {
   title: "Join Rag Day 27",
   text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 15 December 2026.",
-  button: { label: "Register now", href: "/auth/sign-up" },
+  button: { label: "Register now", href: "/join" },
   image: `${photo}/school-gate-evening.jpg`,
   alt: "School entrance gate under an evening sky",
 };
@@ -172,9 +171,10 @@ export const featured = {
 export const footer = {
   internal: [
     { label: "About Rag Day", href: "#" },
-    { label: "Expense Report", href: "#" },
+    { label: "Expense Report", href: "/expenses" },
     { label: "Schedule", href: "#" },
     { label: "Committee", href: "#" },
+    { label: "Team sign in", href: "/auth/login" },
   ],
   external: [
     { label: "Contact", href: "#" },
