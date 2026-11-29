@@ -88,11 +88,13 @@ function Dropdown({
   );
 }
 
-export function Header() {
+// Pages without the big headline pass alwaysShowLogo.
+export function Header({ alwaysShowLogo = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchHeight, setSearchHeight] = useState(0);
-  const [showLogo, setShowLogo] = useState(false);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const showLogo = alwaysShowLogo || scrolledPast;
   const navRef = useRef<HTMLElement>(null);
   const searchBox = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -102,7 +104,7 @@ export function Header() {
     const headline = document.querySelector(".rd-kinetic-type-wordmark");
     if (!headline || !navRef.current) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setShowLogo(!entry.isIntersecting),
+      ([entry]) => setScrolledPast(!entry.isIntersecting),
       {
         rootMargin: `-${navRef.current.offsetHeight}px 0px 0px 0px`,
         threshold: 0.01,

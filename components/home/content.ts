@@ -26,7 +26,7 @@ export const nav = [
   { label: "Expenses", href: "#" },
 ];
 
-export const donate = { label: "Join In", href: "#donate" };
+export const donate = { label: "Join In", href: "/join" };
 
 export const headline = {
   lead: "One last",
@@ -66,8 +66,8 @@ export const signup = {
   heroTitle: "The best Rag Day starts with you. Drop your email for updates.",
   footerTitle: "Don’t miss any Rag Day news",
   consent:
-    "I'm okay with the Rag Day 27 team handling my info as explained in this",
-  privacy: { label: "Privacy Notice", href: "#" },
+    "I'm okay with the Rag Day 27 team handling my info.",
+  privacy: { label: "", href: "#" },
   emailError: "Oops, that email doesn’t look right.",
   consentError: "Tick this box first, then we’re good to go.",
   // Nothing collects signups yet, so submitting shows the failure message.
@@ -79,7 +79,7 @@ export const signup = {
 export const pillars = [
   {
     headline: "One batch, one unforgettable day",
-    link: { label: "Count me in", href: "#" },
+    link: { label: "Include me", href: "#" },
   },
   {
     headline: "Money you can track, down to the last taka",

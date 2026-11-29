@@ -19,7 +19,7 @@ import { SignupForm } from "./signup-form";
 import { Spotlight } from "./spotlight";
 import { Wordmark } from "./wordmark";
 
-function Block({ children }: { children: ReactNode }) {
+export function Block({ children }: { children: ReactNode }) {
   return (
     <div className="rd-streamfield-block-wrapper">
       <div className="rd-grid-container">
@@ -31,7 +31,7 @@ function Block({ children }: { children: ReactNode }) {
   );
 }
 
-function Title({ shape, children }: { shape: string; children: string }) {
+export function Title({ shape, children }: { shape: string; children: string }) {
   return (
     <Block>
       <div className={`rd-title-block rd-title-block--${shape}`}>
