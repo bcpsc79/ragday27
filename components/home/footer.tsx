@@ -1,8 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import { brand, donate, footer, signup } from "./content";
+import { brand, donate, footer } from "./content";
 import { RollText } from "./roll-text";
-import { SignupForm } from "./signup-form";
 
 export function Footer() {
   return (
@@ -20,29 +19,30 @@ export function Footer() {
                 />
               </Link>
             </div>
-            <div className="rd-site-footer-ns__newsletter-form">
-              <SignupForm id={2} title={signup.footerTitle} />
-            </div>
           </div>
           <div className="rd-site-footer-ns__grid-cell rd-site-footer-ns__links rd-body-text-regular">
-            {(["internal", "external"] as const).map((group) => (
-              <ul className={`rd-${group}`} key={group}>
-                {footer[group].map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      // the stylesheet adds the outbound arrow to these
-                      target={group === "external" ? "_blank" : undefined}
-                      rel={
-                        group === "external" ? "noopener noreferrer" : undefined
-                      }
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ))}
+            {(["internal", "external"] as const)
+              .filter((group) => footer[group].length > 0)
+              .map((group) => (
+                <ul className={`rd-${group}`} key={group}>
+                  {footer[group].map((link) => (
+                    <li key={link.label}>
+                      <a
+                        href={link.href}
+                        // the stylesheet adds the outbound arrow to these
+                        target={group === "external" ? "_blank" : undefined}
+                        rel={
+                          group === "external"
+                            ? "noopener noreferrer"
+                            : undefined
+                        }
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ))}
           </div>
           <div className="rd-site-footer-ns__grid-cell rd-site-footer-ns__cta">
             <a className="rd-btn-primary rd-dark-mode" href={donate.href}>
@@ -89,6 +89,8 @@ export function Footer() {
                     href={item.href}
                     className="rd-site-footer-ns__social-link"
                     aria-label={item.label}
+                    target="_blank"
+                    rel="noopener noreferrer"
                   >
                     <i className={`rd-icon-${item.icon}`} />
                   </a>

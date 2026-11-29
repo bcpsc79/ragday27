@@ -824,16 +824,14 @@ html:has(.rd-page)[lang=nl] .rd-page .rd-primary-nav-ns .rd-primary-nav-ns__menu
 .rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link{display:block;height:1.5rem;width:1.5rem}
 .rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link:hover svg path{fill:#ff7566}
 .rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link [class*=icon-]{width:100%;height:100%;display:block;background-size:contain;background-repeat:no-repeat;background-position:center}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-bluesky{background-image:url("/rd/img/icons/social-bluesky-white.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-bluesky:hover{background-image:url("/rd/img/icons/social-bluesky-orange.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-facebook{background-image:url("/rd/img/icons/social-facebook-white.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-facebook:hover{background-image:url("/rd/img/icons/social-facebook-orange.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-x{background-image:url("/rd/img/icons/social-x-white.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-x:hover{background-image:url("/rd/img/icons/social-x-orange.svg")}
 .rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-instagram{background-image:url("/rd/img/icons/social-instagram-white.svg")}
 .rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-instagram:hover{background-image:url("/rd/img/icons/social-instagram-orange.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-linkedin{background-image:url("/rd/img/icons/social-linkedin-white.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-linkedin:hover{background-image:url("/rd/img/icons/social-linkedin-orange.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-spotify{background-image:url("/rd/img/icons/social-spotify-white.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-spotify:hover{background-image:url("/rd/img/icons/social-spotify-orange.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-tiktok{background-image:url("/rd/img/icons/social-tiktok-white.svg")}
-.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-tiktok:hover{background-image:url("/rd/img/icons/social-tiktok-orange.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-portfolio{background-image:url("/rd/img/icons/social-portfolio-white.svg")}
+.rd-page .rd-site-footer-ns__legals .rd-social-links .rd-site-footer-ns__social-link .rd-icon-portfolio:hover{background-image:url("/rd/img/icons/social-portfolio-orange.svg")}
 .rd-page .rd-newsletter-signup{background-color:#ff7566;border-top-right-radius:1.5rem;border-bottom-left-radius:1.5rem;padding:2.5rem 1rem 2rem;margin-bottom:2rem;position:relative}
 @media print,screen and (min-width: 40em){
 .rd-page .rd-newsletter-signup{border-top-right-radius:2rem;border-bottom-left-radius:2rem;padding:2rem}
