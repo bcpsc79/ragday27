@@ -6,8 +6,10 @@
    `supabase/migrations/` as a whole, oldest first.
 2. **Close public sign-up.** Authentication, Sign In / Providers, switch off
    "Allow new users to sign up".
-3. **Email.** In `.env.local` fill in `SMTP_USER` and `SMTP_PASS`. For Gmail,
-   turn on 2-step verification and create an App Password.
+3. **Email.** In `.env.local` fill in `MAILTRAP_API_KEY` (a Mailtrap API token)
+   and set `MAIL_FROM=ssc27@hylith.com`. The sender's domain must be verified in
+   Mailtrap under Sending Domains. Sent mail is listed at
+   https://mailtrap.io/sending/email_logs.
 4. **First admin.**
 
    ```
