@@ -3,9 +3,9 @@ import { HomePage } from "@/components/home/home-page";
 import "@/components/home/home.css";
 
 export const metadata: Metadata = {
-  title: "Welcome to Mozilla Foundation - Mozilla Foundation",
+  title: "Rag Day 27 - BCPSC SSC 27",
   description:
-    "With over two decades of global impact, Mozilla Foundation continues to lead the movement for a better technology future,powered by people, open by design, and fueled by imagination.",
+    "Rag Day 27 for the SSC 27 batch of Bogura Cantonment Public School & College, 15 December 2026. Register and see exactly where the money goes.",
 };
 
 export default function Home() {

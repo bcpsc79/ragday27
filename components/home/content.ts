@@ -5,157 +5,156 @@ const img = "/rd/img";
 const photo = `${img}/photos`;
 
 export const brand = {
-  name: "Mozilla Foundation",
+  name: "Rag Day 27",
   logo: `${img}/logo.svg`,
   symbol: `${img}/symbol.svg`,
   footerLogo: `${img}/logo-footer.svg`,
 };
 
 export const nav = [
-  { label: "Meet Mozilla", href: "#" },
+  { label: "Our Story", href: "#" },
   {
-    label: "What We Do",
+    label: "The Event",
     href: "#",
     children: [
-      { label: "Imagine", href: "#" },
-      { label: "Co-create", href: "#" },
-      { label: "Mobilize", href: "#" },
+      { label: "About", href: "#" },
+      { label: "Schedule", href: "#" },
+      { label: "Committee", href: "#" },
     ],
   },
-  { label: "Join Us", href: "/auth/sign-up" },
-  { label: "Nothing Personal", href: "#" },
+  { label: "Register", href: "/auth/sign-up" },
+  { label: "Expenses", href: "#" },
 ];
 
-export const donate = { label: "Donate", href: "#donate" };
+export const donate = { label: "Join In", href: "#donate" };
 
 export const headline = {
-  lead: "Make good",
-  phrases: ["tech the norm", "things together", "ideas matter"],
+  lead: "One last",
+  phrases: ["day together", "big memory", "batch party"],
   screenReader:
-    "Make good tech the norm. Make good things together. Make good ideas matter",
+    "One last day together. One last big memory. One last batch party",
 };
 
 export const heroVideo = {
-  label: "Stand up for a better internet",
-  text: "Hear from Mozilla Foundation’s Executive Director Nabiha Syed on why she is defiantly optimistic that the future of technology can be good, and we all need to roll up our sleeves to make it happen together.",
+  label: "SSC 27, this one is ours",
+  text: "15 December 2026. One batch, one day, and way too many memories. Rag Day 27 is where BCPSC’s SSC 27 goes out with a bang.",
   image: `${photo}/hero-video.jpg`,
   alt: "Group of people looking at each other and smiling in conversation",
-  videoUrl: "https://vimeo.com/1106211522",
+  videoUrl: "https://www.youtube.com/embed/NZ3sLupVh0Y",
 };
 
 export const heroPanels = [
   {
-    label: "Get your idea funded",
-    heading: "Building a better tech future? We'll fund you",
+    label: "Grab your spot",
+    heading: "No batchmate left behind",
     description:
-      "Our grantmaking supports changemakers building better. We're looking for who innovators are building the alternatives a better future demands. We support great work to scale without compromise.",
-    cta: { label: "Get Funded", href: "#" },
+      "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 15 December, and make the day loud. It won’t be the same without you.",
+    cta: { label: "Register Now", href: "/auth/sign-up" },
     image: `${photo}/hero-funded.jpg`,
   },
   {
-    label: "Be part of our community",
-    heading: "Let’s roll up our sleeves",
+    label: "Follow the money",
+    heading: "Every taka, out in the open",
     description:
-      "Our tech future is not inevitable,it’s a design choice. And we can choose differently together. Join us to build a tech future: Powered by people. Open by design.",
-    cta: { label: "Take Action", href: "/auth/sign-up" },
+      "No mystery math. No “trust me, bro”. See exactly where the Rag Day money goes: powered by our batch, open to our batch.",
+    cta: { label: "See Expenses", href: "#" },
     image: `${photo}/hero-community.jpg`,
   },
 ];
 
 export const signup = {
-  heroTitle:
-    "The Internet we deserve starts with you. Sign up for our newsletter.",
-  footerTitle: "Stay updated with our newsletter",
-  consent: "I'm okay with Mozilla handling my info as explained in this",
+  heroTitle: "The best Rag Day starts with you. Drop your email for updates.",
+  footerTitle: "Don’t miss any Rag Day news",
+  consent:
+    "I'm okay with the Rag Day 27 team handling my info as explained in this",
   privacy: { label: "Privacy Notice", href: "#" },
-  emailError: "Please enter a valid email address.",
-  consentError: "Please check this box if you want to proceed.",
+  emailError: "Oops, that email doesn’t look right.",
+  consentError: "Tick this box first, then we’re good to go.",
   // Nothing collects signups yet, so submitting shows the failure message.
   failed:
-    "Something went wrong and your signup wasn't completed. Please try again later.",
+    "Email updates aren’t switched on yet, so this didn’t go through. Please check back soon.",
   button: "Sign Up",
 };
 
 export const pillars = [
   {
-    headline: "We're building alternative digital futures",
-    link: { label: "Calling all builders", href: "#" },
+    headline: "One batch, one unforgettable day",
+    link: { label: "Count me in", href: "#" },
   },
   {
-    headline: "Tech education that empowers, for everyone",
-    link: { label: "Learn with us", href: "#" },
+    headline: "Money you can track, down to the last taka",
+    link: { label: "Check the expenses", href: "#" },
   },
   {
-    headline: "Powered by our people and purpose",
-    link: { label: "Let's mobilize", href: "#" },
+    headline: "Made by SSC 27, for SSC 27",
+    link: { label: "Meet the team", href: "#" },
   },
 ];
 
 export const impact = {
-  title: "Impact",
+  title: "By the Numbers",
   stats: [
-    { value: "6m+", label: "People in our global movement" },
-    { value: "1m+", label: "Global voices donated for a more diverse internet" },
-    { value: "$35m", label: "Grants awarded for a good technology future" },
+    { value: "27", label: "Our SSC batch, one big squad" },
+    { value: "15", label: "December 2026, save the date" },
+    { value: "100%", label: "Of spending to be shown to the batch" },
   ],
 };
 
-export const force = { title: "Be a force for good technology." };
+export const force = { title: "Make it a day to remember." };
 
 export const activationGroups = [
   [
     {
-      category: "Incubator",
-      title: "Democracy x AI Cohort - Call for proposals is now open",
-      cta: { label: "Apply now", href: "#" },
+      category: "Registration",
+      title: "Calling all of SSC 27: your Rag Day spot starts here",
+      cta: { label: "Register now", href: "/auth/sign-up" },
       image: `${photo}/card-incubator.jpg`,
     },
     {
-      category: "Your dataset, your power",
-      title: "Mozilla Data Collective is rebuilding the AI data ecosystem with communities at the centre",
-      cta: { label: "Join MDC:Create, Curate, Control", href: "#" },
+      category: "Your money, your business",
+      title: "Open expenses so the whole batch knows what was bought and why",
+      cta: { label: "Follow the money", href: "#" },
       image: `${photo}/card-data.png`,
     },
     {
-      category: "Be inspired",
-      title:
-        "Nothing Personal: A counterculture magazine for independent thinkers",
-      cta: { label: "Read from the front lines of digital culture", href: "#" },
+      category: "Schedule",
+      title: "15 December 2026: the full day plan is coming soon",
+      cta: { label: "Peek at the plan", href: "#" },
       image: `${photo}/card-magazine.jpg`,
     },
   ],
   [
     {
-      category: "Creative Futures",
+      category: "Memories",
       title:
-        "Imagine Intel zine examines how artists and creative workers are approaching creative purpose at the Dawn of AI",
-      cta: { label: "Check out the digital zine", href: "#" },
+        "Old photos, inside jokes and classroom legends deserve one last spotlight",
+      cta: { label: "Relive the good times", href: "#" },
       image: `${photo}/card-zine.png`,
     },
   ],
 ];
 
 export const spotlight = {
-  title: "Community Spotlight",
+  title: "Meet the Crew",
   people: [
     {
-      role: "Festival Wrangler",
-      name: "Surabhi Srivastava",
-      text: "Surabhi explores how media can be a lever to drive social impact at RNW Media in the Netherlands. She is focused on the intersection of media and AI ethics. She wants real impact for her community, where \"diverse groups of people have a voice, and the decision-making power to co-design and co-create tech that serves public interest.\"",
+      role: "Organising Team",
+      name: "Name coming soon",
+      text: "The planners. They turn “we should totally do this” into an actual event, one checklist at a time.",
       image: `${photo}/spotlight-1.jpg`,
       alt: "A person standing outside in front of a body of water",
     },
     {
-      role: "Faculty",
-      name: "Dr. Mary Mwadulo",
-      text: "Dr. Mary is reimagining tech education in Kenya. As the Dean of Computing and Informatics at Meru University, she's bridging the gap between what her students are learning and the real challenges in their communities. For her, building better technology starts with listening, \"it's not just about coding, it's about understanding people's needs.\"",
+      role: "Finance Team",
+      name: "Name coming soon",
+      text: "The keepers of the cash. Their job: collect it, spend it wisely, and show everyone exactly where it went.",
       image: `${photo}/spotlight-2.jpg`,
       alt: "A person standing in front of a white wall with hands clasped",
     },
     {
-      role: "Common Voice",
-      name: "Irvin Chen",
-      text: "Irvin is inspiring more people to build a better digital future. As a longtime contributor and volunteer community lead for the Mozilla Taiwan Community, Irvin is passionate about turning open-source technology into local impact. He has dedicated years to projects like Firefox, Support Mozilla (SUMO), MDN, and Common Voice.",
+      role: "Creative Team",
+      name: "Name coming soon",
+      text: "The vibe makers. Designs, decorations and all the little things that make the day look as good as it feels.",
       image: `${photo}/spotlight-3.jpg`,
       alt: "A person standing in front of a black backdrop",
     },
@@ -163,26 +162,26 @@ export const spotlight = {
 };
 
 export const featured = {
-  title: "Donate to Mozilla Foundation",
-  text: "Together we have the power to make good on the promise of the Internet. Join our global movement and make a contribution today to shape the future of technology.",
-  button: { label: "Donate now", href: "#" },
+  title: "Join Rag Day 27",
+  text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 15 December 2026.",
+  button: { label: "Register now", href: "/auth/sign-up" },
   image: `${photo}/donate.jpg`,
   alt: "A woman looks into a crowd",
 };
 
 export const footer = {
   internal: [
-    { label: "Licensing", href: "#" },
-    { label: "Annual Reports & Financials", href: "#" },
-    { label: "Press Center", href: "#" },
-    { label: "Grantmaking", href: "#" },
+    { label: "About Rag Day", href: "#" },
+    { label: "Expense Report", href: "#" },
+    { label: "Schedule", href: "#" },
+    { label: "Committee", href: "#" },
   ],
   external: [
-    { label: "Careers", href: "#" },
+    { label: "Contact", href: "#" },
     { label: "Privacy", href: "#" },
     { label: "Cookies", href: "#" },
-    { label: "Legal", href: "#" },
-    { label: "Participation guidelines", href: "#" },
+    { label: "Terms", href: "#" },
+    { label: "Batch guidelines", href: "#" },
   ],
   languageLabel: "Language",
   languages: [
@@ -196,10 +195,10 @@ export const footer = {
     ["pl", "Polski"],
     ["pt-BR", "Português"],
   ],
-  legal: "Mozilla Foundation is a global non-profit and parent of the",
-  parent: { label: "Mozilla Corporation", href: "#" },
-  licenseLead: ". Most content available under a",
-  license: { label: "Creative Commons license", href: "#" },
+  legal: "Rag Day 27 is brought to you by the SSC 27 batch of",
+  parent: { label: "Bogura Cantonment Public School & College", href: "#" },
+  licenseLead: ". See you on",
+  license: { label: "15 December 2026", href: "#" },
   social: [
     { label: "Bluesky", icon: "bluesky", href: "#" },
     { label: "Instagram", icon: "instagram", href: "#" },

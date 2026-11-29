@@ -65,8 +65,6 @@ export function HeroAccordion() {
     onTransitionEnd: () => leaving === index && setLeaving(null),
   });
 
-  const videoId = heroVideo.videoUrl.split("/").pop();
-
   return (
     <div
       className="rd-hero-accordion"
@@ -106,8 +104,9 @@ export function HeroAccordion() {
               </div>
               {playing && (
                 <iframe
-                  src={`https://player.vimeo.com/video/${videoId}?autoplay=1&muted=1`}
-                  allow="autoplay; fullscreen; picture-in-picture"
+                  src={`${heroVideo.videoUrl}?autoplay=1&mute=1`}
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
                   title={heroVideo.label}
                 />

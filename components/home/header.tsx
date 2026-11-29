@@ -177,7 +177,7 @@ export function Header() {
                   data-name="logo"
                   src={brand.logo}
                   alt={`${brand.name} logo`}
-                  width="229"
+                  width="153"
                   height="48"
                 />
                 <img

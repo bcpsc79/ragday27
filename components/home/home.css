@@ -265,6 +265,8 @@ html:has(.rd-page){box-sizing:border-box;font-size:100%}
 .rd-page .rd-impact-number-block .rd-impact-stat__digit--2{animation-name:counting-large}
 }
 .rd-page .rd-impact-number-block .rd-impact-stat__digit--2.rd-animate{animation-play-state:running}
+.rd-page .rd-impact-number-block .rd-impact-stat__digit--3{animation:counting-large .4s steps(10) forwards;animation-iteration-count:5;animation-play-state:paused}
+.rd-page .rd-impact-number-block .rd-impact-stat__digit--3.rd-animate{animation-play-state:running}
 .rd-page .rd-impact-number-block .rd-impact-stat:nth-child(3n+1) .rd-impact-stat__number{background-color:#ed550a;background-image:url("/rd/img/shapes/blue/blue200-1.svg")}
 .rd-page .rd-impact-number-block .rd-impact-stat:nth-child(3n+2) .rd-impact-stat__number{background-color:#f7ec36;background-image:url("/rd/img/shapes/green/green200-1.svg")}
 .rd-page .rd-impact-number-block .rd-impact-stat:nth-child(3n+3) .rd-impact-stat__number{background-color:#0057d4;background-image:url("/rd/img/shapes/orange/orange200-1.svg")}

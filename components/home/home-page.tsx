@@ -56,7 +56,7 @@ export function HomePage() {
       <div className="rd-main-content-wrapper">
         <div className="rd-grid-container">
           <div className="rd-grid-x">
-            <div className="rd-cell rd-small-10 rd-medium-9">
+            <div className="rd-cell rd-small-12">
               <div className="rd-kinetic-type-wordmark">
                 <Wordmark />
               </div>
