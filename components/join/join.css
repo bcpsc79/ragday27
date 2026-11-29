@@ -1,0 +1,260 @@
+/* Join In page. Reuses the homepage colors, shapes and corner style.
+   Base rules are for phones, wider screens are added by the media queries. */
+
+.rd-page.rd-template-join main {
+  overflow-x: clip;
+}
+
+/* Hero */
+.rd-page .rd-join-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-top: 1rem;
+}
+
+.rd-page .rd-join-hero__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.rd-page.rd-redesign .rd-join-hero__title {
+  position: relative;
+  margin: 0;
+  padding-top: 3.5rem;
+  font-size: clamp(3.5rem, 21vw, 8rem);
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+}
+
+.rd-page .rd-join-hero__title::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5.5rem;
+  height: 3.25rem;
+  background: url("/rd/img/handdrawn/title-rays.svg") no-repeat center / contain;
+}
+
+.rd-page .rd-join-hero__text {
+  max-width: 30rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.rd-page .rd-join-hero__copy .rd-btn-primary {
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+.rd-page .rd-join-hero__collage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rd-page .rd-join-tile {
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+}
+
+.rd-page .rd-join-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  transition: transform 0.5s ease;
+}
+
+.rd-page .rd-join-tile:hover img {
+  transform: scale(1.05);
+}
+
+.rd-page .rd-join-tile--trapezoid {
+  background: #50c9f0;
+}
+
+.rd-page .rd-join-tile--trapezoid img {
+  mask-image: url("/rd/img/spotlight/trapezoid-mask.svg");
+}
+
+.rd-page .rd-join-tile--circle {
+  background: #f7ec36;
+  border-bottom-right-radius: 3rem;
+}
+
+.rd-page .rd-join-tile--circle img {
+  mask-image: url("/rd/img/spotlight/circle-mask.svg");
+}
+
+.rd-page .rd-join-tile--date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #e5372e;
+  border-top-right-radius: 3rem;
+  font-family: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 600;
+  text-align: center;
+}
+
+.rd-page .rd-join-tile--date strong {
+  font-size: clamp(4rem, 20vw, 10rem);
+  font-weight: 600;
+  line-height: 0.85;
+}
+
+.rd-page .rd-join-tile--date span {
+  font-size: clamp(1rem, 4.5vw, 1.75rem);
+}
+
+.rd-page .rd-join-tile--cutout {
+  background: #53e17c;
+}
+
+.rd-page .rd-join-tile--cutout img {
+  mask-image: url("/rd/img/spotlight/square-cutout-mask.svg");
+}
+
+/* Form */
+.rd-page .rd-join-anchor {
+  scroll-margin-top: 5.5rem;
+}
+
+.rd-page .rd-join-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 50rem;
+  margin: 0 auto;
+}
+
+.rd-page .rd-join-form__note {
+  margin: 0;
+}
+
+.rd-page .rd-join-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+}
+
+.rd-page.rd-redesign .rd-join-panel__title {
+  margin: 0;
+}
+
+.rd-page .rd-join-panel--blue {
+  background: #50c9f0;
+  border-top-right-radius: 2rem;
+}
+
+.rd-page .rd-join-panel--green {
+  background: #53e17c;
+  border-bottom-left-radius: 2rem;
+}
+
+.rd-page .rd-join-panel--yellow {
+  background: #f7ec36;
+  border-top-left-radius: 2rem;
+}
+
+.rd-page .rd-join-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.rd-page .rd-join-form__finish {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.rd-page .rd-join-form__finish a {
+  color: inherit;
+}
+
+.rd-page .rd-join-form__finish .moz-button,
+.rd-page .rd-join-form__finish .moz-message-bar {
+  align-self: stretch;
+}
+
+.rd-page .rd-join-form__finish .moz-button {
+  justify-content: center;
+  width: 100%;
+}
+
+@media print, screen and (min-width: 40em) {
+  .rd-page .rd-join-hero__copy .rd-btn-primary,
+  .rd-page .rd-join-form__finish .moz-button {
+    align-self: flex-start;
+    width: max-content;
+  }
+
+  .rd-page .rd-join-hero__text {
+    font-size: 1.25rem;
+  }
+
+  .rd-page .rd-join-tile--circle {
+    border-bottom-right-radius: 6rem;
+  }
+
+  .rd-page .rd-join-tile--date {
+    border-top-right-radius: 6rem;
+  }
+
+  .rd-page .rd-join-form {
+    gap: 2rem;
+  }
+
+  .rd-page .rd-join-panel {
+    padding: 2rem;
+  }
+
+  .rd-page .rd-join-panel--blue {
+    border-top-right-radius: 4rem;
+  }
+
+  .rd-page .rd-join-panel--green {
+    border-bottom-left-radius: 4rem;
+  }
+
+  .rd-page .rd-join-panel--yellow {
+    border-top-left-radius: 4rem;
+  }
+
+  .rd-page .rd-join-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+}
+
+@media print, screen and (min-width: 64em) {
+  .rd-page .rd-join-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+    padding-top: 3rem;
+  }
+
+  .rd-page.rd-redesign .rd-join-hero__title {
+    font-size: clamp(7rem, 13vw, 9.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-page .rd-join-tile img {
+    transition: none;
+  }
+}
