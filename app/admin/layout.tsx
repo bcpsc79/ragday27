@@ -1,0 +1,60 @@
+/* eslint-disable @next/next/no-img-element */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ReactNode, Suspense } from "react";
+import { AdminNav, SignOutButton } from "@/components/admin/nav";
+import { brand } from "@/components/home/content";
+import { getSession } from "@/lib/auth";
+import "@/components/home/home.css";
+import "@/components/acorn/acorn.css";
+import "@/components/admin/admin.css";
+
+export const metadata: Metadata = {
+  title: "Team - Rag Day 27",
+  robots: { index: false },
+};
+
+async function Shell({ children }: { children: ReactNode }) {
+  const { staff } = await getSession();
+
+  if (!staff) {
+    return (
+      <main className="rd-admin-main">
+        <h1>No access</h1>
+        <p>This account isn’t on the team. Ask the admin to add you.</p>
+        <div>
+          <SignOutButton />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <div className="rd-admin-bar">
+        <p>
+          <strong>{staff.full_name}</strong> ({staff.role})
+        </p>
+        <AdminNav admin={staff.role === "admin"} />
+      </div>
+      <main className="rd-admin-main">{children}</main>
+    </>
+  );
+}
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="rd-page rd-redesign rd-default">
+      <div className="rd-grid-container">
+        <div className="rd-admin-bar">
+          <Link href="/" aria-label={`${brand.name} homepage`}>
+            <img src={brand.logo} alt={brand.name} width="145" height="25" />
+          </Link>
+        </div>
+        <Suspense fallback={<p className="rd-admin-main">Loading...</p>}>
+          <Shell>{children}</Shell>
+        </Suspense>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,296 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin, requireStaff } from "@/lib/auth";
+import { sendOutcome } from "@/lib/mail";
+import { CATEGORIES } from "@/lib/money";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export type Result = { ok: boolean; message: string };
+
+const fail = (message: string): Result => ({ ok: false, message });
+
+const text = (data: FormData, key: string) =>
+  String(data.get(key) ?? "").trim();
+
+/** Whole number, or NaN for anything else. */
+const whole = (data: FormData, key: string) => {
+  const value = text(data, key);
+  return /^-?\d+$/.test(value) ? Number(value) : NaN;
+};
+
+// Row level security filters silently, so an empty result means nothing changed.
+function finish(
+  result: { data: unknown[] | null; error: { message: string } | null },
+  message: string,
+): Result {
+  if (result.error) return fail(result.error.message);
+  if (!result.data?.length) return fail("Nothing changed. Reload the page.");
+  revalidatePath("/admin", "layout");
+  return { ok: true, message };
+}
+
+export async function addExpense(data: FormData): Promise<Result> {
+  const { supabase, staff } = await requireStaff();
+  const title = text(data, "title");
+  const category = text(data, "category");
+  const amount = whole(data, "amount");
+  const spentOn = text(data, "spent_on");
+  if (!title) return fail("Say what the money was spent on.");
+  if (!CATEGORIES.includes(category)) return fail("Pick a category.");
+  if (!(amount > 0)) return fail("Amount must be a whole number above 0.");
+  if (!spentOn) return fail("Pick the date.");
+
+  return finish(
+    await supabase
+      .from("expenses")
+      .insert({
+        manager_id: staff.id,
+        title,
+        category,
+        amount,
+        spent_on: spentOn,
+        status: staff.role === "admin" ? "approved" : "pending",
+      })
+      .select("id"),
+    staff.role === "admin" ? "Expense added." : "Sent to the admin.",
+  );
+}
+
+export async function reviewExpense(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const status = text(data, "status");
+  if (status !== "approved" && status !== "rejected") {
+    return fail("Unknown choice.");
+  }
+  return finish(
+    await supabase
+      .from("expenses")
+      .update({ status, review_note: text(data, "review_note") })
+      .eq("id", text(data, "id"))
+      .select("id"),
+    status === "approved" ? "Approved." : "Rejected.",
+  );
+}
+
+export async function deleteExpense(data: FormData): Promise<Result> {
+  const { supabase } = await requireStaff();
+  return finish(
+    await supabase
+      .from("expenses")
+      .delete()
+      .eq("id", text(data, "id"))
+      .select("id"),
+    "Deleted.",
+  );
+}
+
+export async function giveMoney(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const managerId = text(data, "manager_id");
+  const amount = whole(data, "amount");
+  if (!managerId) return fail("Pick a manager.");
+  if (!amount) return fail("Enter a whole amount. Use minus for money back.");
+  return finish(
+    await supabase
+      .from("allocations")
+      .insert({ manager_id: managerId, amount, note: text(data, "note") })
+      .select("id"),
+    "Recorded.",
+  );
+}
+
+export async function deleteAllocation(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  return finish(
+    await supabase
+      .from("allocations")
+      .delete()
+      .eq("id", text(data, "id"))
+      .select("id"),
+    "Deleted.",
+  );
+}
+
+const STUDENT = "full_name, email, payment_status, payment_note";
+
+export async function setPayment(data: FormData): Promise<Result> {
+  const { supabase, staff } = await requireAdmin();
+  const id = text(data, "id");
+  const choice = text(data, "choice");
+  const amount = whole(data, "amount");
+  const note = text(data, "payment_note");
+  const cleared = { paid_amount: null, paid_at: null, paid_by: null };
+  let change;
+
+  if (choice === "email") {
+    const { data: student, error } = await supabase
+      .from("registrations")
+      .select(STUDENT)
+      .eq("id", id)
+      .in("payment_status", ["paid", "rejected"])
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!student) return fail("Nothing to send. Reload the page.");
+    return { ok: true, message: await sendOutcome(student) };
+  }
+
+  if (choice === "paid") {
+    if (!(amount > 0)) return fail("Enter the amount received.");
+    change = {
+      payment_status: "paid",
+      payment_note: "",
+      paid_amount: amount,
+      paid_at: new Date().toISOString(),
+      paid_by: staff.id,
+    };
+  } else if (choice === "rejected") {
+    change = { ...cleared, payment_status: "rejected", payment_note: note };
+  } else if (choice === "undo") {
+    const found = await supabase
+      .from("registrations")
+      .select("bkash_number")
+      .eq("id", id)
+      .maybeSingle();
+    if (found.error) return fail(found.error.message);
+    change = {
+      ...cleared,
+      payment_status: found.data?.bkash_number ? "submitted" : "unpaid",
+      payment_note: "",
+    };
+  } else {
+    return fail("Unknown choice.");
+  }
+
+  // The status filter stops a stale page from emailing a student twice.
+  const query = supabase.from("registrations").update(change).eq("id", id);
+  const result = await (
+    choice === "undo" ? query : query.neq("payment_status", choice)
+  ).select(STUDENT);
+  const saved = finish(
+    result,
+    choice === "paid"
+      ? "Approved."
+      : choice === "rejected"
+        ? "Rejected."
+        : "Undone.",
+  );
+  if (!saved.ok || choice === "undo") return saved;
+  const mail = await sendOutcome(result.data![0]);
+  return { ok: true, message: `${saved.message} ${mail}` };
+}
+
+/** Anyone on the team confirms cash a student handed to them. */
+export async function receiveCash(data: FormData): Promise<Result> {
+  const { supabase } = await requireStaff();
+  const { data: students, error } = await supabase.rpc("receive_cash", {
+    registration: text(data, "id"),
+  });
+  if (error) return fail(error.message);
+  const student = students?.[0];
+  if (!student) return fail("Nothing changed. Reload the page.");
+  revalidatePath("/admin", "layout");
+  const mail = await sendOutcome({
+    ...student,
+    payment_status: "paid",
+    payment_note: "",
+  });
+  return {
+    ok: true,
+    message: `Received from ${student.full_name}. ${mail}`,
+  };
+}
+
+export async function deleteRegistration(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  return finish(
+    await supabase
+      .from("registrations")
+      .delete()
+      .eq("id", text(data, "id"))
+      .select("id"),
+    "Deleted.",
+  );
+}
+
+export async function saveSettings(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const fee = whole(data, "fee");
+  if (!(fee >= 1)) return fail("Fee must be a whole number above 0.");
+  const number = text(data, "bkash_number").replace(/[\s-]/g, "");
+  if (!/^01[3-9]\d{8}$/.test(number)) {
+    return fail("The bKash number needs 11 digits, starting with 01.");
+  }
+  return finish(
+    await supabase
+      .from("settings")
+      .update({
+        fee,
+        bkash_number: number,
+        bkash_method: text(data, "bkash_method"),
+      })
+      .eq("id", 1)
+      .select("id"),
+    "Saved.",
+  );
+}
+
+export async function createStaff(data: FormData): Promise<Result> {
+  await requireAdmin();
+  const fullName = text(data, "full_name");
+  const email = text(data, "email");
+  const password = String(data.get("password") ?? "");
+  const role = text(data, "role");
+  if (!fullName) return fail("Enter a name.");
+  if (!email) return fail("Enter an email.");
+  if (password.length < 8) return fail("Password needs 8 characters or more.");
+  if (role !== "admin" && role !== "manager") return fail("Pick a role.");
+
+  const admin = createAdminClient();
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (created.error) return fail(created.error.message);
+
+  const { error } = await admin
+    .from("profiles")
+    .insert({ id: created.data.user.id, full_name: fullName, role });
+  if (error) {
+    await admin.auth.admin.deleteUser(created.data.user.id);
+    return fail(error.message);
+  }
+  revalidatePath("/admin", "layout");
+  return {
+    ok: true,
+    message: `Account made. Give ${email} and the password to ${fullName}.`,
+  };
+}
+
+export async function setStaffActive(data: FormData): Promise<Result> {
+  const { staff } = await requireAdmin();
+  const id = text(data, "id");
+  if (id === staff.id) return fail("You can’t switch off your own account.");
+  const active = text(data, "active") === "yes";
+  return finish(
+    await createAdminClient()
+      .from("profiles")
+      .update({ active })
+      .eq("id", id)
+      .select("id"),
+    active ? "Account on." : "Account off.",
+  );
+}
+
+export async function resetPassword(data: FormData): Promise<Result> {
+  await requireAdmin();
+  const password = String(data.get("password") ?? "");
+  if (password.length < 8) return fail("Password needs 8 characters or more.");
+  const { error } = await createAdminClient().auth.admin.updateUserById(
+    text(data, "id"),
+    { password },
+  );
+  if (error) return fail(error.message);
+  return { ok: true, message: "Password changed." };
+}
