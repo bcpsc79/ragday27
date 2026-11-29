@@ -13,7 +13,7 @@ export async function sendOutcome(student: {
 }) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    return "No email sent: email isn’t set up yet.";
+    return "";
   }
 
   const approved = student.payment_status === "paid";
