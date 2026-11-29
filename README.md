@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/rd/img/logo-footer.svg">
-    <img src="public/rd/img/logo.svg" alt="RAGDAY'27" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="public/rd/img/logo-ragday27-footer.svg">
+    <img src="public/rd/img/logo-ragday27.svg" alt="RAGDAY'27" width="640">
   </picture>
 </p>
 
@@ -70,12 +70,15 @@ Other commands: `npm run build`, `npm start` and `npm run lint`.
 ## Logo and icons
 
 The logo is the homepage headline, drawn in `components/home/wordmark.tsx`. The
-navbar uses `public/rd/img/logo.svg` and the footer uses
-`public/rd/img/logo-footer.svg`. The favicon is the R from it, in `app/icon.svg`,
+navbar uses `public/rd/img/logo-ragday27.svg` and the footer uses
+`public/rd/img/logo-ragday27-footer.svg`. The favicon is the R from it, in `app/icon.svg`,
 `app/favicon.ico` and `app/apple-icon.png`. Link previews use
 `app/opengraph-image.png` and `app/twitter-image.png`.
 
 These are separate files, so a change to the headline has to be made in each.
+
+Browsers keep files under `public/rd/` for a week. To replace one, give it a new
+name and update the path that points to it.
 
 ## Deploying
 

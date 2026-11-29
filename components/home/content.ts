@@ -6,8 +6,8 @@ const photo = `${img}/photos`;
 
 export const brand = {
   name: "RAGDAY 27",
-  logo: `${img}/logo.svg`,
-  footerLogo: `${img}/logo-footer.svg`,
+  logo: `${img}/logo-ragday27.svg`,
+  footerLogo: `${img}/logo-ragday27-footer.svg`,
 };
 
 type NavLink = { label: string; href: string };
