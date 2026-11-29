@@ -1,0 +1,295 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* Acorn component styles from github.com/mozilla/lit-web-components.
+   Token names are Acorn's. Values are the Rag Day homepage colors. */
+.rd-page {
+  --space-xxsmall: 0.125rem;
+  --space-xsmall: 0.25rem;
+  --space-small: 0.5rem;
+  --space-medium: 0.75rem;
+  --space-large: 1rem;
+  --border-width: 1px;
+  --border-radius-circle: 9999px;
+  --size-item-small: 1.25rem;
+  --text-color: #161616;
+  --text-color-error: #d13109;
+  --background-color-box: #fff;
+  --background-color-critical: #f7f7f7;
+  --color-accent-primary: #161616;
+  --border-color-interactive: #161616;
+  --focus-outline: 2px solid var(--color-accent-primary);
+  --focus-outline-offset: 2px;
+  --input-min-height: 3.375rem;
+}
+
+.rd-page .moz-sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.rd-page .moz-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.rd-page .moz-label-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxsmall);
+}
+
+.rd-page .moz-description {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.rd-page .moz-label-required {
+  margin-inline-start: var(--space-xsmall);
+}
+
+.rd-page .moz-error {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-small);
+  padding: var(--space-small) var(--space-medium);
+  color: var(--text-color-error);
+  background: var(--background-color-critical);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
+
+/* moz-input-text */
+.rd-page .moz-input-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+}
+
+.rd-page .moz-input-text label {
+  font-weight: 600;
+}
+
+.rd-page .moz-field {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--input-min-height);
+  padding-inline: 1.25rem;
+  border: var(--border-width) solid var(--background-color-box);
+  background: var(--background-color-box);
+}
+
+.rd-page .moz-field:hover {
+  border-color: var(--border-color-interactive);
+}
+
+.rd-page .moz-field:focus-within {
+  outline: var(--focus-outline);
+  outline-offset: -1px;
+}
+
+.rd-page .moz-field input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0.75rem 0;
+  border: none;
+  outline: none;
+  color: var(--text-color);
+  background: transparent;
+}
+
+.rd-page .moz-field input::placeholder {
+  color: var(--text-color);
+  opacity: 1;
+}
+
+.rd-page .moz-has-error .moz-field {
+  border-color: var(--text-color-error);
+}
+
+/* moz-checkbox */
+.rd-page .moz-checkbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+}
+
+.rd-page .moz-checkbox label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-medium);
+  cursor: pointer;
+}
+
+.rd-page .moz-box {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.rd-page .moz-box input {
+  appearance: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border: var(--border-width) solid var(--border-color-interactive);
+  border-radius: 0;
+  background: var(--background-color-box);
+  cursor: inherit;
+}
+
+.rd-page .moz-box input:hover {
+  box-shadow: 1px 1px 0 0 var(--border-color-interactive);
+}
+
+.rd-page .moz-box input:checked {
+  background: var(--color-accent-primary);
+}
+
+.rd-page .moz-box input:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.rd-page .moz-check {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: none;
+  color: #fff;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.rd-page .moz-box input:checked ~ .moz-check {
+  display: block;
+}
+
+/* moz-visual-picker */
+.rd-page .moz-visual-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-small);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rd-page .moz-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-small);
+}
+
+@media print, screen and (min-width: 40em) {
+  .rd-page .moz-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-medium);
+  }
+}
+
+.rd-page .moz-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-small);
+  min-block-size: 5rem;
+  padding: var(--space-medium) var(--space-xsmall);
+  border: var(--border-width) solid var(--background-color-box);
+  background: var(--background-color-box);
+  cursor: pointer;
+}
+
+.rd-page .moz-item:hover {
+  border-color: var(--border-color-interactive);
+}
+
+.rd-page .moz-item input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rd-page .moz-item:has(input:focus-visible) {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.rd-page .moz-item:has(input:checked) {
+  border-color: var(--color-accent-primary);
+  color: #fff;
+  background: var(--color-accent-primary);
+}
+
+.rd-page .moz-indicator {
+  position: relative;
+  flex-shrink: 0;
+  inline-size: var(--size-item-small);
+  block-size: var(--size-item-small);
+  border: var(--border-width) solid var(--border-color-interactive);
+  border-radius: var(--border-radius-circle);
+  background: var(--background-color-box);
+}
+
+.rd-page .moz-item input:checked ~ .moz-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  border-radius: var(--border-radius-circle);
+  background: var(--color-accent-primary);
+}
+
+.rd-page .moz-item-label {
+  font-family: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* moz-message-bar */
+.rd-page .moz-message-bar {
+  display: flex;
+  align-items: stretch;
+  border: var(--border-width) solid var(--color-accent-primary);
+  background: #f7ec36;
+}
+
+.rd-page .moz-icon-container {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  color: #fff;
+  background: var(--color-accent-primary);
+}
+
+.rd-page .moz-text-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xsmall);
+  padding: var(--space-large);
+}
+
+/* moz-button, wearing the homepage primary button */
+.rd-page .moz-button.rd-btn-primary {
+  margin: 0;
+  line-height: 1.5;
+  font-weight: 700;
+}
+
+.rd-page .moz-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
