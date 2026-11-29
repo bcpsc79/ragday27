@@ -1,13 +1,4 @@
 import "server-only";
-
-/**
- * Builds a pixel-perfect HTML email that mirrors the Canva "we miss you"
- * email design: light-grey outer wrapper, white card with rounded corners,
- * logo + nav button header, big headline, body copy, purple CTA, decorative
- * footer image, and a full-featured footer with app-store badges and socials.
- *
- * All Canva branding is replaced with Rag Day 27 branding.
- */
 export function buildEmail({
   headline,
   body,
@@ -128,8 +119,8 @@ a{color:#0e1318;text-decoration:none}
                       <tr>
                         <!-- LOGO (left) -->
                         <td align="left" style="vertical-align:middle;width:120px" width="120">
-                          <a aria-label="Rag Day 27" href="${siteUrl}" style="color:#0e1318;text-decoration:none" target="_blank">
-                            <span style="color:#0e1318;text-decoration:none;font-family:'Open Sans',Arial,sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap">Rag Day 27</span>
+                          <a aria-label="RAGDAY 27" href="${siteUrl}" style="color:#0e1318;text-decoration:none" target="_blank">
+                            <span style="color:#0e1318;text-decoration:none;font-family:'Open Sans',Arial,sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap">RAGDAY 27</span>
                           </a>
                         </td>
                         <td style="width:16px" width="16">&nbsp;</td>
@@ -255,7 +246,7 @@ a{color:#0e1318;text-decoration:none}
         <td width="24">&nbsp;</td>
         <td>
           <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-            ${footerNote ?? "You are receiving this email because you registered for Rag Day 27."}
+            ${footerNote ?? "You are receiving this email because you registered for RAGDAY 27."}
           </div>
         </td>
         <td width="24">&nbsp;</td>
