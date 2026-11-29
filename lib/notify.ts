@@ -1,13 +1,14 @@
 import "server-only";
 import { after } from "next/server";
 import { sendMail } from "./mail";
+import { buildEmail } from "./email-template";
 import { taka } from "./money";
 import { createAdminClient } from "./supabase/admin";
 
-// Every email the site sends is written here, in plain text.
+// Every email the site sends is written here.
 
-/** Greeting, then the lines. Empty values drop their line, "" keeps a gap. */
-const body = (name: string, ...lines: (string | false | undefined)[]) =>
+/** Plain-text fallback body: greeting + blank line + lines. */
+const textBody = (name: string, ...lines: (string | false | undefined)[]) =>
   [`Hi ${name},`, "", ...lines]
     .filter((line) => typeof line === "string")
     .join("\n");
@@ -17,6 +18,9 @@ const link = (label: string, path: string) => {
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
   return site && `\n${label}: ${site}${path}`;
 };
+
+const siteUrl = () =>
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "#";
 
 /** Runs after the response is sent, so nobody waits for the mail server. */
 function later(what: string, task: () => Promise<unknown>) {
@@ -90,7 +94,8 @@ export function registrationReceived(student: NewRegistration) {
       .single();
     if (error) throw new Error(error.message);
     const fee = taka(settings.fee);
-    const details = [
+
+    const detailsText = [
       `Name: ${student.full_name}`,
       `Section: ${student.section}`,
       `Roll: ${student.roll}`,
@@ -98,15 +103,29 @@ export function registrationReceived(student: NewRegistration) {
       `Email: ${student.email}`,
       `Shirt size: ${student.shirt_size}`,
     ];
-    const toStudent = (...lines: string[]) =>
+
+    const detailsHtml = `
+      <table style="margin:16px auto;border-collapse:collapse;font-family:'Open Sans',Arial,sans-serif;font-size:14px;color:#2f3337">
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Name</td><td style="padding:4px 0"><strong>${student.full_name}</strong></td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Section</td><td style="padding:4px 0">${student.section}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Roll</td><td style="padding:4px 0">${student.roll}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Phone</td><td style="padding:4px 0">${student.phone}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Email</td><td style="padding:4px 0">${student.email}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Shirt size</td><td style="padding:4px 0">${student.shirt_size}</td></tr>
+      </table>`;
+
+    const toStudent = (bodyLine: string, bodyHtml: string) =>
       sendMail({
         to: [student.email],
         subject: "Rag Day 27: registration received",
-        text: body(
-          student.full_name,
-          "We got your Rag Day 27 registration.",
-          ...lines,
-        ),
+        text: textBody(student.full_name, "We got your Rag Day 27 registration.", bodyLine),
+        html: buildEmail({
+          headline: `Hi ${student.full_name}, we got your registration`,
+          body: `We received your Rag Day 27 registration.<br>${bodyHtml}`,
+          ctaLabel: "View portal",
+          ctaUrl: siteUrl(),
+          footerNote: "You are receiving this email because you registered for Rag Day 27.",
+        }),
         category: "Registration received",
       });
 
@@ -115,19 +134,27 @@ export function registrationReceived(student: NewRegistration) {
       await Promise.all([
         toStudent(
           `Now hand ${fee} in cash to ${payee.name}. We email you once it's received.`,
+          `Now hand <strong>${fee}</strong> in cash to <strong>${payee.name}</strong>. We will email you once it's received.`,
         ),
         sendMail({
           to: payee.to,
           subject: "Rag Day 27: cash to receive",
-          text: body(
+          text: textBody(
             payee.name,
             `A student chose to pay you ${fee} in cash.`,
             "",
-            ...details,
+            ...detailsText,
             "",
             "Once you have the money, press Received on the Cash page.",
             link("Cash page", "/admin/cash"),
           ),
+          html: buildEmail({
+            headline: `Hi ${payee.name}, cash payment incoming`,
+            body: `A student chose to pay you <strong>${fee}</strong> in cash.${detailsHtml}Once you have the money, mark it as received on the Cash page.`,
+            ctaLabel: "Open Cash page",
+            ctaUrl: `${siteUrl()}/admin/cash`,
+            footerNote: "You are receiving this email because you are a Rag Day 27 team member.",
+          }),
           category: "Cash to receive",
         }),
       ]);
@@ -137,16 +164,17 @@ export function registrationReceived(student: NewRegistration) {
     await Promise.all([
       toStudent(
         `An admin will check your bKash payment of ${fee}, then email you.`,
+        `An admin will check your bKash payment of <strong>${fee}</strong> and email you once verified.`,
       ),
       admins().then((to) =>
         sendMail({
           to,
           subject: "Rag Day 27: payment waiting for approval",
-          text: body(
+          text: textBody(
             "admin",
             "A bKash payment is waiting for your approval.",
             "",
-            ...details,
+            ...detailsText,
             `Fee: ${fee}`,
             `Paid from: ${student.bkash_number}`,
             student.payment_ref
@@ -154,6 +182,14 @@ export function registrationReceived(student: NewRegistration) {
               : undefined,
             link("Students page", "/admin/students"),
           ),
+          html: buildEmail({
+            headline: "A bKash payment needs your approval",
+            body: `A student has submitted a bKash payment of <strong>${fee}</strong> waiting for your review.${detailsHtml}
+              <span style="color:#515559;font-size:13px">Paid from: ${student.bkash_number}${student.payment_ref ? ` &nbsp;|&nbsp; Txn ID: ${student.payment_ref}` : ""}</span>`,
+            ctaLabel: "Review on Students page",
+            ctaUrl: `${siteUrl()}/admin/students`,
+            footerNote: "You are receiving this email because you are a Rag Day 27 admin.",
+          }),
           category: "Payment approval needed",
         }),
       ),
@@ -176,19 +212,30 @@ export async function paymentOutcome(student: {
   const sent = await sendMail({
     to: [student.email],
     subject: `Rag Day 27: registration ${outcome}`,
-    text: body(
+    text: textBody(
       student.full_name,
       `Your Rag Day 27 registration is ${outcome}.`,
       !approved && student.payment_note
         ? `Reason: ${student.payment_note}`
         : undefined,
     ),
+    html: buildEmail({
+      headline: approved
+        ? `Congratulations ${student.full_name}, you're in`
+        : `Hi ${student.full_name}, your registration was ${outcome}`,
+      body: approved
+        ? `Your Rag Day 27 registration has been <strong>approved</strong>. We look forward to seeing you there.`
+        : `Your Rag Day 27 registration was <strong>rejected</strong>.${student.payment_note ? `<br><span style="color:#515559">Reason: ${student.payment_note}</span>` : ""}`,
+      ctaLabel: "Go to portal",
+      ctaUrl: siteUrl(),
+      footerNote: "You are receiving this email because you registered for Rag Day 27.",
+    }),
     category: `Registration ${outcome}`,
   });
   if (sent === "off") return "";
   return sent === "sent"
     ? `Email sent to ${student.email}.`
-    : "Email failed to send. Use “Email again” to retry.";
+    : `Email failed to send. Use "Email again" to retry.`;
 }
 
 export function expenseSubmitted(expense: {
@@ -202,7 +249,7 @@ export function expenseSubmitted(expense: {
     sendMail({
       to: await admins(),
       subject: "Rag Day 27: expense waiting for approval",
-      text: body(
+      text: textBody(
         "admin",
         `${expense.manager} added an expense that needs your approval.`,
         "",
@@ -212,6 +259,19 @@ export function expenseSubmitted(expense: {
         `Date: ${expense.spent_on}`,
         link("Expenses page", "/admin/expenses"),
       ),
+      html: buildEmail({
+        headline: "An expense needs your approval",
+        body: `<strong>${expense.manager}</strong> submitted an expense that needs your review.<br><br>
+          <table style="margin:0 auto;border-collapse:collapse;font-family:'Open Sans',Arial,sans-serif;font-size:14px;color:#2f3337">
+            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Title</td><td style="padding:4px 0"><strong>${expense.title}</strong></td></tr>
+            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Category</td><td style="padding:4px 0">${expense.category}</td></tr>
+            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Amount</td><td style="padding:4px 0"><strong>${taka(expense.amount)}</strong></td></tr>
+            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Date</td><td style="padding:4px 0">${expense.spent_on}</td></tr>
+          </table>`,
+        ctaLabel: "Review on Expenses page",
+        ctaUrl: `${siteUrl()}/admin/expenses`,
+        footerNote: "You are receiving this email because you are a Rag Day 27 admin.",
+      }),
       category: "Expense approval needed",
     }),
   );
@@ -229,12 +289,19 @@ export function expenseReviewed(expense: {
     return sendMail({
       to: manager.to,
       subject: `Rag Day 27: expense ${expense.status}`,
-      text: body(
+      text: textBody(
         manager.name,
         `Your expense "${expense.title}" for ${taka(expense.amount)} was ${expense.status}.`,
         expense.review_note ? `Note: ${expense.review_note}` : undefined,
         link("Expenses page", "/admin/expenses"),
       ),
+      html: buildEmail({
+        headline: `Hi ${manager.name}, your expense was ${expense.status}`,
+        body: `Your expense <strong>${expense.title}</strong> for <strong>${taka(expense.amount)}</strong> was <strong>${expense.status}</strong>.${expense.review_note ? `<br><span style="color:#515559">Note: ${expense.review_note}</span>` : ""}`,
+        ctaLabel: "View Expenses page",
+        ctaUrl: `${siteUrl()}/admin/expenses`,
+        footerNote: "You are receiving this email because you are a Rag Day 27 team member.",
+      }),
       category: `Expense ${expense.status}`,
     });
   });
@@ -248,17 +315,30 @@ export function moneyRecorded(entry: {
 }) {
   later("Money recorded", async () => {
     const manager = await staffMember(entry.manager_id);
+    const description =
+      entry.amount > 0
+        ? `The admin recorded <strong>${taka(entry.amount)}</strong> given to you.`
+        : `The admin recorded <strong>${taka(-entry.amount)}</strong> handed back by you.`;
+    const descriptionText =
+      entry.amount > 0
+        ? `The admin recorded ${taka(entry.amount)} given to you.`
+        : `The admin recorded ${taka(-entry.amount)} handed back by you.`;
     return sendMail({
       to: manager.to,
       subject: "Rag Day 27: money recorded",
-      text: body(
+      text: textBody(
         manager.name,
-        entry.amount > 0
-          ? `The admin recorded ${taka(entry.amount)} given to you.`
-          : `The admin recorded ${taka(-entry.amount)} handed back by you.`,
+        descriptionText,
         entry.note ? `Note: ${entry.note}` : undefined,
         link("Admin page", "/admin"),
       ),
+      html: buildEmail({
+        headline: `Hi ${manager.name}, a money record was added`,
+        body: `${description}${entry.note ? `<br><span style="color:#515559">Note: ${entry.note}</span>` : ""}`,
+        ctaLabel: "View admin page",
+        ctaUrl: `${siteUrl()}/admin`,
+        footerNote: "You are receiving this email because you are a Rag Day 27 team member.",
+      }),
       category: "Money recorded",
     });
   });
@@ -274,12 +354,19 @@ export function accountCreated(account: {
     sendMail({
       to: [account.email],
       subject: "Rag Day 27: your team account",
-      text: body(
+      text: textBody(
         account.full_name,
         `A Rag Day 27 ${account.role} account was made for this email.`,
         "Ask the admin who made it for your password.",
         link("Sign in", "/auth/login"),
       ),
+      html: buildEmail({
+        headline: `Hi ${account.full_name}, your account is ready`,
+        body: `A Rag Day 27 <strong>${account.role}</strong> account was created for this email address.<br>Ask the admin who set it up for your password, then sign in to get started.`,
+        ctaLabel: "Sign in",
+        ctaUrl: `${siteUrl()}/auth/login`,
+        footerNote: "You are receiving this email because a Rag Day 27 account was created for you.",
+      }),
       category: "Account created",
     }),
   );
