@@ -1,47 +1,38 @@
 import "server-only";
 import { MailtrapClient } from "mailtrap";
 
-/**
- * Plain text email telling a student the outcome. Returns a sentence saying
- * what happened, so a mail problem never undoes the admin's decision.
- */
-export async function sendOutcome(student: {
-  full_name: string;
-  email: string;
-  payment_status: string;
-  payment_note: string;
-}) {
-  const { MAILTRAP_API_KEY, MAIL_FROM } = process.env;
-  if (!MAILTRAP_API_KEY || !MAIL_FROM) {
-    return "";
-  }
+export type Mail = {
+  to: string[];
+  subject: string;
+  text: string;
+  category: string;
+};
 
-  const approved = student.payment_status === "paid";
-  const outcome = approved ? "approved" : "rejected";
-  const lines = [
-    `Hi ${student.full_name},`,
-    "",
-    `Your Rag Day 27 registration is ${outcome}.`,
-  ];
-  if (!approved && student.payment_note) {
-    lines.push(`Reason: ${student.payment_note}`);
-  }
+/**
+ * Sends one email through Mailtrap. Never throws, so a mail problem never
+ * undoes what was just saved. "off" means email is not set up, or nobody to
+ * send to.
+ */
+export async function sendMail({
+  to,
+  ...mail
+}: Mail): Promise<"sent" | "off" | "failed"> {
+  const { MAILTRAP_API_KEY, MAIL_FROM } = process.env;
+  if (!MAILTRAP_API_KEY || !MAIL_FROM || !to.length) return "off";
 
   try {
     await new MailtrapClient({ token: MAILTRAP_API_KEY }).send({
+      ...mail,
       from: { email: MAIL_FROM, name: "Rag Day 27" },
-      to: [{ email: student.email }],
-      subject: `Rag Day 27: registration ${outcome}`,
-      text: lines.join("\n"),
-      category: `Registration ${outcome}`,
+      to: to.map((email) => ({ email })),
     });
   } catch (error) {
     // Only the message: the full error carries the request, token included.
     console.error(
-      "Email failed",
+      `Email "${mail.category}" failed`,
       error instanceof Error ? error.message : error,
     );
-    return "Email failed to send. Use “Email again” to retry.";
+    return "failed";
   }
-  return `Email sent to ${student.email}.`;
+  return "sent";
 }

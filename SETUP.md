@@ -40,6 +40,23 @@ To put the site on a server, follow `deploy/SERVER.md`.
 
 Payments are checked by a person. The site is not connected to bKash.
 
+## Who gets email
+
+| When | To |
+|---|---|
+| A student registers | the student |
+| A bKash payment waits for approval | every active admin |
+| A student chooses to pay cash | the person they chose |
+| A payment is approved, rejected or received | the student |
+| A manager adds an expense | every active admin |
+| An expense is approved or rejected | the manager who added it |
+| Money given or handed back is recorded | that manager |
+| A team account is made | the new person, without the password |
+
+All of it is plain text, written in `lib/notify.ts`. Links to the site are added
+only when `NEXT_PUBLIC_SITE_URL` is set at build time. Password reset emails
+are sent by Supabase, not by this app.
+
 ## Not built yet
 
 - Receipt photo upload.

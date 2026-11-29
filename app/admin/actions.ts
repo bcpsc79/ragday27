@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireStaff } from "@/lib/auth";
-import { sendOutcome } from "@/lib/mail";
 import { CATEGORIES } from "@/lib/money";
+import {
+  accountCreated,
+  expenseReviewed,
+  expenseSubmitted,
+  moneyRecorded,
+  paymentOutcome,
+} from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type Result = { ok: boolean; message: string };
@@ -41,20 +47,23 @@ export async function addExpense(data: FormData): Promise<Result> {
   if (!(amount > 0)) return fail("Amount must be a whole number above 0.");
   if (!spentOn) return fail("Pick the date.");
 
-  return finish(
+  const expense = { title, category, amount, spent_on: spentOn };
+  const own = staff.role === "admin";
+  const saved = finish(
     await supabase
       .from("expenses")
       .insert({
+        ...expense,
         manager_id: staff.id,
-        title,
-        category,
-        amount,
-        spent_on: spentOn,
-        status: staff.role === "admin" ? "approved" : "pending",
+        status: own ? "approved" : "pending",
       })
       .select("id"),
-    staff.role === "admin" ? "Expense added." : "Sent to the admin.",
+    own ? "Expense added." : "Sent to the admin.",
   );
+  if (saved.ok && !own) {
+    expenseSubmitted({ ...expense, manager: staff.full_name });
+  }
+  return saved;
 }
 
 export async function reviewExpense(data: FormData): Promise<Result> {
@@ -63,14 +72,19 @@ export async function reviewExpense(data: FormData): Promise<Result> {
   if (status !== "approved" && status !== "rejected") {
     return fail("Unknown choice.");
   }
-  return finish(
-    await supabase
-      .from("expenses")
-      .update({ status, review_note: text(data, "review_note") })
-      .eq("id", text(data, "id"))
-      .select("id"),
+  // The status filter stops a stale page from emailing the manager twice.
+  const result = await supabase
+    .from("expenses")
+    .update({ status, review_note: text(data, "review_note") })
+    .eq("id", text(data, "id"))
+    .neq("status", status)
+    .select("manager_id, title, amount, status, review_note");
+  const saved = finish(
+    result,
     status === "approved" ? "Approved." : "Rejected.",
   );
+  if (saved.ok) expenseReviewed(result.data![0]);
+  return saved;
 }
 
 export async function deleteExpense(data: FormData): Promise<Result> {
@@ -91,13 +105,13 @@ export async function giveMoney(data: FormData): Promise<Result> {
   const amount = whole(data, "amount");
   if (!managerId) return fail("Pick a manager.");
   if (!amount) return fail("Enter a whole amount. Use minus for money back.");
-  return finish(
-    await supabase
-      .from("allocations")
-      .insert({ manager_id: managerId, amount, note: text(data, "note") })
-      .select("id"),
+  const entry = { manager_id: managerId, amount, note: text(data, "note") };
+  const saved = finish(
+    await supabase.from("allocations").insert(entry).select("id"),
     "Recorded.",
   );
+  if (saved.ok) moneyRecorded(entry);
+  return saved;
 }
 
 export async function deleteAllocation(data: FormData): Promise<Result> {
@@ -132,7 +146,7 @@ export async function setPayment(data: FormData): Promise<Result> {
       .maybeSingle();
     if (error) return fail(error.message);
     if (!student) return fail("Nothing to send. Reload the page.");
-    return { ok: true, message: await sendOutcome(student) };
+    return { ok: true, message: await paymentOutcome(student) };
   }
 
   if (choice === "paid") {
@@ -176,7 +190,7 @@ export async function setPayment(data: FormData): Promise<Result> {
         : "Undone.",
   );
   if (!saved.ok || choice === "undo") return saved;
-  const mail = await sendOutcome(result.data![0]);
+  const mail = await paymentOutcome(result.data![0]);
   return { ok: true, message: `${saved.message} ${mail}` };
 }
 
@@ -190,7 +204,7 @@ export async function receiveCash(data: FormData): Promise<Result> {
   const student = students?.[0];
   if (!student) return fail("Nothing changed. Reload the page.");
   revalidatePath("/admin", "layout");
-  const mail = await sendOutcome({
+  const mail = await paymentOutcome({
     ...student,
     payment_status: "paid",
     payment_note: "",
@@ -262,6 +276,7 @@ export async function createStaff(data: FormData): Promise<Result> {
     return fail(error.message);
   }
   revalidatePath("/admin", "layout");
+  accountCreated({ full_name: fullName, email, role });
   return {
     ok: true,
     message: `Account made. Give ${email} and the password to ${fullName}.`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from "react";
+import { type JoinResult, register } from "@/app/join/actions";
 import {
   MozButton,
   MozCheckbox,
@@ -144,26 +145,25 @@ export function JoinForm() {
     }
 
     setSending(true);
-    const { error } = await createClient()
-      .from("registrations")
-      .insert({
-        full_name: values.name.trim(),
-        nickname: values.nickname.trim() || null,
-        section: values.section.trim(),
-        roll: values.roll.trim(),
+    const result = await register(
+      {
+        full_name: values.name,
+        nickname: values.nickname,
+        section: values.section,
+        roll: values.roll,
         phone: digits(values.phone),
-        email: values.email.trim(),
+        email: values.email,
         shirt_size: values.size,
-        ...(cash
-          ? { payment_method: "cash", pay_to: values.payTo }
-          : {
-              bkash_number: senderNumber(values.sender),
-              payment_ref: values.trx.trim() || null,
-            }),
-      });
+        pay_to: values.payTo,
+        bkash_number: senderNumber(values.sender),
+        payment_ref: values.trx,
+      },
+      cash,
+      // The request itself failed, for example with no connection.
+    ).catch((): JoinResult => "failed");
     setSending(false);
 
-    if (!error) {
+    if (result === "saved") {
       setValues(EMPTY);
       setConsent(false);
       setCash(false);
@@ -178,11 +178,7 @@ export function JoinForm() {
     const { failed } = form;
     setOutcome({
       ok: false,
-      text: error.message.includes("registrations_student")
-        ? failed.duplicate
-        : error.message.includes("registrations_payment_ref")
-          ? failed.transaction
-          : failed.other,
+      text: result === "failed" ? failed.other : failed[result],
     });
   };
 
