@@ -1,0 +1,42 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "./supabase/server";
+
+export type Role = "admin" | "manager";
+
+export type Staff = {
+  id: string;
+  full_name: string;
+  role: Role;
+};
+
+/** Signed in user and their staff profile. Profile is null for non staff. */
+export const getSession = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (!userId) redirect("/auth/login");
+
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("id, full_name, role")
+    .eq("id", userId)
+    .eq("active", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+
+  return { supabase, staff: profile as Staff | null };
+});
+
+export async function requireStaff() {
+  const { supabase, staff } = await getSession();
+  if (!staff) redirect("/admin");
+  return { supabase, staff };
+}
+
+export async function requireAdmin() {
+  const session = await requireStaff();
+  if (session.staff.role !== "admin") redirect("/admin");
+  return session;
+}
