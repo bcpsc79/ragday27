@@ -1,9 +1,18 @@
 name: Deploy to VPS
 
+# Builds on GitHub, so the shared server never spends CPU or memory on a build,
+# then sends the finished build over SSH. See deploy/SERVER.md.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      rollback:
+        description: Release name to go back to (empty builds and deploys main)
+        required: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-ragday27
@@ -12,20 +21,70 @@ concurrency:
 jobs:
   deploy:
     name: Deploy
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      ROLLBACK: ${{ inputs.rollback }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
 
     steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1
+      - uses: actions/checkout@v4
+        if: env.ROLLBACK == ''
+
+      - uses: actions/setup-node@v4
+        if: env.ROLLBACK == ''
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          command_timeout: 12m
-          script: |
-            set -e
-            cd /var/www/ragday27/repo
-            git fetch origin main
-            git reset --hard origin/main
-            bash deploy/deploy.sh
+          node-version: 22
+          cache: npm
+
+      - name: Build
+        if: env.ROLLBACK == ''
+        env:
+          STANDALONE: "1"
+        run: |
+          : "${NEXT_PUBLIC_SUPABASE_URL:?repository variable is not set}"
+          : "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?repository variable is not set}"
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Package
+        if: env.ROLLBACK == ''
+        run: |
+          out=.next/standalone
+          test -f "$out/server.js"
+          cp -r public "$out/public"
+          cp -r .next/static "$out/.next/static"
+          rm -f "$out"/.env*
+          tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$out" .
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/ragday27)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # The key can only run the deploy script on the server.
+      - name: Release
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          run() {
+            ssh -i ~/.ssh/ragday27 -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o ConnectTimeout=20 -o ServerAliveInterval=15 "ragday27@$HOST" "$@"
+          }
+          if [ -n "$ROLLBACK" ]; then
+            [[ "$ROLLBACK" =~ ^[A-Za-z0-9-]+$ ]] || { echo "invalid release name"; exit 1; }
+            run "rollback $ROLLBACK"
+          else
+            run "deploy $GITHUB_SHA" < "$RUNNER_TEMP/release.tar.gz"
+          fi
+
+      - name: Check the public address
+        if: env.NEXT_PUBLIC_SITE_URL != ''
+        run: curl --fail --silent --show-error --output /dev/null --retry 5 --retry-all-errors "$NEXT_PUBLIC_SITE_URL/"

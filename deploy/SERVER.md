@@ -1,154 +1,89 @@
-# Deploying to the VPS
+# The server
 
-A push to `main` runs `.github/workflows/deploy.yml`. It signs in to the server
-over SSH, pulls the code and runs `deploy/deploy.sh`. nginx passes requests to
-the app on `127.0.0.1:3027`. The database stays on Supabase.
+A push to `main` runs `.github/workflows/deploy.yml`. GitHub builds the site and
+sends the build to the server over SSH. The server never builds and never reads
+the repository. The database stays on Supabase.
 
-The server holds:
+The server also runs other sites. ragday27 is separate from them:
+
+| Thing | ragday27 uses |
+|---|---|
+| User | `ragday27`, which can run only the deploy script over SSH |
+| Folder | `/srv/ragday27` |
+| Services | `ragday27@3027`, `ragday27@3028` (systemd, one runs at a time) |
+| nginx | `conf.d/ragday27*.conf`, `sites-available/ragday27.conf` |
+| Limits | 1 CPU core, 800 MB memory, lower priority than other sites |
+
+A deploy starts the new build on the spare port, checks `/`, `/join` and
+`/expenses`, points nginx at it and stops the old one. If a check fails, the live
+site is not changed.
 
 ```
-/var/www/ragday27/
-  repo/         git checkout
-  releases/     one folder per build, newest three kept
-  current       link to the release being served
-  shared/.env   secrets
+/srv/ragday27/
+  releases/    one folder per build, newest three kept
+  slots/       links from each port to the release it runs
+  shared/env   secrets, readable by root and the app
 ```
 
-## One time, on the server
+## Turning it off
 
-Replace `ragday.example.com` with the real domain everywhere, and point its DNS
-`A` record at the server first.
-
-1. **Check what is already there.** Next.js needs Node 20.9 or newer at
-   `/usr/bin/node`, and port 3027 must be free (this command prints nothing).
-
-   ```bash
-   /usr/bin/node -v
-   sudo ss -ltnp | grep ':3027'
-   ```
-
-   If Node is missing, install the current LTS from NodeSource. If an older
-   version is there, check what else uses it before upgrading.
-
-2. **Folders.** The `deploy` user already exists if another app on this server
-   uses it. Otherwise: `sudo adduser --disabled-password deploy`.
-
-   ```bash
-   sudo mkdir -p /var/www/ragday27/releases /var/www/ragday27/shared
-   sudo chown -R deploy:deploy /var/www/ragday27
-   ```
-
-3. **Let the server read the private repository.**
-
-   ```bash
-   sudo -iu deploy
-   mkdir -p ~/.ssh && chmod 700 ~/.ssh
-   ssh-keygen -t ed25519 -N "" -f ~/.ssh/ragday27_repo
-   cat >> ~/.ssh/config <<'EOF'
-   Host github-ragday27
-     HostName github.com
-     User git
-     IdentityFile ~/.ssh/ragday27_repo
-     IdentitiesOnly yes
-   EOF
-   cat ~/.ssh/ragday27_repo.pub
-   ```
-
-   Add the printed line on GitHub: repository **Settings**, **Deploy keys**,
-   without write access. Then:
-
-   ```bash
-   git clone github-ragday27:bcpsc79/ragday27.git /var/www/ragday27/repo
-   ```
-
-4. **Secrets.** Still as `deploy`, create the file with the names from
-   `.env.example` and fill it in.
-
-   ```bash
-   cp /var/www/ragday27/repo/.env.example /var/www/ragday27/shared/.env
-   chmod 600 /var/www/ragday27/shared/.env
-   nano /var/www/ragday27/shared/.env
-   exit
-   ```
-
-   Set `NEXT_PUBLIC_SITE_URL=https://ragday.example.com`. Values starting with
-   `NEXT_PUBLIC_` are fixed at build time, so deploy again after changing one.
-
-5. **Service.**
-
-   ```bash
-   cd /var/www/ragday27/repo
-   sudo cp deploy/ragday27.service /etc/systemd/system/
-   sudo systemctl daemon-reload
-   sudo systemctl enable ragday27
-   echo 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart ragday27' |
-     sudo tee /etc/sudoers.d/ragday27
-   sudo chmod 440 /etc/sudoers.d/ragday27
-   sudo visudo -c
-   ```
-
-6. **First deploy.**
-
-   ```bash
-   sudo -iu deploy bash /var/www/ragday27/repo/deploy/deploy.sh
-   ```
-
-7. **nginx and HTTPS.** Copy once; certbot edits the installed file afterwards.
-
-   ```bash
-   sudo cp deploy/ragday27-ratelimit.conf /etc/nginx/conf.d/
-   sudo cp deploy/nginx-ragday27.conf /etc/nginx/sites-available/ragday27
-   sudo nano /etc/nginx/sites-available/ragday27   # set server_name
-   sudo ln -s /etc/nginx/sites-available/ragday27 /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d ragday.example.com
-   ```
-
-   If nginx or certbot is missing:
-   `sudo apt install nginx certbot python3-certbot-nginx`. In the Hostinger
-   panel and `ufw`, ports 22, 80 and 443 must be open.
-
-## One time, outside the server
-
-1. **A key for GitHub Actions.** On your own computer:
-
-   ```bash
-   ssh-keygen -t ed25519 -N "" -f ragday27_actions
-   ```
-
-   Add the contents of `ragday27_actions.pub` to
-   `/home/deploy/.ssh/authorized_keys` on the server.
-
-2. **Repository secrets** (**Settings**, **Secrets and variables**,
-   **Actions**): `VPS_HOST`, `VPS_USER` (`deploy`), `VPS_SSH_KEY` (the whole
-   private file). Then delete both key files from your computer.
-
-3. **Supabase.** Authentication, URL Configuration: set the Site URL to the
-   domain and add `https://ragday.example.com/**` to the redirect URLs.
-
-4. **First admin**, if not made yet (on the server):
-
-   ```bash
-   cd /var/www/ragday27/current
-   sudo -u deploy node --env-file=.env.production.local \
-     scripts/create-admin.mjs you@example.com "Your Name"
-   ```
-
-## When something breaks
+On the server, as root:
 
 ```bash
-sudo systemctl status ragday27
-sudo journalctl -u ragday27 -n 100 --no-pager
+ragday27-site off          # stop it, keep everything
+ragday27-site on           # start it again
+ragday27-site remove --yes # delete everything it added
 ```
 
-A failed build leaves the running site as it was. A release that does not answer
-is rolled back. To go back by hand:
+While it is off, deploys are refused. After removing it, also disable the
+workflow in GitHub and delete the repository secrets.
+
+## Day to day
 
 ```bash
-ls /var/www/ragday27/releases
-sudo -u deploy ln -sfn /var/www/ragday27/releases/<name> /var/www/ragday27/current
-sudo systemctl restart ragday27
+ragday27-site status
+journalctl -u 'ragday27@*' -n 100 --no-pager
 ```
 
-Changes to the files in `deploy/` other than `deploy.sh` are not applied by a
-push. Copy them to the server again by hand.
+To go back to an earlier build: GitHub, **Actions**, **Deploy to VPS**, **Run
+workflow**, and enter the release name shown by `ragday27-site status`.
+
+## Setting up a server
+
+1. Copy this folder to the server and run `bash install.sh` as root. It needs
+   Node 22 or newer, nginx, and ports 3027 and 3028 free.
+2. Fill `/srv/ragday27/shared/env` with the names in `.env.example`.
+3. Make an SSH key pair. Put the public half in
+   `/home/ragday27/.ssh/authorized_keys`, starting the line with
+   `restrict,command="/usr/local/bin/ragday27-deploy" `.
+4. In the repository, under **Settings**, **Secrets and variables**,
+   **Actions**:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `VPS_HOST` | server address |
+   | Secret | `VPS_SSH_KEY` | private half of the key |
+   | Secret | `VPS_KNOWN_HOSTS` | the address, then the server's `/etc/ssh/ssh_host_ed25519_key.pub` |
+   | Variable | `NEXT_PUBLIC_SUPABASE_URL` | from Supabase |
+   | Variable | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase |
+   | Variable | `SITE_URL` | `https://` and the domain, once it works |
+
+## Adding the domain
+
+1. Point the domain's DNS `A` record at the server.
+2. On the server, in a copy of this folder:
+
+   ```bash
+   bash install.sh ragday.example.com
+   certbot --nginx -d ragday.example.com
+   ```
+
+3. Set the `SITE_URL` variable and run the workflow again.
+4. Supabase, Authentication, URL Configuration: set the Site URL to the domain
+   and add `https://ragday.example.com/**` to the redirect URLs.
+
+## Changing these files
+
+A push updates only the app. After changing a script, the service or the sudo
+rules, copy this folder to the server and run `bash install.sh` again. nginx
+files are installed only if missing, so edit those on the server.

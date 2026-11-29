@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Installed as /usr/local/sbin/ragday27-switch and run by root through sudo.
+# Points nginx at one of the two slots. nginx is shared with other sites, so a
+# rejected change is undone at once.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+case "${1:-}" in
+3027) port=3027 other=3028 ;;
+3028) port=3028 other=3027 ;;
+*)
+  echo "use: ragday27-switch 3027|3028" >&2
+  exit 2
+  ;;
+esac
+
+upstream=/etc/nginx/conf.d/ragday27_upstream.conf
+
+# Change nothing if nginx is already broken for another reason.
+nginx -t -q
+
+previous=$(cat "$upstream")
+echo "upstream ragday27_backend { server 127.0.0.1:$port; }" >"$upstream"
+if ! { nginx -t -q && systemctl reload nginx; }; then
+  echo "$previous" >"$upstream"
+  echo "ragday27: nginx rejected the change, restored the old one" >&2
+  exit 1
+fi
+
+# The live slot is the one that starts after a reboot.
+systemctl enable --quiet "ragday27@$port"
+systemctl disable --quiet "ragday27@$other"

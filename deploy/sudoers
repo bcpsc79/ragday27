@@ -1,0 +1,5 @@
+# Installed as /etc/sudoers.d/ragday27. Exact commands only.
+ragday27 ALL=(root) NOPASSWD: /usr/local/sbin/ragday27-switch 3027, /usr/local/sbin/ragday27-switch 3028
+ragday27 ALL=(root) NOPASSWD: /usr/bin/systemctl restart ragday27@3027, /usr/bin/systemctl restart ragday27@3028
+ragday27 ALL=(root) NOPASSWD: /usr/bin/systemctl stop ragday27@3027, /usr/bin/systemctl stop ragday27@3028
+ragday27 ALL=(root) NOPASSWD: /usr/bin/journalctl -u ragday27@3027 -n 60 --no-pager, /usr/bin/journalctl -u ragday27@3028 -n 60 --no-pager

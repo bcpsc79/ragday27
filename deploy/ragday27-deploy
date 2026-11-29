@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Installed as /usr/local/bin/ragday27-deploy and runs as the ragday27 user.
+# It is the only command the GitHub Actions SSH key can run.
+#
+#   deploy <commit>      unpack the build read from standard input and release it
+#   rollback <release>   release an earlier build again
+#   status               list the builds and show which one is live
+#
+# The new build starts on the spare port and is checked there. nginx moves to it
+# only if every check passes, so a bad build never replaces the live one.
+set -Eeuo pipefail
+
+APP=/srv/ragday27
+UPSTREAM=/etc/nginx/conf.d/ragday27_upstream.conf
+CHECK_PATHS="/ /join /expenses"
+KEEP=3
+
+die() {
+  echo "ragday27: $*" >&2
+  exit 1
+}
+
+read -r action arg _ <<<"${SSH_ORIGINAL_COMMAND:-$*}" || true
+[[ "${arg:-}" =~ ^[A-Za-z0-9-]*$ ]] || die "invalid argument"
+
+live_port() {
+  grep -oE '127\.0\.0\.1:302[78]' "$UPSTREAM" 2>/dev/null | cut -d: -f2 || true
+}
+
+if [ "$action" = "status" ]; then
+  port=$(live_port)
+  echo "live port: ${port:-none}"
+  echo "live release: $(readlink "$APP/slots/${port:-none}" 2>/dev/null || echo none)"
+  ls -1 "$APP/releases"
+  exit 0
+fi
+
+[ ! -e "$APP/shared/off" ] || die "the site is switched off (ragday27-site on)"
+
+# One deploy at a time.
+exec 9>"$APP/slots/.lock"
+flock -n 9 || die "another deploy is running"
+
+built=""
+new=""
+swapped=0
+cleanup() {
+  if [ "$swapped" -eq 0 ]; then
+    if [ -n "$new" ]; then
+      sudo /usr/bin/journalctl -u "ragday27@$new" -n 60 --no-pager || true
+      sudo /usr/bin/systemctl stop "ragday27@$new" || true
+    fi
+    if [ -n "$built" ]; then
+      rm -rf "$built"
+    fi
+    echo "ragday27: failed. The live site was not changed." >&2
+  fi
+}
+trap cleanup EXIT
+
+case "$action" in
+deploy)
+  [[ "${arg:-}" =~ ^[0-9a-f]{7,40}$ ]] || die "deploy needs a commit hash"
+  for key in NEXT_PUBLIC_SUPABASE_URL SUPABASE_SECRET_KEY; do
+    grep -q "^$key=." "$APP/shared/env" || die "$key is missing in $APP/shared/env"
+  done
+  release="$APP/releases/$(date +%Y%m%d%H%M%S)-${arg:0:7}"
+  built=$release
+  mkdir "$release"
+  tar -xzf - -C "$release" --no-same-owner
+  [ -f "$release/server.js" ] && [ -d "$release/.next/static" ] ||
+    die "the upload is not a complete build"
+  ;;
+rollback)
+  release="$APP/releases/${arg:-}"
+  [ -n "${arg:-}" ] && [ -f "$release/server.js" ] || die "no release called '${arg:-}'"
+  ;;
+*)
+  die "use: deploy <commit>, rollback <release> or status"
+  ;;
+esac
+
+old=$(live_port)
+if [ "$old" = "3027" ]; then port=3028; else port=3027; fi
+
+sudo /usr/bin/systemctl stop "ragday27@$port"
+if curl -s -o /dev/null --max-time 3 "http://127.0.0.1:$port/"; then
+  die "port $port is used by something else"
+fi
+
+ln -sfn "$release" "$APP/slots/$port"
+new=$port
+sudo /usr/bin/systemctl restart "ragday27@$port"
+
+healthy() {
+  local path code
+  systemctl is-active --quiet "ragday27@$port" || return 1
+  for path in $CHECK_PATHS; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+      "http://127.0.0.1:$port$path" || true)
+    [ "$code" = "200" ] || return 1
+  done
+}
+
+for _ in $(seq 1 20); do
+  sleep 2
+  if healthy; then break; fi
+done
+healthy || die "the new build did not pass the checks on port $port"
+
+sudo /usr/local/sbin/ragday27-switch "$port"
+swapped=1
+
+if [ -n "$old" ] && [ "$old" != "$port" ]; then
+  sleep 10 # Let requests on the old slot finish.
+  sudo /usr/bin/systemctl stop "ragday27@$old"
+fi
+
+# Release names start with a timestamp, so name order is age order. The live
+# release is never removed.
+find "$APP/releases" -mindepth 1 -maxdepth 1 -type d ! -path "$release" |
+  sort | head -n -"$((KEEP - 1))" | xargs -r rm -rf
+
+echo "ragday27: live is ${release##*/} on port $port"

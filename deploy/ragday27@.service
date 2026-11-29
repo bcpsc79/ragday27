@@ -1,0 +1,42 @@
+# One instance per slot: ragday27@3027 and ragday27@3028. Only one runs at a time.
+[Unit]
+Description=Rag Day 27 on port %i
+After=network.target
+
+[Service]
+User=ragday27
+Group=ragday27
+WorkingDirectory=/srv/ragday27/slots/%i
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=%i
+EnvironmentFile=/srv/ragday27/shared/env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+# Node exits with 143 when systemd stops it. That is not a failure.
+SuccessExitStatus=143
+
+# This server hosts other sites. These limits keep this app out of their way:
+# it gets less CPU time when the server is busy, can never use more than one
+# core or 800 MB, and is stopped first if memory runs out.
+CPUWeight=50
+CPUQuota=100%
+MemoryHigh=600M
+MemoryMax=800M
+TasksMax=200
+OOMScoreAdjust=500
+
+# The app can write only to its own releases and cannot see the other projects.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/srv/ragday27/releases
+InaccessiblePaths=-/var/www -/opt/minio
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Installed as /usr/local/sbin/ragday27-site. Run as root.
+#
+#   ragday27-site status
+#   ragday27-site off             stop the app; the domain shows "unavailable"
+#   ragday27-site on              start it again
+#   ragday27-site remove --yes    delete everything ragday27 added to the server
+#
+# None of these touch another site's files or processes.
+set -euo pipefail
+
+APP=/srv/ragday27
+UPSTREAM=/etc/nginx/conf.d/ragday27_upstream.conf
+[ "$(id -u)" -eq 0 ] || {
+  echo "run as root" >&2
+  exit 1
+}
+
+live_port() {
+  grep -oE '127\.0\.0\.1:302[78]' "$UPSTREAM" | cut -d: -f2
+}
+
+stop_app() {
+  systemctl disable --now --quiet ragday27@3027 ragday27@3028
+}
+
+case "${1:-}" in
+status)
+  if [ -e "$APP/shared/off" ]; then echo "switched off"; fi
+  systemctl --no-pager list-units 'ragday27@*' --all || true
+  runuser -u ragday27 -- /usr/local/bin/ragday27-deploy status
+  ;;
+off)
+  touch "$APP/shared/off" # Blocks deploys until switched on.
+  stop_app
+  echo "ragday27 is off."
+  ;;
+on)
+  rm -f "$APP/shared/off"
+  port=$(live_port)
+  [ -e "$APP/slots/$port" ] || {
+    echo "Nothing deployed yet. Run the deploy workflow."
+    exit 0
+  }
+  systemctl enable --now --quiet "ragday27@$port"
+  echo "ragday27 is on (port $port)."
+  ;;
+remove)
+  [ "${2:-}" = "--yes" ] || {
+    echo "This deletes the app, its secrets and its user. Add --yes to continue."
+    exit 1
+  }
+  stop_app
+  # The site file goes first: it refers to the other two.
+  rm -f /etc/nginx/sites-enabled/ragday27.conf /etc/nginx/sites-available/ragday27.conf
+  rm -f /etc/nginx/conf.d/ragday27-limits.conf "$UPSTREAM"
+  nginx -t && systemctl reload nginx
+  rm -f /etc/systemd/system/ragday27@.service /etc/sudoers.d/ragday27
+  systemctl daemon-reload
+  userdel --remove ragday27
+  rm -rf "$APP"
+  rm -f /usr/local/bin/ragday27-deploy /usr/local/sbin/ragday27-switch
+  rm -f /usr/local/sbin/ragday27-site
+  echo "Removed. If a certificate was made: certbot delete --cert-name <domain>"
+  ;;
+*)
+  echo "use: ragday27-site status | off | on | remove --yes" >&2
+  exit 2
+  ;;
+esac
