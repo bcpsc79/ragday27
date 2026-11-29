@@ -137,8 +137,8 @@ a{color:#0e1318;text-decoration:none}
                         <td align="right" style="vertical-align:middle;text-align:right">
                           <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;line-height:100%;margin:0;margin-left:auto" width="auto">
                             <tbody><tr>
-                              <td align="center" bgcolor="#F2F3F5" role="presentation" style="background:#f2f3f5;border-radius:4px;cursor:auto;mso-padding-alt:0;text-decoration:none" valign="middle">
-                                <a href="${siteUrl}" rel="noopener" style="background:#f2f3f5;border-radius:4px;color:#2f3337;display:inline-block;font-family:'Open Sans',Arial,sans-serif;font-size:14px;font-weight:600;line-height:160%;margin:0;mso-padding-alt:0;padding:9px 16px;text-decoration:none;letter-spacing:0.005em" target="_blank">
+                              <td align="center" bgcolor="#F2F3F5" role="presentation" style="background:#f2f3f5;border-radius:0px;cursor:auto;mso-padding-alt:0;text-decoration:none" valign="middle">
+                                <a href="${siteUrl}" rel="noopener" style="background:#f2f3f5;border-radius:0px;color:#2f3337;display:inline-block;font-family:'Open Sans',Arial,sans-serif;font-size:14px;font-weight:600;line-height:160%;margin:0;mso-padding-alt:0;padding:9px 16px;text-decoration:none;letter-spacing:0.005em" target="_blank">
                                   <!--[if mso]><i style="letter-spacing:25px;mso-font-width:-100%;mso-text-raise:30pt"></i><![endif]-->
                                   <span style="mso-text-raise:15pt">Go to portal</span>
                                   <!--[if mso]><i style="letter-spacing:25px;mso-font-width:-100%"></i><![endif]-->
@@ -195,13 +195,13 @@ a{color:#0e1318;text-decoration:none}
     <div class="alignment" align="center">
       <a href="${ctaUrl}" universal="true" target="_blank" style="color:#FFFFFF;text-decoration:none;line-height:160%;font-weight:600">
         <!--[if mso]>
-        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${ctaUrl}" style="height:43px;width:200px;v-text-anchor:middle;" arcsize="10%" fillcolor="#8B3DFF">
-        <v:stroke dashstyle="Solid" weight="0px" color="#8B3DFF"/>
+        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${ctaUrl}" style="height:43px;width:200px;v-text-anchor:middle;" arcsize="10%" fillcolor="#171617">
+        <v:stroke dashstyle="Solid" weight="0px" color="#171617"/>
         <w:anchorlock/>
         <v:textbox inset="0px,0px,0px,0px">
         <center dir="false" style="color:#FFFFFF;font-family:sans-serif;font-size:14px">
         <![endif]-->
-        <span class="button" style="background-color:#8B3DFF;border-bottom:0 solid #8B3DFF;border-left:0 solid #8B3DFF;border-radius:4px;border-right:0 solid #8B3DFF;border-top:0 solid #8B3DFF;color:#FFFFFF;display:inline-block;font-family:'Open Sans',Arial,sans-serif;font-size:14px;font-weight:600;mso-border-alt:none;padding-bottom:9px;padding-top:9px;padding-left:20px;padding-right:20px;text-align:center;width:auto;word-break:keep-all;letter-spacing:normal">
+        <span class="button" style="background-color:#171617;border-bottom:0 solid #171617;border-left:0 solid #171617;border-radius:0px;border-right:0 solid #171617;border-top:0 solid #171617;color:#FFFFFF;display:inline-block;font-family:'Open Sans',Arial,sans-serif;font-size:14px;font-weight:600;mso-border-alt:none;padding-bottom:9px;padding-top:9px;padding-left:20px;padding-right:20px;text-align:center;width:auto;word-break:keep-all;letter-spacing:normal">
           <span style="word-break:break-word;line-height:25.2px">${ctaLabel}</span>
         </span>
         <!--[if mso]></center></v:textbox></v:roundrect><![endif]-->
