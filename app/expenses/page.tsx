@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Table, Tiles } from "@/components/admin/parts";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
+import { Spinner } from "@/components/spinner";
 import { Block } from "@/components/home/home-page";
 import { day, taka } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,7 @@ async function Ledger() {
         <>
           <h2>Who has the money</h2>
           <Table
-            empty="No money collected yet."
+            empty="Nobody on the team is holding money yet."
             head={["Name", "Used", "Money left"]}
             rows={(holders.data as Holder[]).map((holder, index) => ({
               key: `${index}-${holder.name}`,
@@ -95,7 +96,9 @@ export default function ExpensesPage() {
             <div className="rd-admin-main">
               <h1>Every taka</h1>
               <p>Money collected from our batch, and what it was spent on.</p>
-              <Suspense fallback={<p>Loading...</p>}>
+              <Suspense
+                fallback={<Spinner className="scaling-squares-spinner--page" />}
+              >
                 <Ledger />
               </Suspense>
             </div>

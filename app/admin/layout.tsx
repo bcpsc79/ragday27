@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import { AdminNav, SignOutButton } from "@/components/admin/nav";
 import { brand } from "@/components/home/content";
+import { Spinner } from "@/components/spinner";
 import { getSession } from "@/lib/auth";
 import "@/components/home/home.css";
 import "@/components/acorn/acorn.css";
@@ -51,7 +52,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <img src={brand.logo} alt={brand.name} width="145" height="25" />
           </Link>
         </div>
-        <Suspense fallback={<p className="rd-admin-main">Loading...</p>}>
+        <Suspense
+          fallback={
+            <main className="rd-admin-main">
+              <Spinner className="scaling-squares-spinner--page" />
+            </main>
+          }
+        >
           <Shell>{children}</Shell>
         </Suspense>
       </div>

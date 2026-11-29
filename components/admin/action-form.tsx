@@ -2,6 +2,7 @@
 
 import { FormEvent, ReactNode, useState, useTransition } from "react";
 import type { Result } from "@/app/admin/actions";
+import { Spinner } from "@/components/spinner";
 
 /**
  * Form that runs a server action and shows its answer. Inputs keep their
@@ -47,7 +48,11 @@ export function ActionForm({
         className={`rd-admin-result${result && !result.ok ? " rd-admin-result--error" : ""}`}
         role="status"
       >
-        {pending ? "Working..." : result?.message}
+        {pending ? (
+          <Spinner label="Working" className="scaling-squares-spinner--small" />
+        ) : (
+          result?.message
+        )}
       </p>
     </form>
   );

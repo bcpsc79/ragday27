@@ -9,6 +9,7 @@ import {
   MozSelect,
   MozVisualPicker,
 } from "@/components/acorn/acorn";
+import { Spinner } from "@/components/spinner";
 import { taka } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import { form } from "./content";
@@ -91,7 +92,8 @@ export function JoinForm() {
   const [collectors, setCollectors] = useState<Collector[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [payment, setPayment] = useState<Payment>();
-  const [paymentNote, setPaymentNote] = useState(form.payment.loading);
+  // Empty until the details arrive or turn out to be missing.
+  const [paymentNote, setPaymentNote] = useState<string>();
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string }>();
 
@@ -255,7 +257,12 @@ export function JoinForm() {
       <Panel color="red" title={form.payment.title}>
         <p className="rd-join-form__note" aria-live="polite">
           {!payment
-            ? paymentNote
+            ? (paymentNote ?? (
+                <Spinner
+                  label={form.payment.loading}
+                  className="scaling-squares-spinner--page"
+                />
+              ))
             : cash
               ? form.payment.cash.steps(taka(payment.fee), payee)
               : form.payment.steps(
