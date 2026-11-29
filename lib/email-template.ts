@@ -303,7 +303,7 @@ a{color:#0e1318;text-decoration:none}
         <td width="24">&nbsp;</td>
         <td>
           <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-            <span>Made for you with&nbsp;<img alt="love" height="14" src="https://braze-images.com/appboy/communication/assets/image_assets/images/62dde73399539f763df89c34/original.png?1658709811" style="transform:translateY(2px);width:14px;height:14px" width="14">&nbsp;from Rag Day 27</span><br>
+            <span>Made for you with&nbsp;<img alt="love" height="14" src="https://braze-images.com/appboy/communication/assets/image_assets/images/62dde73399539f763df89c34/original.png?1658709811" style="transform:translateY(2px);width:14px;height:14px" width="14">&nbsp; by Raiyan</span><br>
             <span>If you need help, contact your class representative.</span>
           </div>
         </td>
@@ -334,6 +334,37 @@ a{color:#0e1318;text-decoration:none}
       </td></tr>
 
       <tr><td height="16"></td></tr>
+      <tr>
+        <td align="center" colspan="3">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="color:#000000;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:22px;table-layout:auto;width:144px" width="144">
+            <tr>
+              <td style="width:24px" width="24">
+                <a aria-label="facebook" href="https://www.facebook.com/raiyanbinrashidruhan/" target="_blank" style="line-height:0;display:block;color:#0E1318;text-decoration:underline">
+                  <img alt="facebook" src="https://braze-images.com/appboy/communication/assets/image_assets/images/667131cfeafa420059574801/original.png?1718694350" style="display:block;width:24px;height:24px;border:0">
+                </a>
+              </td>
+              <td style="width:16px" width="16"></td>
+              <td style="width:24px" width="24">
+                <a aria-label="x" href="https://x.com/raiyanruhan" target="_blank" style="line-height:0;display:block;color:#0E1318;text-decoration:underline">
+                  <img alt="x" src="https://braze-images.com/appboy/communication/assets/image_assets/images/668e0678c1885a00630cd3c5/original.png?1720583800" style="display:block;width:24px;height:24px;border:0">
+                </a>
+              </td>
+              <td style="width:16px" width="16"></td>
+              <td style="width:24px" width="24">
+                <a aria-label="instagram" href="https://instagram.com/raiyanruhan" target="_blank" style="line-height:0;display:block;color:#0E1318;text-decoration:underline">
+                  <img alt="instagram" src="https://braze-images.com/appboy/communication/assets/image_assets/images/667131cf1e78a400581142b7/original.png?1718694350" style="display:block;width:24px;height:24px;border:0">
+                </a>
+              </td>
+              <td style="width:16px" width="16"></td>
+              <td style="width:24px" width="24">
+                <a aria-label="portfolio" href="https://raiyan.is-a.dev/" target="_blank" style="line-height:0;display:block;color:#0E1318;text-decoration:underline">
+                  <img alt="portfolio" src="https://img.icons8.com/ios-filled/48/0e1318/globe--v1.png" style="display:block;width:24px;height:24px;border:0">
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
       <tr><td height="48"></td></tr>
 
     </table>
