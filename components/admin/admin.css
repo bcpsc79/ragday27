@@ -79,6 +79,26 @@
   margin: 0;
 }
 
+/* People and their pictures */
+.rd-page .rd-admin-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rd-page .rd-admin-avatar {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid #000;
+  object-fit: cover;
+}
+
+.rd-page .rd-admin-main > .rd-admin-avatar {
+  inline-size: 10rem;
+  block-size: 10rem;
+}
+
 /* Number tiles */
 .rd-page .rd-admin-tiles {
   display: grid;

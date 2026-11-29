@@ -34,6 +34,7 @@ export function AdminNav({ admin }: { admin: boolean }) {
           { label: "Settings", href: "/admin/settings" },
         ]
       : [{ label: "Cash", href: "/admin/cash" }]),
+    { label: "Photo", href: "/admin/photo" },
     { label: "Password", href: "/auth/update-password" },
   ];
   return (

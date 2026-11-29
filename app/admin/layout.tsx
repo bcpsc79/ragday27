@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReactNode, Suspense } from "react";
 import { AdminNav, SignOutButton } from "@/components/admin/nav";
+import { Avatar } from "@/components/admin/parts";
 import { brand } from "@/components/home/content";
 import { Spinner } from "@/components/spinner";
 import { getSession } from "@/lib/auth";
@@ -33,9 +34,12 @@ async function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="rd-admin-bar">
-        <p>
-          <strong>{staff.full_name}</strong> ({staff.role})
-        </p>
+        <div className="rd-admin-person">
+          <Avatar url={staff.avatar_url} />
+          <p>
+            <strong>{staff.full_name}</strong> ({staff.role})
+          </p>
+        </div>
         <AdminNav admin={staff.role === "admin"} />
       </div>
       <main className="rd-admin-main">{children}</main>

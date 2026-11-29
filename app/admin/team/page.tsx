@@ -5,7 +5,7 @@ import {
 } from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
 import { ActionForm } from "@/components/admin/action-form";
-import { Table, Tag, unwrap } from "@/components/admin/parts";
+import { Avatar, Table, Tag, unwrap } from "@/components/admin/parts";
 import { requireAdmin } from "@/lib/auth";
 
 type Member = {
@@ -13,6 +13,7 @@ type Member = {
   full_name: string;
   role: string;
   active: boolean;
+  avatar_url: string | null;
 };
 
 export default async function Team() {
@@ -20,7 +21,7 @@ export default async function Team() {
   const members = unwrap<Member[]>(
     await supabase
       .from("profiles")
-      .select("id, full_name, role, active")
+      .select("id, full_name, role, active, avatar_url")
       .order("full_name"),
   );
 
@@ -66,7 +67,10 @@ export default async function Team() {
           return {
             key: member.id,
             cells: [
-              member.full_name,
+              <div className="rd-admin-person" key="name">
+                <Avatar url={member.avatar_url} />
+                {member.full_name}
+              </div>,
               member.role,
               <Tag key="state">{member.active ? "on" : "off"}</Tag>,
               member.id === staff.id ? (

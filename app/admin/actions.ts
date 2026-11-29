@@ -10,6 +10,7 @@ import {
   moneyRecorded,
   paymentOutcome,
 } from "@/lib/notify";
+import { deleteImage, pickedFile, uploadImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type Result = { ok: boolean; message: string };
@@ -47,6 +48,14 @@ export async function addExpense(data: FormData): Promise<Result> {
   if (!(amount > 0)) return fail("Amount must be a whole number above 0.");
   if (!spentOn) return fail("Pick the date.");
 
+  const photo = pickedFile(data, "receipt");
+  let receipt: string | null = null;
+  if (photo) {
+    const upload = await uploadImage(photo, "receipts");
+    if ("error" in upload) return fail(upload.error);
+    receipt = upload.url;
+  }
+
   const expense = { title, category, amount, spent_on: spentOn };
   const own = staff.role === "admin";
   const saved = finish(
@@ -54,12 +63,14 @@ export async function addExpense(data: FormData): Promise<Result> {
       .from("expenses")
       .insert({
         ...expense,
+        receipt_url: receipt,
         manager_id: staff.id,
         status: own ? "approved" : "pending",
       })
       .select("id"),
     own ? "Expense added." : "Sent to the admin.",
   );
+  if (!saved.ok) await deleteImage(receipt, "receipts");
   if (saved.ok && !own) {
     expenseSubmitted({ ...expense, manager: staff.full_name });
   }
@@ -89,14 +100,34 @@ export async function reviewExpense(data: FormData): Promise<Result> {
 
 export async function deleteExpense(data: FormData): Promise<Result> {
   const { supabase } = await requireStaff();
-  return finish(
+  const result = await supabase
+    .from("expenses")
+    .delete()
+    .eq("id", text(data, "id"))
+    .select("id, receipt_url");
+  const saved = finish(result, "Deleted.");
+  if (saved.ok) await deleteImage(result.data![0].receipt_url, "receipts");
+  return saved;
+}
+
+/** Everyone on the team sets their own picture. */
+export async function setAvatar(data: FormData): Promise<Result> {
+  const { supabase, staff } = await requireStaff();
+  const photo = pickedFile(data, "photo");
+  if (!photo) return fail("Pick a photo.");
+  const upload = await uploadImage(photo, "avatars");
+  if ("error" in upload) return fail(upload.error);
+  const saved = finish(
     await supabase
-      .from("expenses")
-      .delete()
-      .eq("id", text(data, "id"))
+      .from("profiles")
+      .update({ avatar_url: upload.url })
+      .eq("id", staff.id)
       .select("id"),
-    "Deleted.",
+    "Photo saved.",
   );
+  // The old picture goes once the new one is saved, otherwise the new one goes.
+  await deleteImage(saved.ok ? staff.avatar_url : upload.url, "avatars");
+  return saved;
 }
 
 export async function giveMoney(data: FormData): Promise<Result> {

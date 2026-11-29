@@ -25,6 +25,15 @@ site is not changed.
   shared/env   secrets, readable by root and the app
 ```
 
+## Photos
+
+Receipt and profile photos are kept in the MinIO that already runs on the
+server, in a bucket and key named `ragday27`. The other bucket is not touched.
+The database stores only each photo's address, `https://<domain>/media/...`,
+which nginx reads from the bucket.
+
+The photos are on the server's disk only. Nothing backs them up.
+
 ## Turning it off
 
 On the server, as root:
@@ -34,6 +43,9 @@ ragday27-site off          # stop it, keep everything
 ragday27-site on           # start it again
 ragday27-site remove --yes # delete everything it added
 ```
+
+`remove` leaves the photos. To delete them and the key, run
+`bash minio.sh remove --yes` from a copy of this folder.
 
 While it is off, deploys are refused. After removing it, also disable the
 workflow in GitHub and delete the repository secrets.
@@ -78,8 +90,9 @@ workflow**, and enter the release name shown by `ragday27-site status`.
    certbot --nginx -d ragday.example.com
    ```
 
-3. Set the `SITE_URL` variable and run the workflow again.
-4. Supabase, Authentication, URL Configuration: set the Site URL to the domain
+3. Set up photo storage: `bash minio.sh add ragday.example.com`.
+4. Set the `SITE_URL` variable and run the workflow again.
+5. Supabase, Authentication, URL Configuration: set the Site URL to the domain
    and add `https://ragday.example.com/**` to the redirect URLs.
 
 ## Changing these files

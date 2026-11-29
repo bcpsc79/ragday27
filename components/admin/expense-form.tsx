@@ -2,6 +2,7 @@
 
 import { addExpense } from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
+import { IMAGE_ACCEPT, IMAGE_HINT } from "@/lib/images";
 import { CATEGORIES } from "@/lib/money";
 import { ActionForm } from "./action-form";
 
@@ -29,12 +30,12 @@ export function ExpenseForm({ today }: { today: string }) {
         defaultValue={today}
         required
       />
-      {/* Receipt upload is not built yet. */}
       <MozInputText
+        name="receipt"
         label="Receipt photo"
-        description="Coming later."
+        description={IMAGE_HINT}
         type="file"
-        disabled
+        accept={IMAGE_ACCEPT}
       />
       <MozButton type="submit">Add expense</MozButton>
     </ActionForm>

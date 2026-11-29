@@ -18,6 +18,13 @@ export function Tiles({
   );
 }
 
+export function Avatar({ url }: { url: string | null }) {
+  if (!url) return null;
+  // The name is always written next to it, so the picture needs no text.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="rd-admin-avatar" src={url} alt="" />;
+}
+
 export function Table({
   head,
   empty,

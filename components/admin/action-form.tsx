@@ -3,6 +3,7 @@
 import { FormEvent, ReactNode, useState, useTransition } from "react";
 import type { Result } from "@/app/admin/actions";
 import { Spinner } from "@/components/spinner";
+import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "@/lib/images";
 
 /**
  * Form that runs a server action and shows its answer. Inputs keep their
@@ -29,6 +30,14 @@ export function ActionForm({
     const question = button?.dataset.confirm;
     if (question && !window.confirm(question)) return;
     const data = new FormData(form, button);
+    // A file this big would be refused before the action could answer.
+    const tooBig = [...data.values()].some(
+      (value) => value instanceof File && value.size > MAX_IMAGE_BYTES,
+    );
+    if (tooBig) {
+      setResult({ ok: false, message: IMAGE_TOO_BIG });
+      return;
+    }
     setResult(null);
     start(async () => {
       try {

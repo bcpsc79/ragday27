@@ -14,6 +14,7 @@ type Expense = {
   spent_on: string;
   status: "pending" | "approved" | "rejected";
   review_note: string;
+  receipt_url: string | null;
   manager: { full_name: string };
 };
 
@@ -57,6 +58,18 @@ export default async function Expenses() {
                 <strong>{expense.title}</strong>
                 <br />
                 {expense.category}
+                {expense.receipt_url && (
+                  <>
+                    <br />
+                    <a
+                      href={expense.receipt_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      See receipt
+                    </a>
+                  </>
+                )}
               </>,
               expense.manager.full_name,
               taka(expense.amount),

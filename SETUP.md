@@ -40,6 +40,16 @@ To put the site on a server, follow `deploy/SERVER.md`.
 
 Payments are checked by a person. The site is not connected to bKash.
 
+## Photos
+
+Anyone on the team can add a receipt photo to an expense and set their own
+picture on **Photo**. A photo's address is long and random, but anyone who has
+it can open it. Deleting an expense deletes its receipt.
+
+Photos need MinIO. Without the `MINIO_*` and `CDN_PUBLIC_URL` settings the rest
+of the site works and uploads say they are not set up. On the server,
+`deploy/minio.sh` creates them.
+
 ## Who gets email
 
 | When | To |
@@ -59,5 +69,4 @@ are sent by Supabase, not by this app.
 
 ## Not built yet
 
-- Receipt photo upload.
 - The homepage email sign-up box still saves nothing.

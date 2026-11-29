@@ -9,6 +9,7 @@ export type Staff = {
   id: string;
   full_name: string;
   role: Role;
+  avatar_url: string | null;
 };
 
 /** Signed in user and their staff profile. Profile is null for non staff. */
@@ -20,7 +21,7 @@ export const getSession = cache(async () => {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, full_name, role")
+    .select("id, full_name, role, avatar_url")
     .eq("id", userId)
     .eq("active", true)
     .maybeSingle();
