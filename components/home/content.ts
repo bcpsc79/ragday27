@@ -126,8 +126,20 @@ export const activationGroups = [
   ],
 ];
 
+export type Person = {
+  role: string;
+  name: string;
+  text?: string;
+  /** Without a picture the card shows the first letter of the name. */
+  image: string | null;
+  alt: string;
+};
+
 export const spotlight = {
   title: "Meet the Crew",
+  /** The line above each team member's name. */
+  memberRole: "Rag Day 27 Team",
+  /** Shown only while there are no team members to list. */
   people: [
     {
       role: "Organising Team",

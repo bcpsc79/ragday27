@@ -400,6 +400,7 @@ html:has(.rd-page){box-sizing:border-box;font-size:100%}
 }
 .rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card__image{width:100%;aspect-ratio:1;margin:0}
 .rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card__image img{display:block;width:100%;height:100%;-o-object-fit:cover;object-fit:cover;-o-object-position:center;object-position:center;transition:transform .5s ease}
+.rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card__initial{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:"Mozilla Headline","Helvetica Neue",Arial,sans-serif;font-size:5rem;line-height:1;font-weight:600;color:#000;text-transform:uppercase}
 .rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card__content{padding:16px 0}
 .rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card[data-carousel-slide="1"] .rd-spotlight-card__image{background:#f7ec36}
 .rd-page .rd-spotlight-card-set .rd-spotlight-card-carousel .rd-spotlight-card[data-carousel-slide="1"] .rd-spotlight-card__image img{-webkit-mask-image:url("/rd/img/spotlight/circle-mask.svg");mask-image:url("/rd/img/spotlight/circle-mask.svg");-webkit-mask-size:cover;mask-size:cover;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}

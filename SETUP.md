@@ -46,6 +46,12 @@ Anyone on the team can add a receipt photo to an expense and set their own
 picture on **Photo**. A photo's address is long and random, but anyone who has
 it can open it. Deleting an expense deletes its receipt.
 
+The homepage section **Meet the Crew** shows names and pictures of accounts that
+are switched on: everyone on a phone, the first three on a computer. People with
+a picture come first, then by name. Switch an account off on **Team** to remove
+it.
+Profile pictures are shrunk to 1200 pixels before they are saved.
+
 Photos need MinIO. Without the `MINIO_*` and `CDN_PUBLIC_URL` settings the rest
 of the site works and uploads say they are not set up. On the server,
 `deploy/minio.sh` creates them.

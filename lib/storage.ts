@@ -1,5 +1,6 @@
 import "server-only";
 import { Client } from "minio";
+import sharp from "sharp";
 import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "./images";
 
 // Photos are kept in MinIO on the server. The database stores only their public
@@ -48,6 +49,19 @@ function kind(bytes: Buffer) {
   return null;
 }
 
+/**
+ * Profile pictures show on the homepage, so they are made small before saving.
+ * This also turns them upright and drops details such as the place they were
+ * taken. Receipts are kept as sent, so the print stays readable.
+ */
+async function portrait(bytes: Buffer) {
+  return sharp(bytes)
+    .rotate()
+    .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer();
+}
+
 /** The file picked in a form field, or null when the field was left empty. */
 export function pickedFile(data: FormData, key: string) {
   const value = data.get(key);
@@ -61,9 +75,18 @@ export async function uploadImage(
   const storage = config();
   if (!storage) return { error: "Photo upload is not set up yet." };
   if (file.size > MAX_IMAGE_BYTES) return { error: IMAGE_TOO_BIG };
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const image = kind(bytes);
+  let bytes: Buffer = Buffer.from(await file.arrayBuffer());
+  let image = kind(bytes);
   if (!image) return { error: "Only JPG, PNG or WebP photos work." };
+  if (folder === "avatars") {
+    try {
+      bytes = await portrait(bytes);
+    } catch (error) {
+      console.error("Photo resize failed", error);
+      return { error: "That photo can’t be read. Pick another one." };
+    }
+    image = { ext: "webp", type: "image/webp" };
+  }
 
   const key = `${folder}/${crypto.randomUUID()}.${image.ext}`;
   try {

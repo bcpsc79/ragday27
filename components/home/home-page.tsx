@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
+import { Spinner } from "@/components/spinner";
 import { BrandLine } from "./brand-line";
 import {
   activationGroups,
@@ -10,13 +11,13 @@ import {
   signup,
   spotlight,
 } from "./content";
+import { Crew } from "./crew";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { HeroAccordion } from "./hero-accordion";
 import { ImpactStats } from "./impact-stats";
 import { RollText } from "./roll-text";
 import { SignupForm } from "./signup-form";
-import { Spotlight } from "./spotlight";
 import { Wordmark } from "./wordmark";
 
 export function Block({ children }: { children: ReactNode }) {
@@ -158,7 +159,13 @@ export function HomePage() {
               <div className="rd-grid-container rd-large-down-padding-0">
                 <div className="rd-grid-x">
                   <div className="rd-cell rd-large-8 rd-large-offset-2">
-                    <Spotlight />
+                    <Suspense
+                      fallback={
+                        <Spinner className="scaling-squares-spinner--page" />
+                      }
+                    >
+                      <Crew />
+                    </Suspense>
                   </div>
                 </div>
               </div>

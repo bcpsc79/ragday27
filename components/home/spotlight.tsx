@@ -9,42 +9,39 @@ import {
   useRef,
   useState,
 } from "react";
-import { spotlight } from "./content";
+import type { Person } from "./content";
 
-const people = spotlight.people;
-const total = people.length;
 const SWIPE = 50;
 const HEIGHT_VARS = [
   "--featured-image-height",
   "--middle-image-height",
   "--last-image-height",
 ];
+// Widths of the three desktop cards in home.css, as a share of the list.
+const WIDTHS = [0.5833, 0.4167, 0.25];
+const DESKTOP_CARDS = WIDTHS.length;
+const COLOURS = 3;
 
-function Details({ person }: { person: (typeof people)[number] }) {
+function Details({ person }: { person: Person }) {
   return (
     <>
       <span className="rd-spotlight-card__title rd-label-text-regular">
         {person.role}
       </span>
       <h3 className="rd-spotlight-card__name">{person.name}</h3>
-      <div className="rd-spotlight-card__description">
-        <p>{person.text}</p>
-      </div>
+      {person.text && (
+        <div className="rd-spotlight-card__description">
+          <p>{person.text}</p>
+        </div>
+      )}
     </>
   );
 }
 
-// Desktop shows three stacked images, narrow screens show a looping slider.
-export function Spotlight() {
-  const root = useRef<HTMLDivElement>(null);
-  const slides = useRef<HTMLOListElement>(null);
-  const teaser = useRef<HTMLDivElement>(null);
-  const controls = useRef<HTMLDivElement>(null);
-  const touchStart = useRef(0);
-  const [step, setStep] = useState(0);
+// Desktop shows the first three people as stacked images, narrow screens show
+// everyone in a looping slider.
+export function Spotlight({ people }: { people: Person[] }) {
   const [mobile, setMobile] = useState(false);
-  const [slide, setSlide] = useState({ index: total, animate: false });
-  const [drag, setDrag] = useState(0);
 
   useEffect(() => {
     const check = () => setMobile(window.innerWidth < 1024);
@@ -53,6 +50,27 @@ export function Spotlight() {
     return () => window.removeEventListener("resize", check);
   }, []);
 
+  // A new carousel on each side of the breakpoint, so it starts at the front.
+  return (
+    <Carousel
+      key={mobile ? "narrow" : "wide"}
+      mobile={mobile}
+      people={mobile ? people : people.slice(0, DESKTOP_CARDS)}
+    />
+  );
+}
+
+function Carousel({ people, mobile }: { people: Person[]; mobile: boolean }) {
+  const total = people.length;
+  const root = useRef<HTMLDivElement>(null);
+  const slides = useRef<HTMLOListElement>(null);
+  const teaser = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const touchStart = useRef(0);
+  const [step, setStep] = useState(0);
+  const [slide, setSlide] = useState({ index: total, animate: false });
+  const [drag, setDrag] = useState(0);
+
   const measure = useCallback(() => {
     const list = slides.current;
     if (!list || !root.current || window.innerWidth < 1024) return;
@@ -60,9 +78,9 @@ export function Spotlight() {
       const card = list.querySelector<HTMLElement>(
         `[data-display-position="${i + 1}"]`,
       );
-      if (card?.offsetHeight) {
-        root.current!.style.setProperty(name, `${card.offsetHeight}px`);
-      }
+      // With fewer than three people, keep the space the missing card had.
+      const height = card?.offsetHeight || list.offsetWidth * WIDTHS[i];
+      root.current!.style.setProperty(name, `${height}px`);
     });
     const featured = list.querySelector<HTMLElement>(
       '[data-display-position="1"]',
@@ -77,10 +95,7 @@ export function Spotlight() {
   }, []);
 
   useLayoutEffect(() => {
-    if (mobile) {
-      if (slides.current) slides.current.style.minHeight = "";
-      return;
-    }
+    if (mobile) return;
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
@@ -128,7 +143,8 @@ export function Spotlight() {
         style={
           mobile
             ? {
-                width: "var(--mobile-infinite-slides-width)",
+                // three copies of the list, side by side
+                width: `calc(${total * 3} * var(--mobile-card-width) + ${total * 3 - 1} * var(--mobile-slide-gap))`,
                 transform: `translateX(calc(${slide.index} * (-1 * var(--mobile-card-width) - var(--mobile-slide-gap)) + ${drag}px))`,
                 transition: slide.animate ? "transform 300ms ease-out" : "none",
               }
@@ -162,7 +178,7 @@ export function Spotlight() {
                 className="rd-spotlight-card"
                 aria-label={`Card ${(i % total) + 1} of ${total}`}
                 aria-hidden={!current}
-                data-carousel-slide={(i % total) + 1}
+                data-carousel-slide={((i % total) % COLOURS) + 1}
                 data-display-position={mobile ? (i % total) + 1 : position}
               >
                 <figure
@@ -173,16 +189,26 @@ export function Spotlight() {
                     if (position === 3) move(-1);
                   }}
                 >
-                  <img
-                    src={person.image}
-                    alt={person.alt}
-                    width="1200"
-                    height="1200"
-                    onLoad={measure}
-                  />
+                  {person.image ? (
+                    <img
+                      src={person.image}
+                      alt={person.alt}
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                      onLoad={measure}
+                    />
+                  ) : (
+                    <span
+                      className="rd-spotlight-card__initial"
+                      aria-hidden="true"
+                    >
+                      {Array.from(person.name.trim())[0]}
+                    </span>
+                  )}
                 </figure>
                 <figcaption className="rd-show-for-sr">
-                  Image of {person.role}
+                  {person.alt}
                 </figcaption>
                 <div className="rd-spotlight-card__content">
                   <Details person={person} />
