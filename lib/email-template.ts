@@ -14,7 +14,7 @@ export function buildEmail({
   ctaLabel,
   ctaUrl,
   footerNote,
-  siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "#",
+  siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ssc27.hylith.com",
 }: {
   headline: string;
   body: string; // may contain simple <br> for line breaks
@@ -275,8 +275,8 @@ a{color:#0e1318;text-decoration:none}
             <td style="width:10px" width="10">&nbsp;</td>
             <td valign="middle">
               <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-align:center;text-decoration:underline">
-                <a href="${siteUrl}" style="color:#2c3135;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
-                  <span style="color:#2c3135">ragday27.com</span>
+                <a href="https://ssc27.hylith.com" style="color:#2c3135;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
+                  <span style="color:#2c3135">ssc27.hylith.com</span>
                 </a>
               </div>
             </td>
@@ -303,7 +303,7 @@ a{color:#0e1318;text-decoration:none}
         <td width="24">&nbsp;</td>
         <td>
           <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-            <span>Rag Day 27 &mdash; Official Student Event</span><br>
+            <span>Made for you with&nbsp;<img alt="love" height="14" src="https://braze-images.com/appboy/communication/assets/image_assets/images/62dde73399539f763df89c34/original.png?1658709811" style="transform:translateY(2px);width:14px;height:14px" width="14">&nbsp;from Rag Day 27</span><br>
             <span>If you need help, contact your class representative.</span>
           </div>
         </td>
@@ -316,8 +316,8 @@ a{color:#0e1318;text-decoration:none}
           <tr>
             <td>
               <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;line-height:160%;text-align:center">
-                <a href="${siteUrl}" style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
-                  <span style="color:#515559">Visit portal</span>
+                <a href="https://ssc27.hylith.com" style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-decoration:underline">
+                  <span style="color:#515559">ssc27.hylith.com</span>
                 </a>
               </div>
             </td>
