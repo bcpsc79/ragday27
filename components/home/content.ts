@@ -5,22 +5,15 @@ const img = "/rd/img";
 const photo = `${img}/photos`;
 
 export const brand = {
-  name: "Rag Day 27",
+  name: "RAGDAY 27",
   logo: `${img}/logo.svg`,
   footerLogo: `${img}/logo-footer.svg`,
 };
 
-export const nav = [
-  { label: "Our Story", href: "#" },
-  {
-    label: "The Event",
-    href: "#",
-    children: [
-      { label: "About", href: "#" },
-      { label: "Schedule", href: "#" },
-      { label: "Committee", href: "#" },
-    ],
-  },
+type NavLink = { label: string; href: string };
+
+// An item with children opens as a dropdown.
+export const nav: (NavLink & { children?: NavLink[] })[] = [
   { label: "Register", href: "/join#join-form" },
   { label: "Expenses", href: "/expenses" },
 ];
