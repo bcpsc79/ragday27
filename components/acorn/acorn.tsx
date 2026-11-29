@@ -9,6 +9,7 @@ import {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
+  SelectHTMLAttributes,
   useId,
 } from "react";
 import { RollText } from "@/components/home/roll-text";
@@ -100,7 +101,58 @@ export function MozInputText({
   );
 }
 
-type CheckboxProps = InputHTMLAttributes<HTMLInputElement> & {
+// moz-select, using the same field box as moz-input-text.
+export function MozSelect({
+  label,
+  options,
+  error,
+  required,
+  ...select
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  options: (string | { value: string; label: string })[];
+  error?: string;
+}) {
+  const id = useId();
+  return (
+    <div className={`moz-input-text${error ? " moz-has-error" : ""}`}>
+      <span className="moz-label-wrapper">
+        <label htmlFor={id}>
+          {label}
+          {required && (
+            <span className="moz-label-required" aria-hidden="true">
+              *
+            </span>
+          )}
+        </label>
+      </span>
+      <div className="moz-field">
+        <select
+          {...select}
+          id={id}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+        >
+          {options.map((option) => {
+            const item =
+              typeof option === "string"
+                ? { value: option, label: option }
+                : option;
+            return (
+              <option value={item.value} key={item.value}>
+                {item.label}
+              </option>
+            );
+          })}
+        </select>
+      </div>
+      <MozError id={`${id}-error`}>{error}</MozError>
+    </div>
+  );
+}
+
+type CheckboxProps =InputHTMLAttributes<HTMLInputElement> & {
   children: ReactNode;
   error?: string;
 };
@@ -186,15 +238,24 @@ export function MozVisualPicker({
 
 export function MozMessageBar({
   heading,
+  success = false,
   children,
 }: {
   heading: string;
+  success?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="moz-message-bar" role="alert">
+    <div
+      className={`moz-message-bar${success ? " moz-message-bar--success" : ""}`}
+      role="alert"
+    >
       <div className="moz-icon-container">
-        <MozIcon name="warning-fill" />
+        {success ? (
+          <span aria-hidden="true">✓</span>
+        ) : (
+          <MozIcon name="warning-fill" />
+        )}
       </div>
       <div className="moz-text-content">
         <strong>{heading}</strong>

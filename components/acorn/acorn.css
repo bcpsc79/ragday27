@@ -115,6 +115,16 @@
   border-color: var(--text-color-error);
 }
 
+.rd-page .moz-field select {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0.75rem 0;
+  border: none;
+  outline: none;
+  color: var(--text-color);
+  background: transparent;
+}
+
 /* moz-checkbox */
 .rd-page .moz-checkbox {
   display: flex;
@@ -280,6 +290,10 @@
   flex-direction: column;
   gap: var(--space-xsmall);
   padding: var(--space-large);
+}
+
+.rd-page .moz-message-bar--success {
+  background: #53e17c;
 }
 
 /* moz-button, wearing the homepage primary button */

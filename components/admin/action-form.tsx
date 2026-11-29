@@ -1,0 +1,54 @@
+"use client";
+
+import { FormEvent, ReactNode, useState, useTransition } from "react";
+import type { Result } from "@/app/admin/actions";
+
+/**
+ * Form that runs a server action and shows its answer. Inputs keep their
+ * values when the action refuses. A button's data-confirm asks first.
+ */
+export function ActionForm({
+  action,
+  reset = false,
+  className = "rd-admin-inline",
+  children,
+}: {
+  action: (data: FormData) => Promise<Result>;
+  reset?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [result, setResult] = useState<Result | null>(null);
+  const [pending, start] = useTransition();
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const button = (e.nativeEvent as SubmitEvent).submitter;
+    const question = button?.dataset.confirm;
+    if (question && !window.confirm(question)) return;
+    const data = new FormData(form, button);
+    setResult(null);
+    start(async () => {
+      try {
+        const answer = await action(data);
+        setResult(answer);
+        if (answer.ok && reset) form.reset();
+      } catch {
+        setResult({ ok: false, message: "Something went wrong. Try again." });
+      }
+    });
+  };
+
+  return (
+    <form className={className} onSubmit={submit}>
+      <fieldset disabled={pending}>{children}</fieldset>
+      <p
+        className={`rd-admin-result${result && !result.ok ? " rd-admin-result--error" : ""}`}
+        role="status"
+      >
+        {pending ? "Working..." : result?.message}
+      </p>
+    </form>
+  );
+}

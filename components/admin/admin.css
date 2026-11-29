@@ -1,0 +1,280 @@
+/* Team and expense pages. Homepage colors, shapes and corners.
+   Base rules are for phones, wider screens are added by the media query. */
+
+/* Top bar */
+.rd-page .rd-admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #000;
+}
+
+.rd-page .rd-admin-bar img {
+  display: block;
+}
+
+.rd-page .rd-admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rd-page .rd-admin-nav a,
+.rd-page .rd-admin-button {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  color: #000;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rd-page .rd-admin-nav a:hover,
+.rd-page .rd-admin-button:hover {
+  color: #fff;
+  background: #161616;
+}
+
+.rd-page .rd-admin-nav a[aria-current="page"],
+.rd-page .rd-admin-button--solid {
+  color: #fff;
+  background: #161616;
+}
+
+.rd-page .rd-admin-button--solid:hover {
+  color: #000;
+  background: #f7ec36;
+}
+
+.rd-page .rd-admin-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-height: 60vh;
+  padding-top: 1.5rem;
+  padding-bottom: 4rem;
+}
+
+.rd-page.rd-redesign .rd-admin-main h1 {
+  margin: 0;
+  font-family: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  font-weight: 600;
+  line-height: 0.9;
+}
+
+.rd-page.rd-redesign .rd-admin-main h2 {
+  margin: 1rem 0 0;
+}
+
+.rd-page .rd-admin-main p {
+  margin: 0;
+}
+
+/* Number tiles */
+.rd-page .rd-admin-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.rd-page .rd-admin-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  background: #50c9f0;
+}
+
+.rd-page .rd-admin-tile:nth-child(4n + 2) {
+  background: #53e17c;
+}
+
+.rd-page .rd-admin-tile:nth-child(4n + 3) {
+  background: #f7ec36;
+}
+
+.rd-page .rd-admin-tile:nth-child(4n) {
+  background: #e5372e;
+}
+
+.rd-page .rd-admin-tile:first-child {
+  border-top-left-radius: 3rem;
+}
+
+.rd-page .rd-admin-tile:last-child {
+  border-bottom-right-radius: 3rem;
+}
+
+.rd-page .rd-admin-tile strong {
+  font-family: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+/* Forms */
+.rd-page .rd-admin-form {
+  max-width: 50rem;
+}
+
+.rd-page .rd-admin-form fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 0;
+  background: #50c9f0;
+  border-top-right-radius: 2rem;
+}
+
+.rd-page .rd-admin-form--green fieldset {
+  background: #53e17c;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: 2rem;
+}
+
+.rd-page .rd-admin-form--yellow fieldset {
+  background: #f7ec36;
+  border-top-right-radius: 0;
+  border-top-left-radius: 2rem;
+}
+
+.rd-page .rd-admin-form .moz-button {
+  justify-self: start;
+  align-self: end;
+}
+
+.rd-page .rd-admin-inline fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rd-page .rd-admin-inline input {
+  inline-size: 9rem;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  font: inherit;
+  line-height: 1.3;
+}
+
+.rd-page .rd-admin-list fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Long lists: the answer stays in view. */
+.rd-page .rd-admin-list .rd-admin-result {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+}
+
+.rd-page .rd-admin-result {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rd-page .rd-admin-result:not(:empty) {
+  padding-top: 0.5rem;
+}
+
+.rd-page .rd-admin-result--error {
+  color: #d13109;
+}
+
+/* Tables */
+.rd-page .rd-admin-table {
+  overflow-x: auto;
+}
+
+.rd-page .rd-admin-table table {
+  width: 100%;
+  margin: 0;
+  border: 1px solid #000;
+  border-collapse: collapse;
+}
+
+.rd-page .rd-admin-table th,
+.rd-page .rd-admin-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #000;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rd-page .rd-admin-table th {
+  color: #fff;
+  background: #161616;
+  white-space: nowrap;
+}
+
+.rd-page .rd-admin-table tbody tr {
+  background: #fff;
+}
+
+.rd-page .rd-admin-table a {
+  color: #000;
+}
+
+.rd-page .rd-admin-tag {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid #000;
+  background: #f7ec36;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rd-page .rd-admin-tag--good {
+  background: #53e17c;
+}
+
+.rd-page .rd-admin-tag--bad {
+  background: #e5372e;
+}
+
+/* Sign in */
+.rd-page .rd-auth {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+@media print, screen and (min-width: 40em) {
+  .rd-page .rd-admin-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    padding: 2rem;
+  }
+}
+
+.rd-page .rd-admin-inline + .rd-admin-inline {
+  margin-top: 0.5rem;
+}
+
+/* The sign in forms stay in one column at every width. */
+.rd-page .rd-auth .rd-admin-form fieldset {
+  grid-template-columns: minmax(0, 1fr);
+}
