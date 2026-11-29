@@ -5,6 +5,11 @@
   overflow-x: clip;
 }
 
+.rd-page .rd-join-panel--red {
+  background: #e5372e;
+  border-top-right-radius: 2rem;
+}
+
 /* Hero */
 .rd-page .rd-join-hero {
   display: grid;

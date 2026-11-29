@@ -46,7 +46,7 @@ export const form = {
     },
     email: {
       label: "Email",
-      description: "",
+      description: "We email you when your registration is approved or rejected.",
       error: "Oops, that email doesn’t look right.",
     },
   },
@@ -55,16 +55,56 @@ export const form = {
     sizes: ["S", "M", "L", "XL", "XXL"],
     error: "Pick a size.",
   },
+  // Registration stays closed until an admin has set the fee and bKash number.
+  payment: {
+    title: "Pay your fee",
+    cash: {
+      choice: "Pay cash by hand instead.",
+      to: {
+        label: "Pay to",
+        choose: "Choose a name",
+        error: "Pick who you’ll pay.",
+      },
+      steps: (fee: string, name?: string) =>
+        name
+          ? `Send this form, then hand ${fee} in cash to ${name}.`
+          : `Pick who you’ll pay, send this form, then hand them ${fee} in cash.`,
+    },
+    loading: "Loading payment details.",
+    closed: "Registration isn’t open yet. Check back soon.",
+    unavailable: "Payment details didn’t load. Reload the page.",
+    steps: (fee: string, method: string, number: string) =>
+      `Use bKash “${method}” to send ${fee} to ${number}. Then fill in the number you paid from.`,
+    sender: {
+      label: "Your bKash number",
+      description: "The 11 digit number you sent the money from.",
+      error: "Enter the 11 digit number you paid from.",
+    },
+    trx: {
+      label: "Transaction ID",
+      description: "Optional. It helps us find your payment faster.",
+      error: "Check the transaction ID.",
+    },
+  },
   consent: {
     text: "I'm okay with the Rag Day 27 team handling my info.",
     link: { label: "", href: "#" },
     error: "Tick this box first, then we’re good to go.",
   },
   button: "Include me",
-  // Nothing collects registrations yet, so the page says so after submitting.
+  sending: "Sending",
+  sent: {
+    heading: "Got it.",
+    text: "An admin will check your payment, then email you.",
+    cash: (fee: string, name: string) =>
+      `Now hand ${fee} to ${name}. We email you once it’s received.`,
+  },
   failed: {
-    heading: "Not sent yet.",
-    text: "Registration isn’t switched on, so nothing was saved. Please check back soon.",
+    heading: "Not sent.",
+    duplicate:
+      "This section and roll is already registered. Talk to the team if that wasn’t you.",
+    transaction: "That transaction ID has been used already.",
+    other: "Something went wrong and nothing was saved. Please try again.",
   },
 };
 
@@ -77,7 +117,7 @@ export const next = {
     },
     {
       headline: "Money you can track, down to the last taka",
-      link: { label: "Check the expenses", href: "#" },
+      link: { label: "Check the expenses", href: "/expenses" },
     },
     {
       headline: "Made by SSC 27, for SSC 27",
