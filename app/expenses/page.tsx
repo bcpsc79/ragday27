@@ -24,6 +24,7 @@ type Expense = {
   amount: number;
   spent_on: string;
   spent_by: string;
+  receipt_url: string | null;
 };
 
 type Holder = { name: string; spent: number; money_left: number };
@@ -70,7 +71,7 @@ async function Ledger() {
       <h2>What it was spent on</h2>
       <Table
         empty="Nothing spent yet."
-        head={["Date", "Spent on", "Category", "Used by", "Amount"]}
+        head={["Date", "Spent on", "Category", "Used by", "Amount", "Voucher"]}
         rows={(expenses.data as Expense[]).map((expense) => ({
           key: expense.id,
           cells: [
@@ -79,6 +80,13 @@ async function Ledger() {
             expense.category,
             expense.spent_by,
             taka(expense.amount),
+            expense.receipt_url ? (
+              <a href={expense.receipt_url} target="_blank" rel="noreferrer">
+                View voucher
+              </a>
+            ) : (
+              "None"
+            ),
           ],
         }))}
       />
