@@ -14,6 +14,16 @@ import { Spinner } from "@/components/spinner";
 import { taka } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import { form } from "./content";
+import {
+  Compulsory,
+  WhiteShirt,
+  type Cart,
+  Extras,
+  type Gender,
+  type Line,
+  missingSize,
+  totals,
+} from "./order";
 
 const EMPTY = {
   name: "",
@@ -22,7 +32,6 @@ const EMPTY = {
   roll: "",
   phone: "",
   email: "",
-  size: "",
   sender: "",
   trx: "",
   payTo: "",
@@ -33,7 +42,7 @@ type Payment = { fee: number; bkash_number: string; bkash_method: string };
 type Collector = { id: string; full_name: string };
 
 type JoinValues = typeof EMPTY;
-type Field = keyof JoinValues | "consent";
+type Field = keyof JoinValues | "consent" | "gender" | "whiteSize" | "extras";
 
 const EMAIL = /^[^@\s]+@[^.@\s]+(\.[^.@\s]+)+$/;
 const PHONE = /^(\+?880|0)1[3-9]\d{8}$/;
@@ -42,7 +51,14 @@ const BKASH = /^01[3-9]\d{8}$/;
 const digits = (value: string) => value.replace(/[\s-]/g, "");
 const senderNumber = (value: string) => digits(value).replace(/^\+?88/, "");
 
-function validate(v: JoinValues, consent: boolean, cash: boolean) {
+function validate(
+  v: JoinValues,
+  consent: boolean,
+  cash: boolean,
+  gender: Gender,
+  whiteSize: string,
+  cart: Cart,
+) {
   const errors: Partial<Record<Field, string>> = {};
   if (!v.name.trim()) errors.name = form.who.name.error;
   if (!v.section.trim()) errors.section = form.who.section.error;
@@ -53,7 +69,9 @@ function validate(v: JoinValues, consent: boolean, cash: boolean) {
   if (!EMAIL.test(v.email.trim())) {
     errors.email = form.contact.email.error;
   }
-  if (!v.size) errors.size = form.shirt.error;
+  if (!gender) errors.gender = form.gender.error;
+  if (missingSize(gender, cart)) errors.extras = form.order.extras.sizeError;
+  if (gender === "girl" && !whiteSize) errors.whiteSize = form.shirt.error;
   if (cash) {
     if (!v.payTo) errors.payTo = form.payment.cash.to.error;
   } else {
@@ -68,6 +86,9 @@ function validate(v: JoinValues, consent: boolean, cash: boolean) {
   if (!consent) errors.consent = form.consent.error;
   return errors;
 }
+
+const firstSize = (cart: Cart) =>
+  [cart.tshirt, cart.plain].find((l) => (l?.qty ?? 1) && l?.size)?.size;
 
 function Panel({
   color,
@@ -88,6 +109,9 @@ function Panel({
 
 export function JoinForm() {
   const [values, setValues] = useState(EMPTY);
+  const [gender, setGender] = useState<Gender>("");
+  const [cart, setCart] = useState<Cart>({});
+  const [whiteSize, setWhiteSize] = useState("");
   const [consent, setConsent] = useState(false);
   const [cash, setCash] = useState(false);
   const [collectors, setCollectors] = useState<Collector[]>([]);
@@ -123,6 +147,22 @@ export function JoinForm() {
     setOutcome(undefined);
   };
 
+  const { total } = totals(gender, cart);
+
+  const chooseGender = (value: string) => {
+    setGender(value as Gender);
+    // The plain T-shirt is for boys only.
+    if (value === "girl") setCart((c) => ({ ...c, plain: undefined }));
+    setErrors((e) => ({ ...e, gender: undefined }));
+    setOutcome(undefined);
+  };
+
+  const setLine = (id: string, line: Line) => {
+    setCart((c) => ({ ...c, [id]: line }));
+    setErrors((e) => ({ ...e, extras: undefined }));
+    setOutcome(undefined);
+  };
+
   const payee = collectors.find((c) => c.id === values.payTo)?.full_name;
 
   const text = (field: keyof JoinValues) => ({
@@ -135,7 +175,7 @@ export function JoinForm() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!payment) return;
-    const found = validate(values, consent, cash);
+    const found = validate(values, consent, cash, gender, whiteSize, cart);
     setErrors(found);
     setOutcome(undefined);
     const [first] = Object.keys(found);
@@ -153,7 +193,8 @@ export function JoinForm() {
         roll: values.roll,
         phone: digits(values.phone),
         email: values.email,
-        shirt_size: values.size,
+        // Preview only: the backend still stores one size, not the order.
+        shirt_size: whiteSize || firstSize(cart) || "M",
         pay_to: values.payTo,
         bkash_number: senderNumber(values.sender),
         payment_ref: values.trx,
@@ -165,13 +206,14 @@ export function JoinForm() {
 
     if (result === "saved") {
       setValues(EMPTY);
+      setGender("");
+      setCart({});
+      setWhiteSize("");
       setConsent(false);
       setCash(false);
       setOutcome({
         ok: true,
-        text: cash
-          ? form.sent.cash(taka(payment.fee), payee!)
-          : form.sent.text,
+        text: cash ? form.sent.cash(taka(total), payee!) : form.sent.text,
       });
       return;
     }
@@ -182,7 +224,7 @@ export function JoinForm() {
     });
   };
 
-  const { who, contact, shirt } = form;
+  const { who, contact } = form;
 
   return (
     <form className="rd-join-form" noValidate onSubmit={submit}>
@@ -216,6 +258,14 @@ export function JoinForm() {
             required
           />
         </div>
+        <MozVisualPicker
+          legend={form.gender.label}
+          name="gender"
+          items={form.gender.options}
+          value={gender}
+          onChange={chooseGender}
+          error={errors.gender}
+        />
       </Panel>
 
       <Panel color="green" title={contact.title}>
@@ -239,16 +289,61 @@ export function JoinForm() {
         </div>
       </Panel>
 
-      <Panel color="yellow" title={shirt.title}>
-        <MozVisualPicker
-          legend={shirt.title}
-          name="size"
-          items={shirt.sizes.map((size) => ({ value: size, label: size }))}
-          value={values.size}
-          onChange={(value) => set("size", value)}
-          error={errors.size}
-        />
-      </Panel>
+      <div className="rd-join-flow">
+        {gender && (
+          <>
+            <details className="rd-join-panel rd-join-panel--yellow rd-fold">
+              <summary>
+                <h3 className="rd-join-panel__title">
+                  {form.order.compulsory.title}
+                </h3>
+                <strong>{taka(form.order.fee)}</strong>
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 6l5 5 5-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </summary>
+              <Compulsory />
+            </details>
+
+            {gender === "girl" && (
+              <Panel
+                color="green"
+                title={`${form.order.compulsory.shirt.name}, ${taka(form.order.compulsory.shirt.price)}`}
+              >
+                <WhiteShirt
+                  value={whiteSize}
+                  onChange={(size) => {
+                    setWhiteSize(size);
+                    setErrors((e) => ({ ...e, whiteSize: undefined }));
+                  }}
+                  error={errors.whiteSize}
+                />
+              </Panel>
+            )}
+
+            <Panel color="blue" title={form.order.extras.title}>
+              <Extras
+                gender={gender}
+                cart={cart}
+                onChange={setLine}
+                error={errors.extras}
+              />
+            </Panel>
+          </>
+        )}
+      </div>
 
       <Panel color="red" title={form.payment.title}>
         <p className="rd-join-form__note" aria-live="polite">
@@ -260,9 +355,9 @@ export function JoinForm() {
                 />
               ))
             : cash
-              ? form.payment.cash.steps(taka(payment.fee), payee)
+              ? form.payment.cash.steps(taka(total), payee)
               : form.payment.steps(
-                  taka(payment.fee),
+                  taka(total),
                   payment.bkash_method,
                   payment.bkash_number,
                 )}

@@ -263,3 +263,284 @@
     transition: none;
   }
 }
+
+/* Order: plain tables and quantity rows */
+.rd-page .rd-join-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.rd-page .rd-join-error {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rd-page .rd-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rd-page .rd-table th,
+.rd-page .rd-table td {
+  padding: 0.625rem 0;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #000;
+}
+
+.rd-page .rd-table .rd-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rd-page .rd-table .rd-sub th {
+  padding-left: 1rem;
+  font-weight: 400;
+}
+
+.rd-page .rd-table tfoot th,
+.rd-page .rd-table tfoot td {
+  font-weight: 600;
+  border-bottom: 0;
+}
+
+.rd-page .rd-link-button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.rd-page .rd-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rd-page .rd-line select {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #000;
+}
+
+.rd-page .rd-chart {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 0;
+  color: #000;
+  background: #fff;
+  border: 1px solid #000;
+}
+
+.rd-page .rd-chart::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.rd-page .rd-chart__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.rd-page .rd-chart__panel h3,
+.rd-page .rd-chart__panel p {
+  margin: 0;
+}
+
+.rd-page .rd-chart table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rd-page .rd-chart th,
+.rd-page .rd-chart td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid #000;
+}
+
+.rd-page .rd-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 3.5rem;
+  font-weight: 600;
+}
+
+.rd-page .rd-line {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.rd-page .rd-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  background: #fff;
+  border: 1px solid #000;
+}
+
+.rd-page .rd-stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.5rem;
+  font: inherit;
+  font-size: 1.25rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.rd-page .rd-stepper button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.rd-page .rd-stepper output {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  border-inline: 1px solid #000;
+}
+
+/* Phones: stack each extras row so name, price and controls fit in 320px */
+.rd-page .rd-line select {
+  font-size: 1rem;
+}
+
+.rd-page .rd-table th {
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 39.99em) {
+  .rd-page .rd-extras tr,
+  .rd-page .rd-extras tbody {
+    display: block;
+  }
+
+  .rd-page .rd-extras tr {
+    padding: 0.625rem 0;
+    border-bottom: 1px solid #000;
+  }
+
+  .rd-page .rd-extras th,
+  .rd-page .rd-extras td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .rd-page .rd-extras th {
+    margin-bottom: 0.5rem;
+  }
+
+  .rd-page .rd-extras .rd-line {
+    justify-content: space-between;
+  }
+
+  .rd-page .rd-extras .rd-price {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .rd-page .rd-extras .rd-stepper button {
+    width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .rd-page .rd-extras .rd-stepper output {
+    min-width: 2.5rem;
+  }
+
+  .rd-page .rd-extras .rd-line select {
+    min-height: 2.75rem;
+  }
+
+  .rd-page .rd-table th,
+  .rd-page .rd-table td {
+    padding-block: 0.5rem;
+  }
+
+  .rd-page .rd-chart__panel {
+    padding: 1.25rem;
+  }
+
+  .rd-page .rd-join-form__finish .moz-message-bar {
+    min-width: 0;
+  }
+}
+
+.rd-page .rd-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #000;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.rd-page .rd-total .rd-price {
+  min-width: 0;
+}
+
+/* The total line draws the divider, so the last row doesn't. */
+.rd-page .rd-extras tr:last-child,
+.rd-page .rd-extras tr:last-child th,
+.rd-page .rd-extras tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Fee breakdown: closed until clicked */
+.rd-page .rd-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rd-page .rd-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.rd-page .rd-fold summary h3 {
+  flex: 1;
+}
+
+.rd-page .rd-fold summary svg {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+.rd-page .rd-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.rd-page .rd-fold[open] summary {
+  margin-bottom: 1.5rem;
+}
+
+.rd-page .rd-fold > :not(summary) + :not(summary) {
+  margin-top: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-page .rd-fold summary svg {
+    transition: none;
+  }
+}

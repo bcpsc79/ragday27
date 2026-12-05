@@ -50,6 +50,111 @@ export const form = {
       error: "Oops, that email doesn’t look right.",
     },
   },
+  gender: {
+    label: "Boy or girl",
+    options: [
+      { value: "boy", label: "Boy" },
+      { value: "girl", label: "Girl" },
+    ],
+    error: "Pick one so we show the right items.",
+  },
+  order: {
+    // Cost of each compulsory item for the whole batch, split over `students`.
+    students: 350,
+    fee: 390,
+    compulsory: {
+      title: "What your fee pays for",
+      intro: "Everyone pays the same share of these costs.",
+      studentsNote: (students: number) =>
+        ``,
+      items: [
+        { name: "Teachers’ gifts and bouquets", cost: 6500 },
+        { name: "Videographer", cost: 20000 },
+        { name: "Cake, 22 kg", cost: 28600 },
+        { name: "Food and drinks", cost: 70000 },
+        {
+          name: "Photo booth, banner, cards and decorations",
+          cost: 10000,
+        },
+      ],
+      columns: ["Item", "Batch cost", "Your share"],
+      total: "Total",
+      rounding: "Fee, rounded up",
+      shirt: {
+        name: "White shirt",
+        note: "Girls wear this on the day. Pick your size.",
+        price: 250,
+      },
+    },
+    sizeLabel: "Size",
+    pieces: (n: number) => (n === 1 ? "piece" : "pieces"),
+    extras: {
+      title: "Extras",
+      intro: "",
+      add: "Add",
+      addSize: "Add another size",
+      remove: "Remove",
+      sizeChart: "Size chart",
+      sizeError: "Pick a size for every piece.",
+    },
+    products: [
+      {
+        id: "tshirt",
+        name: "T-shirt",
+        price: 450,
+        sizes: true,
+        for: ["boy", "girl"],
+      },
+      {
+        id: "bag",
+        name: "Bag",
+        price: 600,
+        sizes: false,
+        for: ["boy", "girl"],
+      },
+      {
+        id: "keyring",
+        name: "Key ring",
+        price: 35,
+        sizes: false,
+        for: ["boy", "girl"],
+      },
+      {
+        id: "cap",
+        name: "Cap",
+        price: 100,
+        sizes: false,
+        for: ["boy", "girl"],
+      },
+      {
+        id: "plain",
+        name: "Plain T-shirt",
+        price: 100,
+        sizes: true,
+        for: ["boy"],
+      },
+    ],
+    summary: {
+      title: "Your total",
+      empty: "Pick boy or girl to see your total.",
+      fee: "Batch fee",
+      total: "Total",
+    },
+  },
+  sizeChart: {
+    title: "Size chart",
+    note: "Measured flat, in inches. Not sure? Go one size up.",
+    // Placeholder numbers until the real chart is measured.
+    columns: ["Size", "Chest", "Length"],
+    rows: [
+      ["S", "36", "26"],
+      ["M", "38", "27"],
+      ["L", "40", "28"],
+      ["XL", "42", "29"],
+      ["XXL", "44", "30"],
+    ],
+    close: "Close",
+  },
   shirt: {
     title: "Pick your shirt size",
     sizes: ["S", "M", "L", "XL", "XXL"],
