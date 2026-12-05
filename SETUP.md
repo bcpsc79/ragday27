@@ -2,10 +2,15 @@
 
 ## One time
 
-1. **Database.** Open the Supabase dashboard, SQL Editor, and run each file in
-   `supabase/migrations/` as a whole, oldest first.
-2. **Close public sign-up.** Authentication, Sign In / Providers, switch off
-   "Allow new users to sign up".
+1. **Database.** The database, sign in and API run on the server in Docker
+   (Postgres, GoTrue, PostgREST), set up by `deploy/stack.md`. For local
+   development run the same three containers, or point `.env.local` at the
+   server. Run each file in `supabase/migrations/` as a whole, oldest first,
+   with `psql`. Sign up is closed by default (`GOTRUE_DISABLE_SIGNUP=true`).
+2. **Keys.** `NEXT_PUBLIC_SUPABASE_URL` is the site address,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is the `anon` key and
+   `SUPABASE_SECRET_KEY` is the `service_role` key, both from
+   `/srv/ragday27/shared/stack.env` on the server.
 3. **Email.** In `.env.local` fill in `MAILTRAP_API_KEY` (a Mailtrap API token)
    and set `MAIL_FROM=ssc27@hylith.com`. The sender's domain must be verified in
    Mailtrap under Sending Domains. Sent mail is listed at

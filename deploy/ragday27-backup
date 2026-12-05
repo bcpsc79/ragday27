@@ -1,0 +1,12 @@
+#!/bin/bash
+# Nightly dump of the ragday27 database. Installed as /usr/local/sbin/ragday27-backup
+# and run by /etc/cron.d/ragday27-backup. Keeps the last 14 dumps.
+set -euo pipefail
+dir=/srv/ragday27/backups
+mkdir -p "$dir"
+chmod 700 "$dir"
+file="$dir/ragday27-$(date +%Y%m%d-%H%M).sql.gz"
+docker exec ragday27-pg pg_dump -U ragday27 --no-owner ragday27 | gzip > "$file.tmp"
+test -s "$file.tmp"
+mv "$file.tmp" "$file"
+ls -1t "$dir"/ragday27-*.sql.gz | tail -n +15 | xargs -r rm --
