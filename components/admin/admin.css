@@ -298,3 +298,113 @@
 .rd-page .rd-auth .rd-admin-form fieldset {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Picture viewer. A native dialog, so the page behind is inert while it is open. */
+.rd-page .rd-viewer-link {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rd-page .rd-viewer-link:hover {
+  background: #f7ec36;
+}
+
+.rd-page .rd-viewer {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #000;
+  background: transparent;
+}
+
+.rd-page .rd-viewer::backdrop {
+  background: rgb(0 0 0 / 0.72);
+}
+
+.rd-page .rd-viewer-panel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  background: #fff;
+}
+
+.rd-page .rd-viewer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #000;
+  background: #f7ec36;
+}
+
+.rd-page .rd-viewer-bar strong {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.rd-page .rd-viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rd-page .rd-viewer-actions .rd-admin-button {
+  display: inline-block;
+  font-size: 0.9375rem;
+}
+
+.rd-page .rd-viewer-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 0;
+  padding: 1rem;
+  overflow: auto;
+  background: #161616;
+}
+
+.rd-page .rd-viewer-stage p {
+  color: #fff;
+}
+
+.rd-page .rd-viewer-stage img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* On a wide screen the viewer floats as a panel with one big corner. */
+@media (min-width: 48rem) {
+  .rd-page .rd-viewer {
+    inline-size: min(64rem, calc(100vw - 4rem));
+    block-size: min(52rem, calc(100vh - 4rem));
+    margin: auto;
+  }
+
+  .rd-page .rd-viewer-panel {
+    border: 1px solid #000;
+    border-top-left-radius: 3rem;
+    overflow: hidden;
+  }
+
+  .rd-page .rd-viewer-bar {
+    padding-inline-start: 2rem;
+  }
+}

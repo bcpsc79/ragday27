@@ -1,6 +1,7 @@
 import { deleteExpense, reviewExpense } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ExpenseForm } from "@/components/admin/expense-form";
+import { ImageViewer } from "@/components/image-viewer";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
 import { requireStaff } from "@/lib/auth";
 import { day, taka } from "@/lib/money";
@@ -71,13 +72,13 @@ export default async function Expenses() {
                 {expense.receipt_url && (
                   <>
                     <br />
-                    <a
-                      href={expense.receipt_url}
-                      target="_blank"
-                      rel="noreferrer"
+                    <ImageViewer
+                      src={expense.receipt_url}
+                      alt={`Receipt for ${expense.title}`}
+                      title={expense.title}
                     >
                       See receipt
-                    </a>
+                    </ImageViewer>
                   </>
                 )}
               </>,

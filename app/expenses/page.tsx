@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Table, Tiles } from "@/components/admin/parts";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
+import { ImageViewer } from "@/components/image-viewer";
 import { Spinner } from "@/components/spinner";
 import { Block } from "@/components/home/home-page";
 import { day, taka } from "@/lib/money";
@@ -81,9 +82,13 @@ async function Ledger() {
             expense.spent_by,
             taka(expense.amount),
             expense.receipt_url ? (
-              <a href={expense.receipt_url} target="_blank" rel="noreferrer">
+              <ImageViewer
+                src={expense.receipt_url}
+                alt={`Voucher for ${expense.title}`}
+                title={expense.title}
+              >
                 View voucher
-              </a>
+              </ImageViewer>
             ) : (
               "None"
             ),
