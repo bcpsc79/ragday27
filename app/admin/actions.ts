@@ -7,6 +7,7 @@ import {
   accountCreated,
   expenseVoided,
   moneyRecorded,
+  type OrderSummary,
   paymentOutcome,
 } from "@/lib/notify";
 import { deleteImage, pickedFile, uploadImage } from "@/lib/storage";
@@ -213,7 +214,16 @@ export async function confirmTransfer(data: FormData): Promise<Result> {
   );
 }
 
-const STUDENT = "full_name, email, payment_status, payment_note";
+const STUDENT = "id, full_name, email, payment_status, payment_note, total_due";
+
+/** The order to list in a student's email. Old registrations have none. */
+async function orderOf(
+  supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
+  registration: string,
+) {
+  const { data } = await supabase.rpc("registration_order", { registration });
+  return (data ?? null) as OrderSummary | null;
+}
 
 export async function setPayment(data: FormData): Promise<Result> {
   const { supabase, staff } = await requireAdmin();
@@ -233,7 +243,10 @@ export async function setPayment(data: FormData): Promise<Result> {
       .maybeSingle();
     if (error) return fail(error.message);
     if (!student) return fail("Nothing to send. Reload the page.");
-    return { ok: true, message: await paymentOutcome(student) };
+    return {
+      ok: true,
+      message: await paymentOutcome(student, await orderOf(supabase, student.id)),
+    };
   }
 
   if (choice === "paid") {
@@ -277,8 +290,21 @@ export async function setPayment(data: FormData): Promise<Result> {
         : "Undone.",
   );
   if (!saved.ok || choice === "undo") return saved;
-  const mail = await paymentOutcome(result.data![0]);
-  return { ok: true, message: `${saved.message} ${mail}` };
+  const student = result.data![0] as unknown as {
+    id: string;
+    full_name: string;
+    email: string;
+    payment_status: string;
+    payment_note: string;
+    total_due: number | null;
+  };
+  const mail = await paymentOutcome(student, await orderOf(supabase, student.id));
+  // A different amount is allowed (manual bKash), but the admin should know.
+  const differs =
+    choice === "paid" && student.total_due !== null && student.total_due !== amount
+      ? ` You entered ${amount}, but this student owes ${student.total_due}.`
+      : "";
+  return { ok: true, message: `${saved.message}${differs} ${mail}` };
 }
 
 /** Anyone on the team confirms cash a student handed to them. */
@@ -291,11 +317,10 @@ export async function receiveCash(data: FormData): Promise<Result> {
   const student = students?.[0];
   if (!student) return fail("Nothing changed. Reload the page.");
   revalidatePath("/admin", "layout");
-  const mail = await paymentOutcome({
-    ...student,
-    payment_status: "paid",
-    payment_note: "",
-  });
+  const mail = await paymentOutcome(
+    { ...student, payment_status: "paid", payment_note: "" },
+    await orderOf(supabase, student.id),
+  );
   return {
     ok: true,
     message: `Received from ${student.full_name}. ${mail}`,
@@ -318,6 +343,12 @@ export async function saveSettings(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   const fee = whole(data, "fee");
   if (!(fee >= 1)) return fail("Fee must be a whole number above 0.");
+  const foodShare = whole(data, "food_share");
+  if (!(foodShare >= 0 && foodShare <= fee)) {
+    return fail("The food share must be between 0 and the fee.");
+  }
+  const whiteShirt = whole(data, "white_shirt_price");
+  if (!(whiteShirt >= 0)) return fail("Enter the white shirt price.");
   const number = text(data, "bkash_number").replace(/[\s-]/g, "");
   if (!/^01[3-9]\d{8}$/.test(number)) {
     return fail("The bKash number needs 11 digits, starting with 01.");
@@ -327,10 +358,27 @@ export async function saveSettings(data: FormData): Promise<Result> {
       .from("settings")
       .update({
         fee,
+        food_share: foodShare,
+        white_shirt_price: whiteShirt,
         bkash_number: number,
         bkash_method: text(data, "bkash_method"),
       })
       .eq("id", 1)
+      .select("id"),
+    "Saved.",
+  );
+}
+
+/** Price and on/off for one product. Names and styles are changed in the database. */
+export async function saveProduct(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const price = whole(data, "price");
+  if (!(price >= 0 && price <= 100000)) return fail("Enter a price in taka.");
+  return finish(
+    await supabase
+      .from("products")
+      .update({ price, active: data.get("active") === "on" })
+      .eq("id", text(data, "id"))
       .select("id"),
     "Saved.",
   );

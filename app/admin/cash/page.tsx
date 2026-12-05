@@ -9,7 +9,7 @@ type Waiting = {
   full_name: string;
   section: string;
   roll: string;
-  shirt_size: string;
+  total_due: number;
 };
 
 type Received = {
@@ -24,9 +24,6 @@ type Received = {
 export default async function Cash() {
   const { supabase, staff } = await requireStaff();
   const waiting = unwrap<Waiting[]>(await supabase.rpc("cash_waiting"));
-  const { fee } = unwrap<{ fee: number }>(
-    await supabase.from("settings").select("fee").single(),
-  );
   const received = unwrap<Received[]>(
     await supabase
       .from("registrations")
@@ -50,22 +47,22 @@ export default async function Cash() {
       <ActionForm action={receiveCash} className="rd-admin-list">
         <Table
           empty="Nobody is waiting to pay cash."
-          head={["Student", "Section", "Roll", "Shirt", "Actions"]}
+          head={["Student", "Section", "Roll", "Due", "Actions"]}
           rows={waiting.map((student) => ({
             key: student.id,
             cells: [
               <strong key="name">{student.full_name}</strong>,
               student.section,
               student.roll,
-              student.shirt_size,
+              taka(student.total_due),
               <button
                 className="rd-admin-button rd-admin-button--solid"
                 name="id"
                 value={student.id}
-                data-confirm={`Did ${student.full_name} give you ${taka(fee)}?`}
+                data-confirm={`Did ${student.full_name} give you ${taka(student.total_due)}?`}
                 key="receive"
               >
-                Received {taka(fee)}
+                Received {taka(student.total_due)}
               </button>,
             ],
           }))}

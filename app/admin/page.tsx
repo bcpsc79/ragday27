@@ -65,6 +65,9 @@ export default async function Overview() {
     await supabase.from("finance_summary").select("*").single(),
   );
   const holders = unwrap<Holder[]>(await supabase.rpc("public_holders"));
+  const { expected } = unwrap<{ expected: number }>(
+    await supabase.from("production_totals").select("expected").single(),
+  );
 
   return (
     <>
@@ -79,6 +82,7 @@ export default async function Overview() {
       />
       <Tiles
         items={[
+          { label: "Expected from orders", value: expected },
           { label: "Came in", value: sum.collected },
           { label: "Spent", value: sum.spent },
           { label: "Left", value: sum.collected - sum.spent },

@@ -7,12 +7,27 @@ import { taka } from "@/lib/money";
 type Student = {
   id: string;
   full_name: string;
-  nickname: string | null;
   section: string;
+  student_id: string | null;
+  gender: "boy" | "girl" | null;
+  food: boolean | null;
+  white_shirt_size: string | null;
+  fee_due: number | null;
+  white_shirt_price: number | null;
+  total_due: number | null;
+  items: {
+    product_id: string;
+    style: string | null;
+    size: string | null;
+    qty: number;
+    unit_price: number;
+    product: { name: string; sort: number } | null;
+  }[];
+  legacy: boolean;
   roll: string;
   phone: string;
   email: string;
-  shirt_size: string;
+  shirt_size: string | null;
   payment_method: "bkash" | "cash";
   receiver: { full_name: string } | null;
   payee: { full_name: string } | null;
@@ -49,7 +64,7 @@ function Actions({ student, fee }: { student: Student; fee: number }) {
               type="number"
               min={1}
               step={1}
-              defaultValue={fee || undefined}
+              defaultValue={student.total_due ?? (fee || undefined)}
               aria-label="Amount received"
               placeholder="Amount"
             />
@@ -118,7 +133,7 @@ export default async function Students() {
     await supabase
       .from("registrations")
       .select(
-        "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name)",
+        "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(product_id, style, size, qty, unit_price, product:products(name, sort))",
       )
       .order("created_at", { ascending: false }),
   ).sort((a, b) => ORDER[a.payment_status] - ORDER[b.payment_status]);
@@ -150,9 +165,45 @@ export default async function Students() {
               <strong>{student.full_name}</strong>
               <br />
               Section {student.section}, roll {student.roll}
+              {student.student_id && <>, ID {student.student_id}</>}
               <br />
-              Shirt {student.shirt_size}
-              {student.nickname ? `, “${student.nickname}”` : ""}
+              {student.gender && (
+                <>
+                  {student.gender === "girl" ? "Girl" : "Boy"}
+                  {", food "}
+                  {student.food ? "yes" : "no"}
+                </>
+              )}
+              {student.white_shirt_size && (
+                <>
+                  <br />
+                  White shirt {student.white_shirt_size}
+                </>
+              )}
+              {student.items
+                .toSorted(
+                  (a, b) => (a.product?.sort ?? 0) - (b.product?.sort ?? 0),
+                )
+                .map((item) => (
+                  <span key={item.product_id}>
+                    <br />
+                    {[
+                      item.product?.name ?? item.product_id,
+                      item.style,
+                      item.size,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}{" "}
+                    x {item.qty}
+                  </span>
+                ))}
+              {student.legacy && (
+                <>
+                  <br />
+                  {"Old registration, shirt "}
+                  {student.shirt_size}
+                </>
+              )}
             </>,
             <>
               {student.phone}
@@ -195,10 +246,23 @@ export default async function Students() {
                   ? "cash due"
                   : LABEL[student.payment_status]}
               </Tag>
+              {student.total_due !== null && (
+                <>
+                  <br />
+                  Due {taka(student.total_due)}
+                </>
+              )}
               {student.paid_amount !== null && (
                 <>
                   <br />
-                  {taka(student.paid_amount)}
+                  Paid {taka(student.paid_amount)}
+                  {student.total_due !== null &&
+                    student.paid_amount !== student.total_due && (
+                      <>
+                        <br />
+                        <Tag>amount differs</Tag>
+                      </>
+                    )}
                 </>
               )}
               {student.payment_note && (
