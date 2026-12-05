@@ -274,6 +274,11 @@
   background: #e5372e;
 }
 
+/* A voided expense stays on the list, crossed out. */
+.rd-page .rd-admin-struck {
+  text-decoration: line-through;
+}
+
 /* Sign in */
 .rd-page .rd-auth {
   max-width: 32rem;

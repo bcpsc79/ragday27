@@ -33,10 +33,19 @@ To put the site on a server, follow `deploy/SERVER.md`.
    they are holding. An admin can undo a mistake on **Students**.
 4. Either way the student gets an email.
 5. To let a rejected student try again, delete their registration.
-6. The admin hands money to a manager and records it on **Money**. Money handed
-   back, including student cash, is recorded there with a minus.
-7. A manager records what they spent on **Expenses**. The admin approves it.
-8. Approved expenses and totals appear publicly at `/expenses`.
+6. The admin hands money to a manager and records it on **Money** with a note.
+   It counts only after the manager presses **Confirm** on their own **Money**
+   page. Money handed back is recorded there with a minus, and the manager
+   confirms that too. A hand over nobody has confirmed yet can be deleted.
+7. A manager records what they spent on **Expenses**, with a receipt photo. It
+   counts at once. Only the admin can void a mistake, with a reason. A voided
+   expense stays on the public list, crossed out, and stops counting.
+8. If a manager's cash does not match the records, the admin counts it and uses
+   **Correct a balance** on **Money**. A reason is required. It counts at once
+   and is listed publicly under Corrections.
+9. Totals, who holds the money, every expense with its receipt, and corrections
+   appear publicly at `/expenses`. Everyone who holds money, the admin included,
+   is shown the same way: money in, minus spent, is what they hold.
 
 Payments are checked by a person. The site is not connected to bKash.
 
@@ -44,7 +53,8 @@ Payments are checked by a person. The site is not connected to bKash.
 
 Anyone on the team can add a receipt photo to an expense and set their own
 picture on **Photo**. A photo's address is long and random, but anyone who has
-it can open it. Deleting an expense deletes its receipt.
+it can open it. Every expense needs a receipt photo, and expenses are never
+deleted, so receipts stay.
 
 The homepage section **Meet the Crew** shows names and pictures of accounts that
 are switched on: everyone on a phone, the first three on a computer. People with
@@ -64,9 +74,8 @@ of the site works and uploads say they are not set up. On the server,
 | A bKash payment waits for approval | every active admin |
 | A student chooses to pay cash | the person they chose |
 | A payment is approved, rejected or received | the student |
-| A manager adds an expense | every active admin |
-| An expense is approved or rejected | the manager who added it |
-| Money given or handed back is recorded | that manager |
+| An expense is voided | the manager who added it |
+| Money is given, handed back or corrected | that manager, who confirms it |
 | A team account is made | the new person, without the password |
 
 All of it is plain text, written in `lib/notify.ts`. Links to the site are added

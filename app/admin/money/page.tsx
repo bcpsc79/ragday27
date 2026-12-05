@@ -1,8 +1,13 @@
-import { deleteAllocation, giveMoney, setCash } from "@/app/admin/actions";
+import {
+  confirmTransfer,
+  deleteAllocation,
+  giveMoney,
+  setCash,
+} from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
 import { ActionForm } from "@/components/admin/action-form";
-import { Table, unwrap } from "@/components/admin/parts";
-import { requireAdmin } from "@/lib/auth";
+import { Table, Tag, unwrap } from "@/components/admin/parts";
+import { requireStaff } from "@/lib/auth";
 import { day, taka } from "@/lib/money";
 
 type Manager = {
@@ -12,16 +17,97 @@ type Manager = {
   balance: number;
 };
 
-type Allocation = {
+type Transfer = {
   id: string;
   amount: number;
   note: string;
+  kind: "handover" | "correction";
+  confirmed_at: string | null;
   created_at: string;
   manager: { full_name: string };
 };
 
+const SELECT =
+  "id, amount, note, kind, confirmed_at, created_at, manager:profiles!allocations_manager_id_fkey(full_name)";
+
+const KIND = { handover: "Hand over", correction: "Correction" };
+
+/** What this row means in words, for the person it was recorded against. */
+const what = (row: Transfer) =>
+  row.kind === "correction"
+    ? "Correction"
+    : row.amount > 0
+      ? "Given to you"
+      : "Handed back by you";
+
 export default async function Money() {
-  const { supabase } = await requireAdmin();
+  const { supabase, staff } = await requireStaff();
+  const history = unwrap<Transfer[]>(
+    await supabase
+      .from("allocations")
+      .select(SELECT)
+      .order("created_at", { ascending: false }),
+  );
+
+  if (staff.role !== "admin") {
+    const waiting = history.filter((row) => !row.confirmed_at);
+    return (
+      <>
+        <h1>Money</h1>
+        <p>
+          When the admin gives you money or takes it back, it counts only after
+          you confirm. Press Confirm once it has really happened.
+        </p>
+        {/* One form for the whole list, so the answer stays after a row leaves. */}
+        <ActionForm action={confirmTransfer} className="rd-admin-list">
+          <Table
+            empty="Nothing is waiting for you to confirm."
+            head={["Date", "What", "Amount", "Note", "Actions"]}
+            rows={waiting.map((row) => ({
+              key: row.id,
+              cells: [
+                day(row.created_at),
+                what(row),
+                taka(Math.abs(row.amount)),
+                row.note,
+                <button
+                  className="rd-admin-button rd-admin-button--solid"
+                  name="id"
+                  value={row.id}
+                  data-confirm={
+                    row.amount > 0
+                      ? `Did the admin give you ${taka(row.amount)}?`
+                      : `Did you hand back ${taka(-row.amount)} to the admin?`
+                  }
+                  key="confirm"
+                >
+                  Confirm
+                </button>,
+              ],
+            }))}
+          />
+        </ActionForm>
+
+        <h2>History</h2>
+        <Table
+          empty="No money recorded for you yet."
+          head={["Date", "What", "Amount", "Note"]}
+          rows={history
+            .filter((row) => row.confirmed_at)
+            .map((row) => ({
+              key: row.id,
+              cells: [
+                day(row.confirmed_at!),
+                what(row),
+                taka(row.amount),
+                row.note,
+              ],
+            }))}
+        />
+      </>
+    );
+  }
+
   const managers = unwrap<Manager[]>(
     await supabase
       .from("manager_balances")
@@ -29,22 +115,15 @@ export default async function Money() {
       .eq("role", "manager")
       .order("full_name"),
   );
-  const history = unwrap<Allocation[]>(
-    await supabase
-      .from("allocations")
-      .select(
-        "id, amount, note, created_at, manager:profiles!allocations_manager_id_fkey(full_name)",
-      )
-      .order("created_at", { ascending: false }),
-  );
   const active = managers.filter((manager) => manager.active);
 
   return (
     <>
       <h1>Money</h1>
       <p>
-        Hand over the cash or bKash yourself, then record it here. Use a minus
-        amount when a manager gives money back.
+        Hand over the cash or bKash yourself, then record it here with a note.
+        It counts once the manager confirms. Use a minus amount when a manager
+        gives money back.
       </p>
       {active.length ? (
         <ActionForm action={giveMoney} reset className="rd-admin-form">
@@ -63,7 +142,13 @@ export default async function Money() {
             step={1}
             required
           />
-          <MozInputText name="note" label="Note" maxLength={200} />
+          <MozInputText
+            name="note"
+            label="Note"
+            description="For example: cash in hand, or bKash."
+            maxLength={200}
+            required
+          />
           <MozButton type="submit">Record money</MozButton>
         </ActionForm>
       ) : (
@@ -72,10 +157,10 @@ export default async function Money() {
 
       {active.length > 0 && (
         <>
-          <h2>Set cash by hand</h2>
+          <h2>Correct a balance</h2>
           <p>
-            Count what a manager really holds and type it here. The gap is
-            saved as a correction in the history.
+            Count what a manager really holds and type it here, with the reason
+            for the gap. It counts at once and is shown on the public page.
           </p>
           <ActionForm action={setCash} reset className="rd-admin-form">
             <MozSelect
@@ -94,32 +179,45 @@ export default async function Money() {
               step={1}
               required
             />
-            <MozInputText name="note" label="Note" maxLength={150} />
-            <MozButton type="submit">Set cash</MozButton>
+            <MozInputText
+              name="note"
+              label="Reason"
+              maxLength={150}
+              required
+            />
+            <MozButton type="submit">Correct balance</MozButton>
           </ActionForm>
         </>
       )}
 
       <h2>History</h2>
       <Table
-        empty="No money handed out yet."
-        head={["Date", "Manager", "Amount", "Note", "Actions"]}
+        empty="No money recorded yet."
+        head={["Date", "Manager", "Type", "Amount", "Note", "Status", "Actions"]}
         rows={history.map((row) => ({
           key: row.id,
           cells: [
             day(row.created_at),
             row.manager.full_name,
+            KIND[row.kind],
             taka(row.amount),
             row.note,
-            <ActionForm action={deleteAllocation} key="delete">
-              <input type="hidden" name="id" value={row.id} />
-              <button
-                className="rd-admin-button"
-                data-confirm="Delete this record? The manager’s balance will change."
-              >
-                Delete
-              </button>
-            </ActionForm>,
+            row.confirmed_at ? (
+              <Tag key="status">confirmed</Tag>
+            ) : (
+              <Tag key="status">waiting</Tag>
+            ),
+            row.confirmed_at ? null : (
+              <ActionForm action={deleteAllocation} key="delete">
+                <input type="hidden" name="id" value={row.id} />
+                <button
+                  className="rd-admin-button"
+                  data-confirm="Delete this record? The manager has not confirmed it yet."
+                >
+                  Delete
+                </button>
+              </ActionForm>
+            ),
           ],
         }))}
       />

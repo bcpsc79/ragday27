@@ -16,12 +16,12 @@
 |---|---|---|
 | `/` | everyone | Homepage, including **Meet the Crew** |
 | `/join` | students | Register and pay the fee by bKash or cash |
-| `/expenses` | everyone | Money collected, money spent and approved expenses |
+| `/expenses` | everyone | Money collected, who holds it, every expense with its receipt, and corrections |
 | `/admin` | the team | Students, cash, money, expenses, team accounts, settings and photos |
 
 - Payments are checked by a person. The site is not connected to bKash.
-- Admins and managers have separate pages. Only an admin can approve payments and
-  expenses.
+- Admins and managers have separate pages. Only an admin can approve payments, void
+  expenses and record money.
 - Students and the team get email when something changes.
 - The homepage email sign-up box saves nothing yet.
 

@@ -26,16 +26,31 @@ type Expense = {
   spent_on: string;
   spent_by: string;
   receipt_url: string | null;
+  void_reason: string | null;
 };
 
-type Holder = { name: string; spent: number; money_left: number };
+type Holder = {
+  name: string;
+  money_in: number;
+  spent: number;
+  holding: number;
+};
+
+type Correction = {
+  id: string;
+  made_on: string;
+  name: string;
+  amount: number;
+  note: string;
+};
 
 async function Ledger() {
   const supabase = await createClient();
-  const [totals, expenses, holders] = await Promise.all([
+  const [totals, expenses, holders, corrections] = await Promise.all([
     supabase.rpc("public_totals").single(),
     supabase.rpc("public_expenses"),
     supabase.rpc("public_holders"),
+    supabase.rpc("public_corrections"),
   ]);
   if (totals.error || expenses.error) {
     return <p>The expense list isn’t available right now. Check back soon.</p>;
@@ -46,7 +61,7 @@ async function Ledger() {
     <>
       <Tiles
         items={[
-          { label: "Collected", value: collected },
+          { label: "Came in", value: collected },
           { label: "Spent", value: spent },
           { label: "Left", value: collected - spent },
         ]}
@@ -54,15 +69,21 @@ async function Ledger() {
       {!holders.error && (
         <>
           <h2>Who has the money</h2>
+          <p>
+            Money in is cash taken from students plus money handed over by the
+            admin. For the admin it is what students paid by bKash, less what
+            was handed to the team. Holding is money in minus spent.
+          </p>
           <Table
-            empty="Nobody on the team is holding money yet."
-            head={["Name", "Used", "Money left"]}
+            empty="Nobody is holding money yet."
+            head={["Name", "Money in", "Spent", "Holding"]}
             rows={(holders.data as Holder[]).map((holder, index) => ({
               key: `${index}-${holder.name}`,
               cells: [
                 holder.name,
+                taka(holder.money_in),
                 taka(holder.spent),
-                taka(holder.money_left),
+                taka(holder.holding),
               ],
             }))}
           />
@@ -77,10 +98,23 @@ async function Ledger() {
           key: expense.id,
           cells: [
             day(expense.spent_on),
-            expense.title,
+            expense.void_reason ? (
+              <>
+                <span className="rd-admin-struck">{expense.title}</span>
+                <br />
+                Voided: {expense.void_reason}
+              </>
+            ) : (
+              expense.title
+            ),
             expense.category,
             expense.spent_by,
-            taka(expense.amount),
+            <span
+              className={expense.void_reason ? "rd-admin-struck" : undefined}
+              key="amount"
+            >
+              {taka(expense.amount)}
+            </span>,
             expense.receipt_url ? (
               <ImageViewer
                 src={expense.receipt_url}
@@ -95,6 +129,24 @@ async function Ledger() {
           ],
         }))}
       />
+
+      {!corrections.error && (corrections.data as Correction[]).length > 0 && (
+        <>
+          <h2>Corrections</h2>
+          <p>
+            When the cash a person holds did not match the records, the admin
+            counted it and fixed the balance here, with the reason.
+          </p>
+          <Table
+            empty=""
+            head={["Date", "Name", "Change", "Reason"]}
+            rows={(corrections.data as Correction[]).map((row) => ({
+              key: row.id,
+              cells: [day(row.made_on), row.name, taka(row.amount), row.note],
+            }))}
+          />
+        </>
+      )}
     </>
   );
 }

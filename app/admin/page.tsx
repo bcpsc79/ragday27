@@ -1,16 +1,15 @@
+import Link from "next/link";
 import { Table, Tiles, unwrap } from "@/components/admin/parts";
 import { requireStaff } from "@/lib/auth";
 import { taka } from "@/lib/money";
 
 type Balance = {
   id: string;
-  full_name: string;
-  role: string;
   given: number;
   collected: number;
   spent: number;
-  pending: number;
   balance: number;
+  waiting: number;
 };
 
 type Summary = {
@@ -19,31 +18,45 @@ type Summary = {
   to_check: number;
   collected: number;
   spent: number;
-  pending: number;
-  with_managers: number;
+  waiting: number;
   cash_due: number;
+};
+
+type Holder = {
+  name: string;
+  money_in: number;
+  spent: number;
+  holding: number;
 };
 
 export default async function Overview() {
   const { supabase, staff } = await requireStaff();
-  const balances = unwrap<Balance[]>(
-    await supabase.from("manager_balances").select("*").order("full_name"),
-  );
 
   if (staff.role !== "admin") {
-    const mine = balances.find((row) => row.id === staff.id)!;
+    const mine = unwrap<Balance>(
+      await supabase
+        .from("manager_balances")
+        .select("*")
+        .eq("id", staff.id)
+        .single(),
+    );
     return (
       <>
         <h1>Your money</h1>
         <Tiles
           items={[
-            { label: "Given to you", value: mine.given },
             { label: "Cash from students", value: mine.collected },
-            { label: "Spent and approved", value: mine.spent },
-            { label: "Waiting for approval", value: mine.pending },
+            { label: "Given to you", value: mine.given },
+            { label: "Spent", value: mine.spent },
             { label: "Left with you", value: mine.balance },
           ]}
         />
+        {mine.waiting !== 0 && (
+          <p>
+            Money from the admin is waiting for you to confirm.{" "}
+            <Link href="/admin/money">Open Money</Link>
+          </p>
+        )}
       </>
     );
   }
@@ -51,7 +64,7 @@ export default async function Overview() {
   const sum = unwrap<Summary>(
     await supabase.from("finance_summary").select("*").single(),
   );
-  const managers = balances.filter((row) => row.role === "manager");
+  const holders = unwrap<Holder[]>(await supabase.rpc("public_holders"));
 
   return (
     <>
@@ -66,30 +79,29 @@ export default async function Overview() {
       />
       <Tiles
         items={[
-          { label: "Collected", value: sum.collected },
+          { label: "Came in", value: sum.collected },
           { label: "Spent", value: sum.spent },
-          { label: "With managers", value: sum.with_managers },
-          {
-            label: "With admin",
-            value: sum.collected - sum.spent - sum.with_managers,
-          },
+          { label: "Left", value: sum.collected - sum.spent },
         ]}
       />
-      <p>Expenses waiting for approval: {taka(sum.pending)}</p>
+      {sum.waiting !== 0 && (
+        <p>
+          Waiting for managers to confirm: {taka(sum.waiting)}.{" "}
+          <Link href="/admin/money">Open Money</Link>
+        </p>
+      )}
 
-      <h2>Managers</h2>
+      <h2>Who has the money</h2>
       <Table
-        empty="No managers yet. Add them on the Team page."
-        head={["Name", "Given", "Cash taken", "Spent", "Waiting", "Left"]}
-        rows={managers.map((row) => ({
-          key: row.id,
+        empty="Nobody is holding money yet."
+        head={["Name", "Money in", "Spent", "Holding"]}
+        rows={holders.map((holder, index) => ({
+          key: `${index}-${holder.name}`,
           cells: [
-            row.full_name,
-            taka(row.given),
-            taka(row.collected),
-            taka(row.spent),
-            taka(row.pending),
-            taka(row.balance),
+            holder.name,
+            taka(holder.money_in),
+            taka(holder.spent),
+            taka(holder.holding),
           ],
         }))}
       />

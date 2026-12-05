@@ -238,105 +238,83 @@ export async function paymentOutcome(student: {
     : `Email failed to send. Use "Email again" to retry.`;
 }
 
-export function expenseSubmitted(expense: {
-  manager: string;
-  title: string;
-  category: string;
-  amount: number;
-  spent_on: string;
-}) {
-  later("Expense approval needed", async () =>
-    sendMail({
-      to: await admins(),
-      subject: "Rag Day 27: expense waiting for approval",
-      text: textBody(
-        "admin",
-        `${expense.manager} added an expense that needs your approval.`,
-        "",
-        `Spent on: ${expense.title}`,
-        `Category: ${expense.category}`,
-        `Amount: ${taka(expense.amount)}`,
-        `Date: ${expense.spent_on}`,
-        link("Expenses page", "/admin/expenses"),
-      ),
-      html: buildEmail({
-        headline: "An expense needs your approval",
-        body: `<strong>${expense.manager}</strong> submitted an expense that needs your review.<br><br>
-          <table style="margin:0 auto;border-collapse:collapse;font-family:'Open Sans',Arial,sans-serif;font-size:14px;color:#2f3337">
-            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Title</td><td style="padding:4px 0"><strong>${expense.title}</strong></td></tr>
-            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Category</td><td style="padding:4px 0">${expense.category}</td></tr>
-            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Amount</td><td style="padding:4px 0"><strong>${taka(expense.amount)}</strong></td></tr>
-            <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Date</td><td style="padding:4px 0">${expense.spent_on}</td></tr>
-          </table>`,
-        ctaLabel: "Review on Expenses page",
-        ctaUrl: `${siteUrl()}/admin/expenses`,
-        footerNote: "You are receiving this email because you are a Rag Day 27 admin.",
-      }),
-      category: "Expense approval needed",
-    }),
-  );
-}
-
-export function expenseReviewed(expense: {
+/** Tells the manager the admin voided one of their expenses, and why. */
+export function expenseVoided(expense: {
   manager_id: string;
   title: string;
   amount: number;
-  status: string;
-  review_note: string;
+  void_reason: string;
 }) {
-  later("Expense reviewed", async () => {
+  later("Expense voided", async () => {
     const manager = await staffMember(expense.manager_id);
     return sendMail({
       to: manager.to,
-      subject: `Rag Day 27: expense ${expense.status}`,
+      subject: "Rag Day 27: expense voided",
       text: textBody(
         manager.name,
-        `Your expense "${expense.title}" for ${taka(expense.amount)} was ${expense.status}.`,
-        expense.review_note ? `Note: ${expense.review_note}` : undefined,
+        `Your expense "${expense.title}" for ${taka(expense.amount)} was voided.`,
+        `Reason: ${expense.void_reason}`,
         link("Expenses page", "/admin/expenses"),
       ),
       html: buildEmail({
-        headline: `Hi ${manager.name}, your expense was ${expense.status}`,
-        body: `Your expense <strong>${expense.title}</strong> for <strong>${taka(expense.amount)}</strong> was <strong>${expense.status}</strong>.${expense.review_note ? `<br><span style="color:#515559">Note: ${expense.review_note}</span>` : ""}`,
+        headline: `Hi ${manager.name}, an expense was voided`,
+        body: `Your expense <strong>${expense.title}</strong> for <strong>${taka(expense.amount)}</strong> was <strong>voided</strong>. It no longer counts.<br><span style="color:#515559">Reason: ${expense.void_reason}</span>`,
         ctaLabel: "View Expenses page",
         ctaUrl: `${siteUrl()}/admin/expenses`,
         footerNote: "You are receiving this email because you are a Rag Day 27 team member.",
       }),
-      category: `Expense ${expense.status}`,
+      category: "Expense voided",
     });
   });
 }
 
-/** A negative amount is money the manager handed back. */
+/**
+ * Tells a team member about money the admin recorded. A hand over or take back
+ * waits for them to confirm it. A correction already counts.
+ */
 export function moneyRecorded(entry: {
   manager_id: string;
   amount: number;
   note: string;
+  kind: "handover" | "correction";
 }) {
   later("Money recorded", async () => {
     const manager = await staffMember(entry.manager_id);
-    const description =
-      entry.amount > 0
-        ? `The admin recorded <strong>${taka(entry.amount)}</strong> given to you.`
-        : `The admin recorded <strong>${taka(-entry.amount)}</strong> handed back by you.`;
-    const descriptionText =
-      entry.amount > 0
-        ? `The admin recorded ${taka(entry.amount)} given to you.`
-        : `The admin recorded ${taka(-entry.amount)} handed back by you.`;
+    const amount = taka(Math.abs(entry.amount));
+    const out = entry.amount < 0;
+    const plain =
+      entry.kind === "correction"
+        ? `After counting your cash, the admin changed your balance by ${out ? "-" : "+"}${amount}.`
+        : out
+          ? `The admin recorded ${amount} handed back by you.`
+          : `The admin recorded ${amount} given to you.`;
+    const action =
+      entry.kind === "correction"
+        ? ""
+        : out
+          ? "Open the Money page and confirm once you have handed it back."
+          : "Open the Money page and confirm once you have the money.";
     return sendMail({
       to: manager.to,
-      subject: "Rag Day 27: money recorded",
+      subject:
+        entry.kind === "correction"
+          ? "Rag Day 27: balance corrected"
+          : "Rag Day 27: please confirm money",
       text: textBody(
         manager.name,
-        descriptionText,
-        entry.note ? `Note: ${entry.note}` : undefined,
-        link("Admin page", "/admin"),
+        plain,
+        `Note: ${entry.note}`,
+        action,
+        link("Money page", "/admin/money"),
       ),
       html: buildEmail({
-        headline: `Hi ${manager.name}, a money record was added`,
-        body: `${description}${entry.note ? `<br><span style="color:#515559">Note: ${entry.note}</span>` : ""}`,
-        ctaLabel: "View admin page",
-        ctaUrl: `${siteUrl()}/admin`,
+        headline:
+          entry.kind === "correction"
+            ? `Hi ${manager.name}, your balance was corrected`
+            : `Hi ${manager.name}, please confirm this money`,
+        body: `${plain}<br><span style="color:#515559">Note: ${entry.note}</span>${action ? `<br>${action}` : ""}`,
+        ctaLabel: "Open Money page",
+        ctaUrl: `${siteUrl()}/admin/money`,
         footerNote: "You are receiving this email because you are a Rag Day 27 team member.",
       }),
       category: "Money recorded",

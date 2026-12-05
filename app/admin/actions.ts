@@ -5,8 +5,7 @@ import { requireAdmin, requireStaff } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/money";
 import {
   accountCreated,
-  expenseReviewed,
-  expenseSubmitted,
+  expenseVoided,
   moneyRecorded,
   paymentOutcome,
 } from "@/lib/notify";
@@ -49,12 +48,10 @@ export async function addExpense(data: FormData): Promise<Result> {
   if (!spentOn) return fail("Pick the date.");
 
   const photo = pickedFile(data, "receipt");
-  let receipt: string | null = null;
-  if (photo) {
-    const upload = await uploadImage(photo, "receipts");
-    if ("error" in upload) return fail(upload.error);
-    receipt = upload.url;
-  }
+  if (!photo) return fail("Add a photo of the receipt.");
+  const upload = await uploadImage(photo, "receipts");
+  if ("error" in upload) return fail(upload.error);
+  const receipt = upload.url;
 
   // The admin can record an expense for a manager who can't do it themselves.
   let owner = staff.id;
@@ -66,62 +63,52 @@ export async function addExpense(data: FormData): Promise<Result> {
       .eq("id", forManager)
       .eq("role", "manager")
       .maybeSingle();
-    if (error) return fail(error.message);
-    if (!manager) return fail("Pick a manager from the list.");
+    if (error) {
+      await deleteImage(receipt, "receipts");
+      return fail(error.message);
+    }
+    if (!manager) {
+      await deleteImage(receipt, "receipts");
+      return fail("Pick a manager from the list.");
+    }
     owner = manager.id;
   }
 
-  const expense = { title, category, amount, spent_on: spentOn };
-  const own = staff.role === "admin";
+  // An expense counts as soon as it is added.
   const saved = finish(
     await supabase
       .from("expenses")
       .insert({
-        ...expense,
+        title,
+        category,
+        amount,
+        spent_on: spentOn,
         receipt_url: receipt,
         manager_id: owner,
-        status: own ? "approved" : "pending",
       })
       .select("id"),
-    own ? "Expense added." : "Sent to the admin.",
+    "Expense added.",
   );
   if (!saved.ok) await deleteImage(receipt, "receipts");
-  if (saved.ok && !own) {
-    expenseSubmitted({ ...expense, manager: staff.full_name });
-  }
   return saved;
 }
 
-export async function reviewExpense(data: FormData): Promise<Result> {
+/**
+ * A mistake is voided, never deleted. It stays on the public list with the
+ * reason, and stops counting.
+ */
+export async function voidExpense(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
-  const status = text(data, "status");
-  if (status !== "approved" && status !== "rejected") {
-    return fail("Unknown choice.");
-  }
-  // The status filter stops a stale page from emailing the manager twice.
+  const reason = text(data, "reason");
+  if (!reason) return fail("Say why it is being voided.");
   const result = await supabase
     .from("expenses")
-    .update({ status, review_note: text(data, "review_note") })
+    .update({ void_reason: reason.slice(0, 200) })
     .eq("id", text(data, "id"))
-    .neq("status", status)
-    .select("manager_id, title, amount, status, review_note");
-  const saved = finish(
-    result,
-    status === "approved" ? "Approved." : "Rejected.",
-  );
-  if (saved.ok) expenseReviewed(result.data![0]);
-  return saved;
-}
-
-export async function deleteExpense(data: FormData): Promise<Result> {
-  const { supabase } = await requireStaff();
-  const result = await supabase
-    .from("expenses")
-    .delete()
-    .eq("id", text(data, "id"))
-    .select("id, receipt_url");
-  const saved = finish(result, "Deleted.");
-  if (saved.ok) await deleteImage(result.data![0].receipt_url, "receipts");
+    .is("voided_at", null)
+    .select("manager_id, title, amount, void_reason");
+  const saved = finish(result, "Voided.");
+  if (saved.ok) expenseVoided(result.data![0]);
   return saved;
 }
 
@@ -149,12 +136,19 @@ export async function giveMoney(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   const managerId = text(data, "manager_id");
   const amount = whole(data, "amount");
+  const note = text(data, "note");
   if (!managerId) return fail("Pick a manager.");
   if (!amount) return fail("Enter a whole amount. Use minus for money back.");
-  const entry = { manager_id: managerId, amount, note: text(data, "note") };
+  if (!note) return fail("Add a note, such as how it was handed over.");
+  const entry = {
+    manager_id: managerId,
+    amount,
+    note,
+    kind: "handover" as const,
+  };
   const saved = finish(
     await supabase.from("allocations").insert(entry).select("id"),
-    "Recorded.",
+    "Recorded. It counts once the manager confirms.",
   );
   if (saved.ok) moneyRecorded(entry);
   return saved;
@@ -162,14 +156,16 @@ export async function giveMoney(data: FormData): Promise<Result> {
 
 /**
  * The admin counts a manager's cash by hand and types what is really there.
- * The gap is saved as a correction, so the history still adds up.
+ * The gap is saved as a correction with the reason, and shown publicly.
  */
 export async function setCash(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   const managerId = text(data, "manager_id");
   const counted = whole(data, "counted");
+  const reason = text(data, "note");
   if (!managerId) return fail("Pick a manager.");
   if (!(counted >= 0)) return fail("Enter the cash counted, 0 or more.");
+  if (!reason) return fail("Say why the balance was off.");
   const { data: row, error } = await supabase
     .from("manager_balances")
     .select("balance")
@@ -180,11 +176,11 @@ export async function setCash(data: FormData): Promise<Result> {
   if (!row) return fail("Pick a manager from the list.");
   const difference = counted - Number(row.balance);
   if (difference === 0) return fail("That already matches the balance.");
-  const note = text(data, "note");
   const entry = {
     manager_id: managerId,
     amount: difference,
-    note: `Cash count${note ? `: ${note}` : ""}`.slice(0, 200),
+    note: `Cash count: ${reason}`.slice(0, 200),
+    kind: "correction" as const,
   };
   const saved = finish(
     await supabase.from("allocations").insert(entry).select("id"),
@@ -194,6 +190,7 @@ export async function setCash(data: FormData): Promise<Result> {
   return saved;
 }
 
+/** Only a hand over that nobody has confirmed yet can be removed. */
 export async function deleteAllocation(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   return finish(
@@ -201,8 +198,18 @@ export async function deleteAllocation(data: FormData): Promise<Result> {
       .from("allocations")
       .delete()
       .eq("id", text(data, "id"))
+      .is("confirmed_at", null)
       .select("id"),
     "Deleted.",
+  );
+}
+
+/** A team member says they really got (or handed back) this money. */
+export async function confirmTransfer(data: FormData): Promise<Result> {
+  const { supabase } = await requireStaff();
+  return finish(
+    await supabase.rpc("confirm_transfer", { transfer: text(data, "id") }),
+    "Confirmed.",
   );
 }
 

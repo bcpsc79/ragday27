@@ -1,4 +1,4 @@
-import { deleteExpense, reviewExpense } from "@/app/admin/actions";
+import { voidExpense } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { ExpenseForm } from "@/components/admin/expense-form";
 import { ImageViewer } from "@/components/image-viewer";
@@ -13,13 +13,10 @@ type Expense = {
   category: string;
   amount: number;
   spent_on: string;
-  status: "pending" | "approved" | "rejected";
-  review_note: string;
+  void_reason: string | null;
   receipt_url: string | null;
   manager: { full_name: string };
 };
-
-const ORDER = { pending: 0, approved: 1, rejected: 2 };
 
 export default async function Expenses() {
   const { supabase, staff } = await requireStaff();
@@ -28,8 +25,9 @@ export default async function Expenses() {
     await supabase
       .from("expenses")
       .select("*, manager:profiles!expenses_manager_id_fkey(full_name)")
-      .order("spent_on", { ascending: false }),
-  ).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+      .order("spent_on", { ascending: false })
+      .order("created_at", { ascending: false }),
+  );
   const managers = admin
     ? unwrap<{ id: string; full_name: string }[]>(
         await supabase
@@ -49,24 +47,25 @@ export default async function Expenses() {
       <h1>Expenses</h1>
       <p>
         {admin
-          ? "Your own expenses count at once, and so do ones you add for a manager. Managers’ own expenses wait for you."
-          : "Each expense counts after the admin approves it. To fix a waiting one, delete it and add it again."}
+          ? "An expense counts as soon as it is added, and must have a receipt photo. A mistake is voided with a reason. It stays on the public list, crossed out."
+          : "An expense counts as soon as you add it, and must have a receipt photo. If you made a mistake, ask the admin to void it, then add it again."}
       </p>
       <ExpenseForm today={today} managers={managers} />
 
       <h2>{admin ? "All expenses" : "Your expenses"}</h2>
       <Table
         empty="No expenses yet."
-        head={["Date", "Spent on", "By", "Amount", "Status", "Actions"]}
+        head={["Date", "Spent on", "By", "Amount", "Status", ...(admin ? ["Actions"] : [])]}
         rows={expenses.map((expense) => {
-          const id = <input type="hidden" name="id" value={expense.id} />;
-          const pending = expense.status === "pending";
+          const voided = expense.void_reason !== null;
           return {
             key: expense.id,
             cells: [
               day(expense.spent_on),
               <>
-                <strong>{expense.title}</strong>
+                <strong className={voided ? "rd-admin-struck" : undefined}>
+                  {expense.title}
+                </strong>
                 <br />
                 {expense.category}
                 {expense.receipt_url && (
@@ -83,54 +82,40 @@ export default async function Expenses() {
                 )}
               </>,
               expense.manager.full_name,
-              taka(expense.amount),
+              <span className={voided ? "rd-admin-struck" : undefined} key="amount">
+                {taka(expense.amount)}
+              </span>,
               <>
-                <Tag>{expense.status}</Tag>
-                {expense.review_note && (
+                <Tag>{voided ? "voided" : "counted"}</Tag>
+                {expense.void_reason && (
                   <>
                     <br />
-                    {expense.review_note}
+                    {expense.void_reason}
                   </>
                 )}
               </>,
-              <>
-                {admin && pending && (
-                  <ActionForm action={reviewExpense}>
-                    {id}
-                    <input
-                      name="review_note"
-                      maxLength={200}
-                      aria-label="Note"
-                      placeholder="Note"
-                    />
-                    <button
-                      className="rd-admin-button rd-admin-button--solid"
-                      name="status"
-                      value="approved"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      className="rd-admin-button"
-                      name="status"
-                      value="rejected"
-                    >
-                      Reject
-                    </button>
-                  </ActionForm>
-                )}
-                {(admin || pending) && (
-                  <ActionForm action={deleteExpense}>
-                    {id}
-                    <button
-                      className="rd-admin-button"
-                      data-confirm={`Delete “${expense.title}”?`}
-                    >
-                      Delete
-                    </button>
-                  </ActionForm>
-                )}
-              </>,
+              ...(admin
+                ? [
+                    voided ? null : (
+                      <ActionForm action={voidExpense} key="void">
+                        <input type="hidden" name="id" value={expense.id} />
+                        <input
+                          name="reason"
+                          maxLength={200}
+                          aria-label="Reason"
+                          placeholder="Why void it?"
+                          required
+                        />
+                        <button
+                          className="rd-admin-button"
+                          data-confirm={`Void “${expense.title}”? It will stop counting and stay on the public list.`}
+                        >
+                          Void
+                        </button>
+                      </ActionForm>
+                    ),
+                  ]
+                : []),
             ],
           };
         })}

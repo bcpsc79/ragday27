@@ -49,6 +49,7 @@ export function ExpenseForm({
         description={IMAGE_HINT}
         type="file"
         accept={IMAGE_ACCEPT}
+        required
       />
       <MozButton type="submit">Add expense</MozButton>
     </ActionForm>

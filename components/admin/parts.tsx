@@ -60,9 +60,12 @@ export function Table({
 }
 
 const TONES: Record<string, string> = {
+  counted: " rd-admin-tag--good",
+  confirmed: " rd-admin-tag--good",
   approved: " rd-admin-tag--good",
   paid: " rd-admin-tag--good",
   on: " rd-admin-tag--good",
+  voided: " rd-admin-tag--bad",
   rejected: " rd-admin-tag--bad",
   off: " rd-admin-tag--bad",
 };
