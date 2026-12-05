@@ -6,7 +6,7 @@ import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "./images";
 // Photos are kept in MinIO on the server. The database stores only their public
 // address, which nginx serves from the bucket. See deploy/SERVER.md.
 
-export type Folder = "avatars" | "receipts";
+export type Folder = "avatars" | "receipts" | "products";
 
 function config() {
   const {
@@ -78,7 +78,8 @@ export async function uploadImage(
   let bytes: Buffer = Buffer.from(await file.arrayBuffer());
   let image = kind(bytes);
   if (!image) return { error: "Only JPG, PNG or WebP photos work." };
-  if (folder === "avatars") {
+  // Product pictures show on the join page, so they are made smaller too.
+  if (folder === "avatars" || folder === "products") {
     try {
       bytes = await portrait(bytes);
     } catch (error) {
