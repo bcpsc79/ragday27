@@ -107,6 +107,27 @@
   background: transparent;
 }
 
+/* Browser autofill. The input is see-through, so the browser's own tint would
+   show as a patch inside the box. Paint the field itself instead, and keep the
+   text color. The long transition stops Chrome from re-tinting the input. */
+.rd-page .moz-field input:-webkit-autofill,
+.rd-page .moz-field input:-webkit-autofill:hover,
+.rd-page .moz-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-color);
+  caret-color: var(--text-color);
+  box-shadow: 0 0 0 100rem var(--background-color-box) inset;
+  transition: background-color 600000s 0s;
+}
+
+.rd-page .moz-field input:autofill {
+  color: var(--text-color);
+  background-color: transparent;
+}
+
+.rd-page .moz-field:has(input:autofill) {
+  border-color: var(--border-color-interactive);
+}
+
 .rd-page .moz-field input::placeholder {
   color: var(--text-color);
   opacity: 1;

@@ -216,7 +216,20 @@ export function JoinForm() {
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!payment || !pricing) return;
-    const found = validate(values, consent, cash, gender, whiteSize, cart, pricing);
+    // Browser autofill can fill a box without telling React. Read what is
+    // really in the boxes so a filled form is never judged empty.
+    const typed = new FormData(e.currentTarget);
+    const filled = { ...values };
+    for (const field of Object.keys(filled) as (keyof JoinValues)[]) {
+      // The ID boxes hold one digit each, so the form value is not the ID.
+      if (field === "id") continue;
+      const real = typed.get(field);
+      if (typeof real === "string" && real !== filled[field]) {
+        filled[field] = real;
+      }
+    }
+    setValues(filled);
+    const found = validate(filled, consent, cash, gender, whiteSize, cart, pricing);
     setErrors(found);
     setOutcome(undefined);
     const [first] = Object.keys(found);
@@ -228,19 +241,19 @@ export function JoinForm() {
     setSending(true);
     const result = await register(
       {
-        full_name: values.name,
-        section: values.section,
-        roll: values.roll,
-        student_id: values.id,
+        full_name: filled.name,
+        section: filled.section,
+        roll: filled.roll,
+        student_id: filled.id,
         gender,
-        phone: digits(values.phone),
-        email: values.email,
+        phone: digits(filled.phone),
+        email: filled.email,
         white_shirt_size: gender === "girl" ? whiteSize : "",
         items: orderItems(pricing, gender, cart),
         expected: total,
-        pay_to: values.payTo,
-        bkash_number: senderNumber(values.sender),
-        payment_ref: values.trx,
+        pay_to: filled.payTo,
+        bkash_number: senderNumber(filled.sender),
+        payment_ref: filled.trx,
       },
       cash,
       // The request itself failed, for example with no connection.
@@ -298,12 +311,14 @@ export function JoinForm() {
           <MozInputText
             {...text("section")}
             label={who.section.label}
+            autoComplete="off"
             maxLength={20}
             required
           />
           <MozInputText
             {...text("roll")}
             label={who.roll.label}
+            autoComplete="off"
             inputMode="numeric"
             maxLength={6}
             required
@@ -421,6 +436,7 @@ export function JoinForm() {
               {...text("sender")}
               type="tel"
               inputMode="numeric"
+              autoComplete="tel-national"
               label={form.payment.sender.label}
               description={form.payment.sender.description}
               required
@@ -429,6 +445,7 @@ export function JoinForm() {
               {...text("trx")}
               label={form.payment.trx.label}
               description={form.payment.trx.description}
+              autoComplete="off"
               maxLength={40}
             />
           </div>
