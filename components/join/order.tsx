@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { MozSelect } from "@/components/acorn/acorn";
+import { ImageViewer } from "@/components/image-viewer";
 import { taka } from "@/lib/money";
 import { form } from "./content";
 
@@ -166,50 +167,6 @@ export function SizeChart() {
   );
 }
 
-/** A link that opens a product picture on top of the page. */
-function DesignViewer({ name, src }: { name: string; src: string }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        className="rd-link-button"
-        onClick={() => {
-          setOpen(true);
-          dialog.current?.showModal();
-        }}
-      >
-        {order.extras.viewDesign}
-      </button>
-      <dialog
-        ref={dialog}
-        className="rd-chart rd-design"
-        aria-label={`${name} design`}
-        onClose={() => setOpen(false)}
-        onClick={(event) => {
-          if (event.target === dialog.current) dialog.current?.close();
-        }}
-      >
-        <div className="rd-chart__panel">
-          <h3>{name}</h3>
-          {/* Loaded only when opened. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {open && <img src={src} alt={`${name} design`} />}
-          <button
-            type="button"
-            className="rd-btn-primary"
-            onClick={() => dialog.current?.close()}
-            autoFocus
-          >
-            {sizeChart.close}
-          </button>
-        </div>
-      </dialog>
-    </>
-  );
-}
-
 /** Where the compulsory fee goes, item by item. */
 export function Compulsory({ food }: { food: boolean }) {
   const { compulsory: c, students } = order;
@@ -338,12 +295,16 @@ export function Extras({
             const styles = (p as { styles?: string[] }).styles;
             return (
               <tr key={p.id}>
-                <th scope="row">
-                  {p.name}
-                  <DesignViewer name={p.name} src={p.design} />
-                </th>
+                <th scope="row">{p.name}</th>
                 <td className="rd-num">
                   <div className="rd-line">
+                    <ImageViewer
+                      src={p.design}
+                      alt={`${p.name} design`}
+                      title={p.name}
+                    >
+                      {order.extras.viewDesign}
+                    </ImageViewer>
                     {(p.sizes || styles) && (
                       <div className="rd-opts">
                         {styles && (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JoinPage } from "@/components/join/join-page";
 import "@/components/home/home.css";
 import "@/components/acorn/acorn.css";
+import "@/components/admin/admin.css";
 import "@/components/join/join.css";
 
 export const metadata: Metadata = {

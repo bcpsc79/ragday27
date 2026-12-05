@@ -660,22 +660,37 @@
   text-align: center;
 }
 
-/* View design: link under the item name, picture in a dialog */
-.rd-page .rd-extras th .rd-link-button {
-  display: block;
-  margin-top: 0.125rem;
-  font-size: 0.875rem;
+/* View design: a plain text link with a picture icon, so it doesn't read as a button */
+.rd-page .rd-extras .rd-line .rd-viewer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0.5rem 0 0;
+  padding: 0;
+  font-size: 0.9375rem;
   font-weight: 400;
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
-.rd-page .rd-design {
-  width: min(32rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
+.rd-page .rd-extras .rd-line .rd-viewer-link:hover {
+  background: none;
+  text-decoration-thickness: 2px;
 }
 
-.rd-page .rd-design img {
-  display: block;
-  width: 100%;
-  max-height: 65dvh;
-  object-fit: contain;
+.rd-page .rd-extras .rd-line .rd-viewer-link:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+@media screen and (max-width: 39.99em) {
+  .rd-page .rd-extras .rd-line .rd-viewer-link {
+    flex: 1 0 100%;
+    order: 3;
+    min-height: 2.75rem;
+  }
 }
