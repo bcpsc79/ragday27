@@ -1,4 +1,4 @@
-import { deleteAllocation, giveMoney } from "@/app/admin/actions";
+import { deleteAllocation, giveMoney, setCash } from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
 import { ActionForm } from "@/components/admin/action-form";
 import { Table, unwrap } from "@/components/admin/parts";
@@ -68,6 +68,36 @@ export default async function Money() {
         </ActionForm>
       ) : (
         <p>No managers yet. Add them on the Team page.</p>
+      )}
+
+      {active.length > 0 && (
+        <>
+          <h2>Set cash by hand</h2>
+          <p>
+            Count what a manager really holds and type it here. The gap is
+            saved as a correction in the history.
+          </p>
+          <ActionForm action={setCash} reset className="rd-admin-form">
+            <MozSelect
+              name="manager_id"
+              label="Manager"
+              options={active.map((manager) => ({
+                value: manager.id,
+                label: `${manager.full_name} (shows ${taka(manager.balance)})`,
+              }))}
+            />
+            <MozInputText
+              name="counted"
+              label="Cash they hold (taka)"
+              type="number"
+              min={0}
+              step={1}
+              required
+            />
+            <MozInputText name="note" label="Note" maxLength={150} />
+            <MozButton type="submit">Set cash</MozButton>
+          </ActionForm>
+        </>
       )}
 
       <h2>History</h2>
