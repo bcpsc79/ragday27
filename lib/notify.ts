@@ -66,13 +66,90 @@ async function admins() {
   return staffEmails(data.map((admin) => admin.id as string));
 }
 
+/** One registration's order, as place_order and registration_order return it. */
+export type OrderSummary = {
+  gender: "boy" | "girl" | null;
+  food: boolean | null;
+  fee: number | null;
+  white_shirt_size: string | null;
+  white_shirt_price: number | null;
+  total: number | null;
+  lines: {
+    name: string;
+    style: string | null;
+    size: string | null;
+    qty: number;
+    unit_price: number;
+  }[];
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
+
+/** What the student pays for, one row each: label and amount. Empty for old registrations. */
+function orderRows(order?: OrderSummary | null) {
+  if (!order || order.total === null || order.fee === null) return [];
+  const rows: [string, string][] = [
+    [order.food === false ? "Fee, without food" : "Fee, with food", taka(order.fee)],
+  ];
+  if (order.white_shirt_size) {
+    rows.push([
+      `White shirt, size ${order.white_shirt_size}`,
+      taka(order.white_shirt_price ?? 0),
+    ]);
+  }
+  for (const l of order.lines) {
+    const what = [l.name, l.style, l.size && `size ${l.size}`]
+      .filter(Boolean)
+      .join(", ");
+    rows.push([
+      `${what}, ${l.qty} x ${taka(l.unit_price)}`,
+      taka(l.qty * l.unit_price),
+    ]);
+  }
+  rows.push(["Total", taka(order.total)]);
+  return rows;
+}
+
+/** Plain text lines for an email. */
+const orderText = (order?: OrderSummary | null) => {
+  const rows = orderRows(order);
+  return rows.length
+    ? ["", "Your order:", ...rows.map(([label, amount]) => `${label}: ${amount}`)]
+    : [];
+};
+
+/** The same order as a small table. Empty for old registrations. */
+const orderHtml = (order?: OrderSummary | null) => {
+  const rows = orderRows(order);
+  if (!rows.length) return "";
+  const cell = "padding:4px 12px 4px 0;";
+  return `
+      <table style="margin:16px auto;border-collapse:collapse;font-family:'Open Sans',Arial,sans-serif;font-size:14px;color:#2f3337">
+        ${rows
+          .map(([label, amount], i) => {
+            const last = i === rows.length - 1;
+            const open = last ? "<strong>" : "";
+            const close = last ? "</strong>" : "";
+            return `<tr><td style="${cell}">${open}${escapeHtml(label)}${close}</td><td style="padding:4px 0;text-align:right;white-space:nowrap">${open}${amount}${close}</td></tr>`;
+          })
+          .join("")}
+      </table>`;
+};
+
 export type NewRegistration = {
   full_name: string;
   section: string;
   roll: string;
+  student_id: string;
   phone: string;
   email: string;
-  shirt_size: string;
 } & (
   | { payment_method: "cash"; pay_to: string }
   | {
@@ -86,22 +163,24 @@ export type NewRegistration = {
  * Tells the student we have their registration, and tells whoever has to
  * approve it: the admins for bKash, the chosen person for cash.
  */
-export function registrationReceived(student: NewRegistration) {
+export function registrationReceived(
+  student: NewRegistration,
+  order: OrderSummary,
+) {
   later("Registration received", async () => {
-    const { data: settings, error } = await createAdminClient()
-      .from("settings")
-      .select("fee")
-      .single();
-    if (error) throw new Error(error.message);
-    const fee = taka(settings.fee);
+    // What this student owes, worked out by the database, not the old flat fee.
+    const fee = taka(order.total ?? 0);
 
     const detailsText = [
       `Name: ${student.full_name}`,
       `Section: ${student.section}`,
       `Roll: ${student.roll}`,
+      `ID number: ${student.student_id}`,
       `Phone: ${student.phone}`,
       `Email: ${student.email}`,
-      `Shirt size: ${student.shirt_size}`,
+      `Gender: ${order.gender}`,
+      `Food: ${order.food ? "yes" : "no"}`,
+      ...orderText(order),
     ];
 
     const detailsHtml = `
@@ -109,19 +188,24 @@ export function registrationReceived(student: NewRegistration) {
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Name</td><td style="padding:4px 0"><strong>${student.full_name}</strong></td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Section</td><td style="padding:4px 0">${student.section}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Roll</td><td style="padding:4px 0">${student.roll}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">ID number</td><td style="padding:4px 0">${student.student_id}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Phone</td><td style="padding:4px 0">${student.phone}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Email</td><td style="padding:4px 0">${student.email}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Shirt size</td><td style="padding:4px 0">${student.shirt_size}</td></tr>
-      </table>`;
+      </table>${orderHtml(order)}`;
 
     const toStudent = (bodyLine: string, bodyHtml: string) =>
       sendMail({
         to: [student.email],
         subject: "Rag Day 27: registration received",
-        text: textBody(student.full_name, "We got your Rag Day 27 registration.", bodyLine),
+        text: textBody(
+          student.full_name,
+          "We got your Rag Day 27 registration.",
+          bodyLine,
+          ...orderText(order),
+        ),
         html: buildEmail({
           headline: `Hi ${student.full_name}, we got your registration`,
-          body: `We received your Rag Day 27 registration.<br>${bodyHtml}`,
+          body: `We received your Rag Day 27 registration.<br>${bodyHtml}${orderHtml(order)}`,
           ctaLabel: "View portal",
           ctaUrl: siteUrl(),
           footerNote: "You are receiving this email because you registered for Rag Day 27.",
@@ -175,7 +259,7 @@ export function registrationReceived(student: NewRegistration) {
             "A bKash payment is waiting for your approval.",
             "",
             ...detailsText,
-            `Fee: ${fee}`,
+            `Total due: ${fee}`,
             `Paid from: ${student.bkash_number}`,
             student.payment_ref
               ? `Transaction ID: ${student.payment_ref}`
@@ -201,12 +285,15 @@ export function registrationReceived(student: NewRegistration) {
  * Tells a student their payment was approved or rejected. Awaited, and returns
  * a sentence saying what happened, so the admin sees it.
  */
-export async function paymentOutcome(student: {
-  full_name: string;
-  email: string;
-  payment_status: string;
-  payment_note: string;
-}) {
+export async function paymentOutcome(
+  student: {
+    full_name: string;
+    email: string;
+    payment_status: string;
+    payment_note: string;
+  },
+  order?: OrderSummary | null,
+) {
   const approved = student.payment_status === "paid";
   const outcome = approved ? "approved" : "rejected";
   const sent = await sendMail({
@@ -218,14 +305,15 @@ export async function paymentOutcome(student: {
       !approved && student.payment_note
         ? `Reason: ${student.payment_note}`
         : undefined,
+      ...orderText(order),
     ),
     html: buildEmail({
       headline: approved
         ? `Congratulations ${student.full_name}, you're in`
         : `Hi ${student.full_name}, your registration was ${outcome}`,
       body: approved
-        ? `Your Rag Day 27 registration has been <strong>approved</strong>. We look forward to seeing you there.`
-        : `Your Rag Day 27 registration was <strong>rejected</strong>.${student.payment_note ? `<br><span style="color:#515559">Reason: ${student.payment_note}</span>` : ""}`,
+        ? `Your Rag Day 27 registration has been <strong>approved</strong>. We look forward to seeing you there.${orderHtml(order)}`
+        : `Your Rag Day 27 registration was <strong>rejected</strong>.${student.payment_note ? `<br><span style="color:#515559">Reason: ${student.payment_note}</span>` : ""}${orderHtml(order)}`,
       ctaLabel: "Go to portal",
       ctaUrl: siteUrl(),
       footerNote: "You are receiving this email because you registered for Rag Day 27.",
