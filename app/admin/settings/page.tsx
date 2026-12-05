@@ -1,7 +1,15 @@
-import { saveProduct, saveSettings } from "@/app/admin/actions";
+import {
+  deleteFeeItem,
+  saveFeeItem,
+  saveProduct,
+  saveSettings,
+} from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
 import { ActionForm } from "@/components/admin/action-form";
 import { unwrap } from "@/components/admin/parts";
+import { ImageViewer } from "@/components/image-viewer";
+import { IMAGE_ACCEPT, IMAGE_HINT } from "@/lib/images";
+import { taka } from "@/lib/money";
 import { requireAdmin } from "@/lib/auth";
 
 type Product = {
@@ -9,12 +17,13 @@ type Product = {
   name: string;
   price: number;
   active: boolean;
+  image_url: string | null;
 };
 
 type Settings = {
   fee: number;
-  food_share: number;
   white_shirt_price: number;
+  students: number;
   bkash_number: string;
   bkash_method: string;
 };
@@ -24,10 +33,15 @@ export default async function SettingsPage() {
   const settings = unwrap<Settings>(
     await supabase.from("settings").select("*").single(),
   );
+  const feeItems = unwrap<{ id: string; name: string; cost: number }[]>(
+    await supabase.from("fee_items").select("id, name, cost").order("sort"),
+  );
+  const batch = feeItems.reduce((sum, item) => sum + item.cost, 0);
+  const share = Math.ceil(batch / settings.students);
   const products = unwrap<Product[]>(
     await supabase
       .from("products")
-      .select("id, name, price, active")
+      .select("id, name, price, active, image_url")
       .order("sort"),
   );
 
@@ -49,12 +63,12 @@ export default async function SettingsPage() {
           required
         />
         <MozInputText
-          name="food_share"
-          label="Food share, taken off the fee when a student skips food (taka)"
+          name="students"
+          label="Students who share the costs"
           type="number"
-          min={0}
+          min={1}
           step={1}
-          defaultValue={settings.food_share}
+          defaultValue={settings.students}
           required
         />
         <MozInputText
@@ -82,16 +96,80 @@ export default async function SettingsPage() {
         <MozButton type="submit">Save</MozButton>
       </ActionForm>
 
+      <h2>What the fee pays for</h2>
+      <p>
+        This is the cost table students see on the join page. The costs add up
+        to {taka(batch)}, which is {taka(share)} each for {settings.students}{" "}
+        students. The fee above is {taka(settings.fee)}.
+        {share !== settings.fee &&
+          " They don’t match. Change the fee or a cost."}
+      </p>
+      {feeItems.map((item) => (
+        <div key={item.id}>
+          <ActionForm action={saveFeeItem}>
+            <input type="hidden" name="id" value={item.id} />
+            <input
+              name="name"
+              defaultValue={item.name}
+              maxLength={80}
+              aria-label="Cost name"
+            />
+            <input
+              name="cost"
+              type="number"
+              min={0}
+              step={1}
+              defaultValue={item.cost}
+              aria-label={`${item.name} cost in taka`}
+            />
+            <button className="rd-admin-button">Save</button>
+          </ActionForm>
+          <ActionForm action={deleteFeeItem}>
+            <input type="hidden" name="id" value={item.id} />
+            <button
+              className="rd-admin-button"
+              data-confirm={`Remove ${item.name}? Students stop seeing it.`}
+            >
+              Remove
+            </button>
+          </ActionForm>
+        </div>
+      ))}
+      <ActionForm action={saveFeeItem} reset>
+        <input type="hidden" name="id" value="" />
+        <input
+          name="name"
+          maxLength={80}
+          placeholder="New cost"
+          aria-label="New cost name"
+        />
+        <input
+          name="cost"
+          type="number"
+          min={0}
+          step={1}
+          placeholder="Taka"
+          aria-label="New cost in taka"
+        />
+        <button className="rd-admin-button rd-admin-button--solid">Add</button>
+      </ActionForm>
+
       <h2>Items</h2>
       <p>
         Prices for the extras on the join page. A price change applies to new
         orders only. Turn an item off to stop selling it. Orders already placed
-        keep the price they were made at.
+        keep the price they were made at. A new picture replaces the old one on
+        the join page. {IMAGE_HINT}
       </p>
       {products.map((product) => (
         <ActionForm key={product.id} action={saveProduct}>
           <input type="hidden" name="id" value={product.id} />
-          <strong>{product.name}</strong>
+          <input
+            name="name"
+            defaultValue={product.name}
+            maxLength={60}
+            aria-label="Item name"
+          />
           <input
             name="price"
             type="number"
@@ -108,6 +186,21 @@ export default async function SettingsPage() {
             />{" "}
             On sale
           </label>
+          <input
+            name="image"
+            type="file"
+            accept={IMAGE_ACCEPT}
+            aria-label={`${product.name} picture`}
+          />
+          {product.image_url && (
+            <ImageViewer
+              src={product.image_url}
+              alt={`${product.name} picture`}
+              title={product.name}
+            >
+              Current picture
+            </ImageViewer>
+          )}
           <button className="rd-admin-button">Save</button>
         </ActionForm>
       ))}
