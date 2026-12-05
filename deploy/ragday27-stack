@@ -1,0 +1,85 @@
+#!/bin/bash
+# Creates or recreates the database containers from the secrets in
+# /srv/ragday27/shared. Installed as /usr/local/sbin/ragday27-stack.
+#   ragday27-stack auth   sign in service (GoTrue)
+#   ragday27-stack rest   database API (PostgREST)
+#   ragday27-stack pg     Postgres, only if it does not exist yet. Never
+#                         recreated: its data lives in the ragday27_pgdata volume.
+#   ragday27-stack all    pg, then auth and rest
+# This is the one place the container settings live. Change them here.
+set -euo pipefail
+
+shared=/srv/ragday27/shared
+set -a
+. "$shared/stack.env"
+. "$shared/pg.env"
+. "$shared/env"
+set +a
+
+site=https://ssc27.hylith.com
+net=ragday27-net
+
+network() {
+  docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net" >/dev/null
+}
+
+pg() {
+  if docker inspect ragday27-pg >/dev/null 2>&1; then
+    echo "ragday27-pg exists, left alone"
+    return
+  fi
+  docker volume create ragday27_pgdata >/dev/null
+  docker run -d --name ragday27-pg --restart unless-stopped --network "$net" \
+    --memory 384m --memory-swap 384m --cpus 1 --pids-limit 200 \
+    -p 127.0.0.1:5433:5432 -v ragday27_pgdata:/var/lib/postgresql/data \
+    -e POSTGRES_USER=ragday27 -e POSTGRES_DB=ragday27 -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+    postgres:16-alpine \
+    -c shared_buffers=96MB -c effective_cache_size=256MB -c work_mem=4MB \
+    -c maintenance_work_mem=32MB -c max_connections=40 -c wal_compression=on \
+    -c listen_addresses='*' -c log_min_duration_statement=500 >/dev/null
+}
+
+auth() {
+  docker rm -f ragday27-auth >/dev/null 2>&1 || true
+  docker run -d --name ragday27-auth --network "$net" --restart unless-stopped \
+    --memory 128m --memory-swap 128m --cpus 0.5 -p 127.0.0.1:9999:9999 \
+    -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
+    -e API_EXTERNAL_URL="$site/auth/v1" \
+    -e GOTRUE_DB_DRIVER=postgres -e DB_NAMESPACE=auth \
+    -e GOTRUE_DB_DATABASE_URL="postgres://supabase_auth_admin:$AUTHADMIN_PASSWORD@ragday27-pg:5432/ragday27?search_path=auth" \
+    -e GOTRUE_SITE_URL="$site" \
+    -e GOTRUE_URI_ALLOW_LIST="$site/**,http://localhost:3000/**" \
+    -e GOTRUE_DISABLE_SIGNUP=true \
+    -e GOTRUE_JWT_SECRET="$JWT_SECRET" -e GOTRUE_JWT_EXP=3600 -e GOTRUE_JWT_AUD=authenticated \
+    -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+    -e GOTRUE_CORS_ALLOWED_HEADERS=apikey \
+    -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=false \
+    -e GOTRUE_RATE_LIMIT_EMAIL_SENT=30 \
+    -e GOTRUE_SMTP_HOST=live.smtp.mailtrap.io -e GOTRUE_SMTP_PORT=587 -e GOTRUE_SMTP_USER=api \
+    -e GOTRUE_SMTP_PASS="$MAILTRAP_API_KEY" -e GOTRUE_SMTP_ADMIN_EMAIL="$MAIL_FROM" \
+    -e GOTRUE_SMTP_SENDER_NAME="Rag Day 27" \
+    -e GOTRUE_MAILER_TEMPLATES_RECOVERY="$site/_mail/recovery.html" \
+    -e GOTRUE_MAILER_SUBJECTS_RECOVERY="Reset your Rag Day 27 password" \
+    supabase/gotrue:v2.170.0 >/dev/null
+}
+
+rest() {
+  docker rm -f ragday27-rest >/dev/null 2>&1 || true
+  docker run -d --name ragday27-rest --network "$net" --restart unless-stopped \
+    --memory 128m --memory-swap 128m --cpus 0.5 -p 127.0.0.1:3100:3000 \
+    -e PGRST_DB_URI="postgres://authenticator:$AUTHENTICATOR_PASSWORD@ragday27-pg:5432/ragday27" \
+    -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+    -e PGRST_JWT_SECRET="$JWT_SECRET" -e PGRST_DB_MAX_ROWS=1000 -e PGRST_DB_POOL=5 \
+    -e PGRST_SERVER_HOST=0.0.0.0 \
+    postgrest/postgrest:v12.2.12 >/dev/null
+}
+
+network
+case "${1:-}" in
+  pg) pg ;;
+  auth) auth ;;
+  rest) rest ;;
+  all) pg; auth; rest ;;
+  *) echo "usage: ragday27-stack pg|auth|rest|all" >&2; exit 2 ;;
+esac
+docker ps --filter name=ragday27- --format '{{.Names}} {{.Status}}'

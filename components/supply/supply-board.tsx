@@ -1,0 +1,249 @@
+"use client";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Hash, RefreshCw, Type, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Toaster } from "sonner";
+import { time } from "@/lib/money";
+import {
+  MAX_RESULTS,
+  createSearch,
+  progress,
+  standing,
+  type Line,
+  type RosterPayload,
+  type Student,
+} from "@/lib/supply";
+import { StudentCard } from "./student-card";
+import { useGive, usePolling, useRoster, useUndo, type Me } from "./use-supply";
+
+type Filter = "all" | "todo" | "done" | "unpaid";
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "Everyone" },
+  { id: "todo", label: "To give" },
+  { id: "done", label: "Done" },
+  { id: "unpaid", label: "Unpaid" },
+];
+
+export function SupplyBoard({
+  initial,
+  me,
+}: {
+  initial: RosterPayload;
+  me: Me;
+}) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <Desk initial={initial} me={me} />
+      <Toaster position="bottom-center" closeButton />
+    </QueryClientProvider>
+  );
+}
+
+function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
+  const roster = useRoster(initial);
+  const poll = usePolling();
+  const give = useGive(me);
+  const undo = useUndo();
+
+  const [query, setQuery] = useState("");
+  const [numbers, setNumbers] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [item, setItem] = useState<string | null>(null);
+  const [limit, setLimit] = useState(MAX_RESULTS);
+
+  const { students, supplied, recent } = roster.data;
+  const search = useMemo(() => createSearch(students), [students]);
+  const counts = useMemo(() => progress(students, supplied), [students, supplied]);
+  const names = useMemo(
+    () => new Map(students.map((student) => [student.id, student.name])),
+    [students],
+  );
+  const products = useMemo(
+    () =>
+      new Map(
+        students.flatMap((student) =>
+          student.items.map((line) => [line.item, line.name] as const),
+        ),
+      ),
+    [students],
+  );
+
+  const results = useMemo(() => {
+    const found = query.trim() ? search(query, students.length) : students;
+    return found.filter((student) => {
+      const { remaining, complete, payable } = standing(student, supplied);
+      if (item && !remaining.some((line) => line.item === item)) return false;
+      if (filter === "todo") return payable && remaining.length > 0;
+      if (filter === "done") return complete;
+      if (filter === "unpaid") return !payable;
+      return true;
+    });
+  }, [query, search, students, supplied, filter, item]);
+
+  const shown = results.slice(0, limit);
+  const reconnecting = poll.isError;
+
+  const onGive = (student: Student, lines: Line[], allowUnpaid: boolean) =>
+    give.mutate({
+      student,
+      items: lines.map(({ item: id, name }) => ({ item: id, name })),
+      allowUnpaid,
+    });
+
+  const reset = () => setLimit(MAX_RESULTS);
+
+  return (
+    <>
+      <div className="rd-supply-bar">
+        <div className="rd-supply-search">
+          <input
+            type="search"
+            value={query}
+            inputMode={numbers ? "numeric" : "text"}
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Roll, ID or name"
+            aria-label="Search by roll, ID number or name"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              reset();
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              className="rd-admin-button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                reset();
+              }}
+            >
+              <X size={18} aria-hidden />
+            </button>
+          )}
+          <button
+            type="button"
+            className="rd-admin-button"
+            aria-pressed={numbers}
+            aria-label={numbers ? "Show the letters keyboard" : "Show the numbers keyboard"}
+            onClick={() => setNumbers((on) => !on)}
+          >
+            {numbers ? <Type size={18} aria-hidden /> : <Hash size={18} aria-hidden />}
+          </button>
+        </div>
+
+        <div className="rd-supply-status" role="status">
+          <span
+            className="rd-supply-dot"
+            data-live={reconnecting ? "no" : "yes"}
+            aria-hidden
+          />
+          {reconnecting ? "Reconnecting" : "Live"}
+          <button
+            type="button"
+            className="rd-admin-button"
+            aria-label="Load everything again"
+            disabled={roster.isFetching}
+            onClick={() => roster.refetch()}
+          >
+            <RefreshCw size={16} aria-hidden />
+          </button>
+        </div>
+      </div>
+
+      <div className="rd-supply-counts" aria-label="Given so far">
+        {counts.map((row) => (
+          <button
+            type="button"
+            key={row.item}
+            className="rd-supply-count"
+            aria-pressed={item === row.item}
+            onClick={() => {
+              setItem((current) => (current === row.item ? null : row.item));
+              reset();
+            }}
+          >
+            <span>{row.name}</span>
+            <strong>
+              {row.given}/{row.total}
+            </strong>
+            <progress value={row.given} max={row.total || 1} />
+          </button>
+        ))}
+      </div>
+
+      <div className="rd-supply-filters" role="group" aria-label="Show">
+        {FILTERS.map((option) => (
+          <button
+            type="button"
+            key={option.id}
+            className="rd-admin-button"
+            aria-pressed={filter === option.id}
+            onClick={() => {
+              setFilter(option.id);
+              reset();
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      {!students.length ? (
+        <p>No orders yet. Students appear here as they register.</p>
+      ) : !results.length ? (
+        <p>Nobody matches. Check the roll or ID number.</p>
+      ) : (
+        <div className="rd-supply-list">
+          {shown.map((student) => (
+            <StudentCard
+              key={student.id}
+              student={student}
+              supplied={supplied}
+              me={me}
+              onGive={onGive}
+              onUndo={(target, line) =>
+                undo.mutate({ student: target, item: line.item })
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {results.length > shown.length && (
+        <button
+          type="button"
+          className="rd-admin-button"
+          onClick={() => setLimit((current) => current + MAX_RESULTS)}
+        >
+          Show more ({results.length - shown.length} left)
+        </button>
+      )}
+
+      <details className="rd-supply-recent">
+        <summary>Recent activity</summary>
+        {recent.length ? (
+          <ul>
+            {recent.map((event) => (
+              <li key={event.id}>
+                {time(event.at)} {event.by}{" "}
+                {event.action === "give" ? "gave" : "took back"}{" "}
+                {products.get(event.item) ?? event.item}{" "}
+                {event.action === "give" ? "to" : "from"}{" "}
+                {names.get(event.reg) ?? "a student"}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Nothing has been given yet.</p>
+        )}
+      </details>
+    </>
+  );
+}

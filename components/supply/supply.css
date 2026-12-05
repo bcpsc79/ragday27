@@ -1,0 +1,260 @@
+/* Supply desk. Phones first, wider screens are added at the bottom.
+   Same colors, borders and square corners as the other team pages. */
+
+/* Search stays in view while the list scrolls under it. */
+.rd-page .rd-supply-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+
+.rd-page .rd-supply-search {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.rd-page .rd-supply-search input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  /* 16px stops iPhones from zooming in when the box is focused. */
+  font-size: 1rem;
+}
+
+.rd-page .rd-supply-search input:focus-visible {
+  outline: 3px solid #f7ec36;
+  outline-offset: 0;
+}
+
+.rd-page .rd-supply-search .rd-admin-button,
+.rd-page .rd-supply-status .rd-admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 3rem;
+  min-block-size: 3rem;
+  padding: 0;
+}
+
+.rd-page .rd-supply-status .rd-admin-button {
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+}
+
+.rd-page .rd-admin-button[aria-pressed="true"] {
+  color: #fff;
+  background: #161616;
+}
+
+.rd-page .rd-admin-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rd-page .rd-admin-button:disabled:hover {
+  color: #000;
+  background: #fff;
+}
+
+.rd-page .rd-supply-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.rd-page .rd-supply-status .rd-admin-button {
+  margin-inline-start: auto;
+}
+
+.rd-page .rd-supply-dot {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border: 1px solid #000;
+  border-radius: 50%;
+  background: #53e17c;
+}
+
+.rd-page .rd-supply-dot[data-live="no"] {
+  background: #f7ec36;
+}
+
+/* How many are out, per item. Press one to see who still needs it. */
+.rd-page .rd-supply-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.rd-page .rd-supply-count {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rd-page .rd-supply-count[aria-pressed="true"] {
+  background: #f7ec36;
+}
+
+.rd-page .rd-supply-count progress {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  appearance: none;
+  border: 1px solid #000;
+  background: #fff;
+}
+
+.rd-page .rd-supply-count progress::-webkit-progress-bar {
+  background: #fff;
+}
+
+.rd-page .rd-supply-count progress::-webkit-progress-value {
+  background: #53e17c;
+}
+
+.rd-page .rd-supply-count progress::-moz-progress-bar {
+  background: #53e17c;
+}
+
+.rd-page .rd-supply-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* One card per student */
+.rd-page .rd-supply-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rd-page .rd-supply-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #000;
+  background: #fff;
+}
+
+.rd-page .rd-supply-card[data-state="done"] {
+  background: #e9fbef;
+}
+
+.rd-page .rd-supply-card[data-state="blocked"] {
+  background: #fdeceb;
+}
+
+.rd-page .rd-supply-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rd-page .rd-supply-head p,
+.rd-page .rd-supply-items p {
+  margin: 0;
+}
+
+.rd-page .rd-supply-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-page .rd-supply-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid #000;
+}
+
+.rd-page .rd-supply-items li[data-given="yes"] strong {
+  text-decoration: line-through;
+}
+
+.rd-page .rd-supply-by {
+  font-weight: 600;
+}
+
+/* Big enough to hit with a thumb, with no way to miss. */
+.rd-page .rd-supply-items .rd-admin-button {
+  flex: none;
+  min-inline-size: 5.5rem;
+  min-block-size: 3rem;
+}
+
+.rd-page .rd-supply-all {
+  min-block-size: 3rem;
+}
+
+.rd-page .rd-supply-done {
+  font-weight: 600;
+}
+
+.rd-page .rd-supply-recent summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rd-page .rd-supply-recent ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .rd-page .rd-supply-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .rd-page .rd-supply-search {
+    flex: 1;
+  }
+
+  .rd-page .rd-supply-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 72rem) {
+  .rd-page .rd-supply-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rd-page .rd-supply-card,
+  .rd-page .rd-supply-dot {
+    transition: background-color 0.2s;
+  }
+}

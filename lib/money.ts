@@ -19,3 +19,10 @@ export const day = (value: string) =>
     year: "numeric",
     timeZone: "Asia/Dhaka",
   });
+
+export const time = (value: string) =>
+  new Date(value).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Dhaka",
+  });

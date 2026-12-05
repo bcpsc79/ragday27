@@ -25,6 +25,7 @@ export function AdminNav({ admin }: { admin: boolean }) {
   const path = usePathname();
   const links = [
     { label: "Overview", href: "/admin" },
+    { label: "Supply", href: "/admin/supply" },
     { label: "Expenses", href: "/admin/expenses" },
     ...(admin
       ? [
