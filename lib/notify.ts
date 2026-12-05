@@ -69,7 +69,6 @@ async function admins() {
 /** One registration's order, as place_order and registration_order return it. */
 export type OrderSummary = {
   gender: "boy" | "girl" | null;
-  food: boolean | null;
   fee: number | null;
   white_shirt_size: string | null;
   white_shirt_price: number | null;
@@ -96,7 +95,7 @@ const escapeHtml = (value: string) =>
 function orderRows(order?: OrderSummary | null) {
   if (!order || order.total === null || order.fee === null) return [];
   const rows: [string, string][] = [
-    [order.food === false ? "Fee, without food" : "Fee, with food", taka(order.fee)],
+    ["Fee, food included", taka(order.fee)],
   ];
   if (order.white_shirt_size) {
     rows.push([
@@ -179,7 +178,6 @@ export function registrationReceived(
       `Phone: ${student.phone}`,
       `Email: ${student.email}`,
       `Gender: ${order.gender}`,
-      `Food: ${order.food ? "yes" : "no"}`,
       ...orderText(order),
     ];
 

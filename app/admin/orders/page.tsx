@@ -16,8 +16,6 @@ type Row = {
 type Totals = {
   orders: number;
   legacy: number;
-  food_yes: number;
-  food_no: number;
   expected: number;
   paid: number;
 };
@@ -48,8 +46,6 @@ export default async function Orders() {
       <Tiles
         items={[
           { label: "Orders", value: t.orders, count: true },
-          { label: "Food yes", value: t.food_yes, count: true },
-          { label: "Food no", value: t.food_no, count: true },
           { label: "Expected", value: t.expected },
           { label: "Paid so far", value: t.paid },
         ]}

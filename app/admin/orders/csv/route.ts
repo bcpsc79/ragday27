@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const { data, error } = await supabase
       .from("registrations")
       .select(
-        "student_id, full_name, section, roll, gender, food, white_shirt_size, total_due, paid_amount, payment_status, items:order_items(style, size, qty, product:products(name, sort))",
+        "student_id, full_name, section, roll, gender, white_shirt_size, total_due, paid_amount, payment_status, items:order_items(style, size, qty, product:products(name, sort))",
       )
       .eq("legacy", false)
       .neq("payment_status", "rejected")
@@ -34,14 +34,13 @@ export async function GET(request: Request) {
       .order("roll");
     if (error) return new Response(error.message, { status: 500 });
     body = csv(
-      ["ID", "Name", "Section", "Roll", "Gender", "Food", "White shirt", "Items", "Due", "Paid", "Status"],
+      ["ID", "Name", "Section", "Roll", "Gender", "White shirt", "Items", "Due", "Paid", "Status"],
       data.map((r) => [
         r.student_id,
         r.full_name,
         r.section,
         r.roll,
         r.gender,
-        r.food ? "yes" : "no",
         r.white_shirt_size,
         (r.items as unknown as Item[])
           .toSorted((a, b) => (a.product?.sort ?? 0) - (b.product?.sort ?? 0))

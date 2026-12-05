@@ -30,8 +30,10 @@ export type Product = {
 /** Every price the form uses. It all comes from the database. */
 export type Pricing = {
   fee: number;
-  foodShare: number;
   whiteShirt: number;
+  // How many students share the costs, and the costs themselves.
+  students: number;
+  feeItems: { id: string; name: string; cost: number }[];
   products: Product[];
 };
 
@@ -43,6 +45,7 @@ type ProductRow = {
   for_girls: boolean;
   sized: boolean;
   styles: string[];
+  image_url: string | null;
 };
 
 export const toProducts = (rows: ProductRow[]): Product[] =>
@@ -54,7 +57,8 @@ export const toProducts = (rows: ProductRow[]): Product[] =>
     forGirls: r.for_girls,
     sized: r.sized,
     styles: r.styles,
-    design: order.products.find((p) => p.id === r.id)?.design,
+    // The admin's upload wins. Until one exists, the demo picture stands in.
+    design: r.image_url ?? order.products.find((p) => p.id === r.id)?.design,
   }));
 
 export const productsFor = (pricing: Pricing, gender: Gender) =>
@@ -76,9 +80,8 @@ export const missingSize = (pricing: Pricing, gender: Gender, cart: Cart) =>
     return p.sized && line.qty > 0 && !line.size;
   });
 
-/** The base fee, less the food share when food is skipped. */
-export const feeFor = (pricing: Pricing, food: boolean) =>
-  pricing.fee - (food ? 0 : pricing.foodShare);
+/** The base fee. Food is compulsory, so it is always included. */
+export const feeFor = (pricing: Pricing) => pricing.fee;
 
 /**
  * Same sum the database does. It is only what the student sees: the server
@@ -88,14 +91,13 @@ export function totals(
   pricing: Pricing,
   gender: Gender,
   cart: Cart,
-  food = true,
 ) {
   const items = productsFor(pricing, gender)
     .map((p) => ({ product: p, line: lineOf(cart, p) }))
     .filter(({ line }) => line.qty > 0);
   const extras = items.reduce((sum, i) => sum + i.line.qty * i.product.price, 0);
   const shirt = gender === "girl" ? pricing.whiteShirt : 0;
-  return { items, extras, shirt, total: feeFor(pricing, food) + shirt + extras };
+  return { items, extras, shirt, total: feeFor(pricing) + shirt + extras };
 }
 
 /** The order lines to send to the server. */
@@ -103,9 +105,8 @@ export const orderItems = (
   pricing: Pricing,
   gender: Gender,
   cart: Cart,
-  food: boolean,
 ) =>
-  totals(pricing, gender, cart, food).items.map(({ product, line }) => ({
+  totals(pricing, gender, cart).items.map(({ product, line }) => ({
     product: product.id,
     style: product.styles.length ? (line.style ?? product.styles[0]) : "",
     size: product.sized ? line.size : "",
@@ -238,15 +239,10 @@ export function SizeChart() {
 }
 
 /** Where the compulsory fee goes, item by item. */
-export function Compulsory({
-  pricing,
-  food,
-}: {
-  pricing: Pricing;
-  food: boolean;
-}) {
-  const { compulsory: c, students } = order;
-  const fee = feeFor(pricing, food);
+export function Compulsory({ pricing }: { pricing: Pricing }) {
+  const c = order.compulsory;
+  const { students } = pricing;
+  const fee = feeFor(pricing);
   const share = (cost: number) => Math.round(cost / students);
 
   return (
@@ -265,14 +261,12 @@ export function Compulsory({
           </tr>
         </thead>
         <tbody>
-          {c.items.map((i) => (
-            <tr key={i.name}>
+          {pricing.feeItems.map((i) => (
+            <tr key={i.id}>
               <th scope="row">{i.name}</th>
               <td className="rd-num">{taka(i.cost)}</td>
               <td className="rd-num">
-                {i.name === c.foodName && !food
-                  ? "Skipped"
-                  : taka(share(i.cost))}
+                {taka(share(i.cost))}
               </td>
             </tr>
           ))}
@@ -325,14 +319,10 @@ export function Extras({
   cart,
   onChange,
   error,
-  food,
-  onFood,
 }: {
   pricing: Pricing;
   gender: Gender;
   cart: Cart;
-  food: boolean;
-  onFood: (yes: boolean) => void;
   onChange: (id: string, line: Line) => void;
   error?: string;
 }) {
@@ -344,30 +334,6 @@ export function Extras({
       <p className="rd-join-form__note">{order.extras.intro}</p>
       <table className="rd-table rd-extras">
         <tbody>
-          <tr>
-            <th scope="row">{order.food.title}</th>
-            <td className="rd-num">
-              <div className="rd-line">
-                <div
-                  className="rd-yesno"
-                  role="group"
-                  aria-label={order.food.note}
-                >
-                  {order.food.options.map((o) => (
-                    <button
-                      key={o.value}
-                      type="button"
-                      aria-pressed={food === (o.value === "yes")}
-                      onClick={() => onFood(o.value === "yes")}
-                    >
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
-                <Price amount={food ? pricing.foodShare : 0} />
-              </div>
-            </td>
-          </tr>
           {products.map((p) => {
             const line = lineOf(cart, p);
             const styles = p.styles.length ? p.styles : undefined;
@@ -436,7 +402,7 @@ export function Extras({
       )}
       <p className="rd-total">
         <span>{order.summary.total}</span>
-        <Price amount={totals(pricing, gender, cart, food).total} />
+        <Price amount={totals(pricing, gender, cart).total} />
       </p>
       <SizeChart />
     </>

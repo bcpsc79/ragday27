@@ -64,32 +64,9 @@ export const form = {
     error: "Pick one so we show the right items.",
   },
   order: {
-    // Cost of each compulsory item for the whole batch, split over `students`.
-    // Prices, the base fee, the food share and the white shirt price are not
-    // here: they live in the database (settings and products).
-    students: 350,
-    food: {
-      title: "Food",
-      note: "Sharma, mojo, water and 5 star",
-      options: [
-        { value: "yes", label: "Yes" },
-        { value: "no", label: "No" },
-      ],
-    },
     compulsory: {
       title: "What your fee pays for",
-      foodName: "Food and drinks",
-      intro: "Everyone pays the same share of these costs.",
-      items: [
-        { name: "Teachers’ gifts and bouquets", cost: 6500 },
-        { name: "Videographer", cost: 20000 },
-        { name: "Cake, 22 kg", cost: 28600 },
-        { name: "Food and drinks", cost: 70000 },
-        {
-          name: "Photo booth, banner, cards and decorations",
-          cost: 10000,
-        },
-      ],
+      intro: "Everyone pays the same share of these costs. Food and drinks are included for everyone.",
       columns: ["Item", "Batch cost", "Your share"],
       total: "Total",
       rounding: "Fee, rounded up",

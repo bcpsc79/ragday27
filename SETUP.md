@@ -17,7 +17,7 @@
    ```
 
 5. `npm run dev`, sign in at `/auth/login`, open **Settings** and save the base
-   fee (food included), the food share, the white shirt price and the bKash
+   fee (food included), the white shirt price and the bKash
    number that receives money. Item prices are on the same page. Registration stays closed until
    both are saved.
 
@@ -25,7 +25,7 @@ To put the site on a server, follow `deploy/SERVER.md`.
 
 ## How the money moves
 
-1. A student registers at `/join`: ID number, boy or girl, food yes or no,
+1. A student registers at `/join`: ID number, boy or girl,
    the white shirt (girls) and any extras. The server works out the total from
    Settings and the items, and saves the order. The student then either sends
    that total by bKash and gives
@@ -94,7 +94,7 @@ are sent by Supabase, not by this app.
 
 Each registration saves its order (`order_items`) with the price at order time.
 **Orders** (admin) lists pieces per item, style and size, white shirts per size,
-food yes and no, and expected against paid money, with CSV downloads. When
+and expected against paid money, with CSV downloads. When
 approving on **Students**, the amount defaults to what the student owes. A
 different amount is allowed and shows a warning. Registrations made before
 orders opened keep their single shirt size and have no order.

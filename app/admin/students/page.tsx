@@ -10,7 +10,6 @@ type Student = {
   section: string;
   student_id: string | null;
   gender: "boy" | "girl" | null;
-  food: boolean | null;
   white_shirt_size: string | null;
   fee_due: number | null;
   white_shirt_price: number | null;
@@ -170,8 +169,6 @@ export default async function Students() {
               {student.gender && (
                 <>
                   {student.gender === "girl" ? "Girl" : "Boy"}
-                  {", food "}
-                  {student.food ? "yes" : "no"}
                 </>
               )}
               {student.white_shirt_size && (

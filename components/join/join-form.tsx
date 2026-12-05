@@ -123,7 +123,6 @@ export function JoinForm() {
   const [gender, setGender] = useState<Gender>("");
   const [cart, setCart] = useState<Cart>({});
   const [whiteSize, setWhiteSize] = useState("");
-  const [food, setFood] = useState("yes");
   const [consent, setConsent] = useState(false);
   const [cash, setCash] = useState(false);
   const [collectors, setCollectors] = useState<Collector[]>([]);
@@ -140,23 +139,25 @@ export function JoinForm() {
   // works out the total again on submit, so these only show the student a number.
   const loadPrices = useCallback(async () => {
     const supabase = createClient();
-    const [settings, products] = await Promise.all([
+    const [settings, products, items] = await Promise.all([
       supabase
         .from("settings")
-        .select("fee, food_share, white_shirt_price, bkash_number, bkash_method")
+        .select("fee, students, white_shirt_price, bkash_number, bkash_method")
         .single(),
       supabase
         .from("products")
-        .select("id, name, price, for_boys, for_girls, sized, styles")
+        .select("id, name, price, for_boys, for_girls, sized, styles, image_url")
         .eq("active", true)
         .order("sort"),
+      supabase.from("fee_items").select("id, name, cost").order("sort"),
     ]);
     const s = settings.data;
-    if (!s || products.error) return false;
+    if (!s || products.error || items.error) return false;
     setPricing({
       fee: s.fee,
-      foodShare: s.food_share,
       whiteShirt: s.white_shirt_price,
+      students: s.students,
+      feeItems: items.data,
       products: toProducts(products.data),
     });
     if (s.fee > 0 && s.bkash_number) {
@@ -186,7 +187,7 @@ export function JoinForm() {
   };
 
   const { total } = pricing
-    ? totals(pricing, gender, cart, food === "yes")
+    ? totals(pricing, gender, cart)
     : { total: 0 };
 
   const chooseGender = (value: string) => {
@@ -234,9 +235,8 @@ export function JoinForm() {
         gender,
         phone: digits(values.phone),
         email: values.email,
-        food: food === "yes",
         white_shirt_size: gender === "girl" ? whiteSize : "",
-        items: orderItems(pricing, gender, cart, food === "yes"),
+        items: orderItems(pricing, gender, cart),
         expected: total,
         pay_to: values.payTo,
         bkash_number: senderNumber(values.sender),
@@ -252,7 +252,6 @@ export function JoinForm() {
       setGender("");
       setCart({});
       setWhiteSize("");
-      setFood("yes");
       setConsent(false);
       setCash(false);
       setOutcome({
@@ -350,7 +349,7 @@ export function JoinForm() {
                 <h3 className="rd-join-panel__title">
                   {form.order.compulsory.title}
                 </h3>
-                <strong>{taka(feeFor(pricing, food === "yes"))}</strong>
+                <strong>{taka(feeFor(pricing))}</strong>
                 <svg
                   viewBox="0 0 16 16"
                   width="16"
@@ -367,7 +366,7 @@ export function JoinForm() {
                   />
                 </svg>
               </summary>
-              <Compulsory pricing={pricing} food={food === "yes"} />
+              <Compulsory pricing={pricing} />
             </details>
 
             {gender === "girl" && (
@@ -391,8 +390,6 @@ export function JoinForm() {
                 pricing={pricing}
                 gender={gender}
                 cart={cart}
-                food={food === "yes"}
-                onFood={(yes) => setFood(yes ? "yes" : "no")}
                 onChange={setLine}
                 error={errors.extras}
               />

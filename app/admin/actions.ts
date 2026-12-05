@@ -245,7 +245,10 @@ export async function setPayment(data: FormData): Promise<Result> {
     if (!student) return fail("Nothing to send. Reload the page.");
     return {
       ok: true,
-      message: await paymentOutcome(student, await orderOf(supabase, student.id)),
+      message: await paymentOutcome(
+        student,
+        await orderOf(supabase, student.id),
+      ),
     };
   }
 
@@ -298,10 +301,15 @@ export async function setPayment(data: FormData): Promise<Result> {
     payment_note: string;
     total_due: number | null;
   };
-  const mail = await paymentOutcome(student, await orderOf(supabase, student.id));
+  const mail = await paymentOutcome(
+    student,
+    await orderOf(supabase, student.id),
+  );
   // A different amount is allowed (manual bKash), but the admin should know.
   const differs =
-    choice === "paid" && student.total_due !== null && student.total_due !== amount
+    choice === "paid" &&
+    student.total_due !== null &&
+    student.total_due !== amount
       ? ` You entered ${amount}, but this student owes ${student.total_due}.`
       : "";
   return { ok: true, message: `${saved.message}${differs} ${mail}` };
@@ -343,9 +351,9 @@ export async function saveSettings(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   const fee = whole(data, "fee");
   if (!(fee >= 1)) return fail("Fee must be a whole number above 0.");
-  const foodShare = whole(data, "food_share");
-  if (!(foodShare >= 0 && foodShare <= fee)) {
-    return fail("The food share must be between 0 and the fee.");
+  const students = whole(data, "students");
+  if (!(students >= 1 && students <= 10000)) {
+    return fail("Enter how many students share the costs.");
   }
   const whiteShirt = whole(data, "white_shirt_price");
   if (!(whiteShirt >= 0)) return fail("Enter the white shirt price.");
@@ -358,8 +366,8 @@ export async function saveSettings(data: FormData): Promise<Result> {
       .from("settings")
       .update({
         fee,
-        food_share: foodShare,
         white_shirt_price: whiteShirt,
+        students,
         bkash_number: number,
         bkash_method: text(data, "bkash_method"),
       })
@@ -374,13 +382,84 @@ export async function saveProduct(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   const price = whole(data, "price");
   if (!(price >= 0 && price <= 100000)) return fail("Enter a price in taka.");
-  return finish(
+  const name = text(data, "name");
+  if (!name || name.length > 60) return fail("Give the item a name.");
+  const id = text(data, "id");
+
+  // A new picture replaces the old one. The old file goes once the new one is saved.
+  const photo = pickedFile(data, "image");
+  let image: string | undefined;
+  let previous: string | null = null;
+  if (photo) {
+    const upload = await uploadImage(photo, "products");
+    if ("error" in upload) return fail(upload.error);
+    image = upload.url;
+    const { data: row } = await supabase
+      .from("products")
+      .select("image_url")
+      .eq("id", id)
+      .maybeSingle();
+    previous = row?.image_url ?? null;
+  }
+
+  const saved = finish(
     await supabase
       .from("products")
-      .update({ price, active: data.get("active") === "on" })
-      .eq("id", text(data, "id"))
+      .update({
+        name,
+        price,
+        active: data.get("active") === "on",
+        ...(image ? { image_url: image } : {}),
+      })
+      .eq("id", id)
       .select("id"),
     "Saved.",
+  );
+  if (image) await deleteImage(saved.ok ? previous : image, "products");
+  return saved;
+}
+
+/** One cost in the "What your fee pays for" table. An empty id adds a new one. */
+export async function saveFeeItem(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+  const name = text(data, "name");
+  const cost = whole(data, "cost");
+  if (!name || name.length > 80) return fail("Give the cost a name.");
+  if (!(cost >= 0 && cost <= 10000000)) return fail("Enter the cost in taka.");
+  if (!id) {
+    const { data: last } = await supabase
+      .from("fee_items")
+      .select("sort")
+      .order("sort", { ascending: false })
+      .limit(1);
+    return finish(
+      await supabase
+        .from("fee_items")
+        .insert({ name, cost, sort: (last?.[0]?.sort ?? 0) + 1 })
+        .select("id"),
+      "Added.",
+    );
+  }
+  return finish(
+    await supabase
+      .from("fee_items")
+      .update({ name, cost })
+      .eq("id", id)
+      .select("id"),
+    "Saved.",
+  );
+}
+
+export async function deleteFeeItem(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  return finish(
+    await supabase
+      .from("fee_items")
+      .delete()
+      .eq("id", text(data, "id"))
+      .select("id"),
+    "Removed.",
   );
 }
 

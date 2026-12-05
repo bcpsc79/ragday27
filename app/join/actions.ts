@@ -26,7 +26,6 @@ export type JoinInput = {
   gender: string;
   phone: string;
   email: string;
-  food: boolean;
   white_shirt_size: string;
   items: { product: string; style: string; size: string; qty: number }[];
   // The total the student was shown. The server checks it, never trusts it.
@@ -79,7 +78,6 @@ export async function register(
     p_gender: line(input.gender),
     p_phone: student.phone,
     p_email: student.email,
-    p_food: input.food === true,
     p_white_shirt_size: orNull(input.white_shirt_size),
     p_payment_method: student.payment_method,
     p_bkash_number:
