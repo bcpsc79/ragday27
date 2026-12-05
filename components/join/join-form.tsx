@@ -232,9 +232,22 @@ export function JoinForm() {
     const found = validate(filled, consent, cash, gender, whiteSize, cart, pricing);
     setErrors(found);
     setOutcome(undefined);
-    const [first] = Object.keys(found);
-    if (first) {
-      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+    if (Object.keys(found).length) {
+      // Wait for the messages to appear, then bring the first one into view.
+      // Some, like a missing size, sit far from the button.
+      const formEl = e.currentTarget;
+      requestAnimationFrame(() => {
+        const message = formEl.querySelector<HTMLElement>(
+          ".moz-error, .rd-join-error",
+        );
+        if (!message) return;
+        message.scrollIntoView({ block: "center", behavior: "smooth" });
+        formEl
+          .querySelector<HTMLElement>(
+            `[name="${Object.keys(found)[0]}"]:not([type=checkbox])`,
+          )
+          ?.focus({ preventScroll: true });
+      });
       return;
     }
 
