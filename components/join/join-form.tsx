@@ -1,6 +1,13 @@
 "use client";
 
-import { ChangeEvent, FormEvent, ReactNode, useEffect, useState } from "react";
+import {
+  ChangeEvent,
+  FormEvent,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { type JoinResult, register } from "@/app/join/actions";
 import {
   MozButton,
@@ -24,6 +31,9 @@ import {
   type Gender,
   type Line,
   missingSize,
+  orderItems,
+  type Pricing,
+  toProducts,
   totals,
 } from "./order";
 
@@ -39,7 +49,7 @@ const EMPTY = {
   payTo: "",
 };
 
-type Payment = { fee: number; bkash_number: string; bkash_method: string };
+type Payment = { bkash_number: string; bkash_method: string };
 
 type Collector = { id: string; full_name: string };
 
@@ -60,6 +70,7 @@ function validate(
   gender: Gender,
   whiteSize: string,
   cart: Cart,
+  pricing: Pricing,
 ) {
   const errors: Partial<Record<Field, string>> = {};
   if (!v.name.trim()) errors.name = form.who.name.error;
@@ -73,7 +84,7 @@ function validate(
     errors.email = form.contact.email.error;
   }
   if (!gender) errors.gender = form.gender.error;
-  if (missingSize(gender, cart)) errors.extras = form.order.extras.sizeError;
+  if (missingSize(pricing, gender, cart)) errors.extras = form.order.extras.sizeError;
   if (gender === "girl" && !whiteSize) errors.whiteSize = form.shirt.error;
   if (cash) {
     if (!v.payTo) errors.payTo = form.payment.cash.to.error;
@@ -89,9 +100,6 @@ function validate(
   if (!consent) errors.consent = form.consent.error;
   return errors;
 }
-
-const firstSize = (cart: Cart) =>
-  [cart.tshirt, cart.plain].find((l) => (l?.qty ?? 1) && l?.size)?.size;
 
 function Panel({
   color,
@@ -121,10 +129,44 @@ export function JoinForm() {
   const [collectors, setCollectors] = useState<Collector[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [payment, setPayment] = useState<Payment>();
+  // Prices come from the database. Nothing is sold until they have loaded.
+  const [pricing, setPricing] = useState<Pricing>();
   // Empty until the details arrive or turn out to be missing.
   const [paymentNote, setPaymentNote] = useState<string>();
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string }>();
+
+  // Prices and the payment details, straight from the database. The server
+  // works out the total again on submit, so these only show the student a number.
+  const loadPrices = useCallback(async () => {
+    const supabase = createClient();
+    const [settings, products] = await Promise.all([
+      supabase
+        .from("settings")
+        .select("fee, food_share, white_shirt_price, bkash_number, bkash_method")
+        .single(),
+      supabase
+        .from("products")
+        .select("id, name, price, for_boys, for_girls, sized, styles")
+        .eq("active", true)
+        .order("sort"),
+    ]);
+    const s = settings.data;
+    if (!s || products.error) return false;
+    setPricing({
+      fee: s.fee,
+      foodShare: s.food_share,
+      whiteShirt: s.white_shirt_price,
+      products: toProducts(products.data),
+    });
+    if (s.fee > 0 && s.bkash_number) {
+      setPayment({ bkash_number: s.bkash_number, bkash_method: s.bkash_method });
+      setPaymentNote(undefined);
+    } else {
+      setPaymentNote(form.payment.closed);
+    }
+    return true;
+  }, []);
 
   // Nobody can register without paying, so the button waits for these details.
   useEffect(() => {
@@ -132,18 +174,10 @@ export function JoinForm() {
     createClient()
       .rpc("cash_collectors")
       .then(({ data }) => setCollectors((data as Collector[] | null) ?? []));
-    createClient()
-      .from("settings")
-      .select("fee, bkash_number, bkash_method")
-      .single()
-      .then(({ data }) => {
-        if (data?.fee && data.bkash_number) setPayment(data as Payment);
-        else {
-          const { closed, unavailable } = form.payment;
-          setPaymentNote(data ? closed : unavailable);
-        }
-      });
-  }, []);
+    loadPrices().then((ok) => {
+      if (!ok) setPaymentNote(form.payment.unavailable);
+    });
+  }, [loadPrices]);
 
   const set = (field: keyof JoinValues, value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -151,7 +185,9 @@ export function JoinForm() {
     setOutcome(undefined);
   };
 
-  const { total } = totals(gender, cart, food === "yes");
+  const { total } = pricing
+    ? totals(pricing, gender, cart, food === "yes")
+    : { total: 0 };
 
   const chooseGender = (value: string) => {
     setGender(value as Gender);
@@ -178,8 +214,8 @@ export function JoinForm() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!payment) return;
-    const found = validate(values, consent, cash, gender, whiteSize, cart);
+    if (!payment || !pricing) return;
+    const found = validate(values, consent, cash, gender, whiteSize, cart, pricing);
     setErrors(found);
     setOutcome(undefined);
     const [first] = Object.keys(found);
@@ -194,10 +230,14 @@ export function JoinForm() {
         full_name: values.name,
         section: values.section,
         roll: values.roll,
+        student_id: values.id,
+        gender,
         phone: digits(values.phone),
         email: values.email,
-        // Preview only: the backend still stores one size, not the order.
-        shirt_size: whiteSize || firstSize(cart) || "M",
+        food: food === "yes",
+        white_shirt_size: gender === "girl" ? whiteSize : "",
+        items: orderItems(pricing, gender, cart, food === "yes"),
+        expected: total,
         pay_to: values.payTo,
         bkash_number: senderNumber(values.sender),
         payment_ref: values.trx,
@@ -222,6 +262,12 @@ export function JoinForm() {
       return;
     }
     const { failed } = form;
+    if (typeof result === "object") {
+      // The server's number wins. Load the new prices so the page agrees.
+      await loadPrices();
+      setOutcome({ ok: false, text: failed.changed(taka(result.changed)) });
+      return;
+    }
     setOutcome({
       ok: false,
       text: result === "failed" ? failed.other : failed[result],
@@ -297,14 +343,14 @@ export function JoinForm() {
       </Panel>
 
       <div className="rd-join-flow">
-        {gender && (
+        {gender && pricing && (
           <>
             <details className="rd-join-panel rd-join-panel--yellow rd-fold">
               <summary>
                 <h3 className="rd-join-panel__title">
                   {form.order.compulsory.title}
                 </h3>
-                <strong>{taka(feeFor(food === "yes"))}</strong>
+                <strong>{taka(feeFor(pricing, food === "yes"))}</strong>
                 <svg
                   viewBox="0 0 16 16"
                   width="16"
@@ -321,13 +367,13 @@ export function JoinForm() {
                   />
                 </svg>
               </summary>
-              <Compulsory food={food === "yes"} />
+              <Compulsory pricing={pricing} food={food === "yes"} />
             </details>
 
             {gender === "girl" && (
               <Panel
                 color="blue"
-                title={`${form.order.compulsory.shirt.name}, ${taka(form.order.compulsory.shirt.price)}`}
+                title={`${form.order.compulsory.shirt.name}, ${taka(pricing.whiteShirt)}`}
               >
                 <WhiteShirt
                   value={whiteSize}
@@ -342,6 +388,7 @@ export function JoinForm() {
 
             <Panel color="green" title={form.order.extras.title}>
               <Extras
+                pricing={pricing}
                 gender={gender}
                 cart={cart}
                 food={food === "yes"}

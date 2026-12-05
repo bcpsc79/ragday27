@@ -15,32 +15,102 @@ export type Gender = "" | "boy" | "girl";
 export type Line = { size: string; qty: number; style?: string };
 export type Cart = Record<string, Line | undefined>;
 
-export type Product = (typeof order.products)[number];
+/** One product, as the products table has it plus its picture from content.ts. */
+export type Product = {
+  id: string;
+  name: string;
+  price: number;
+  forBoys: boolean;
+  forGirls: boolean;
+  sized: boolean;
+  styles: string[];
+  design?: string;
+};
 
-export const productsFor = (gender: Gender) =>
-  order.products.filter((p) => gender && p.for.includes(gender));
+/** Every price the form uses. It all comes from the database. */
+export type Pricing = {
+  fee: number;
+  foodShare: number;
+  whiteShirt: number;
+  products: Product[];
+};
 
-// Every item starts at one piece. Set it to 0 to skip.
-export const pieces = (cart: Cart, id: string) => cart[id]?.qty ?? 1;
+type ProductRow = {
+  id: string;
+  name: string;
+  price: number;
+  for_boys: boolean;
+  for_girls: boolean;
+  sized: boolean;
+  styles: string[];
+};
 
-/** True when a sized item is ordered with no size picked. */
-export const missingSize = (gender: Gender, cart: Cart) =>
-  productsFor(gender).some(
-    (p) => p.sizes && pieces(cart, p.id) && !cart[p.id]?.size,
+export const toProducts = (rows: ProductRow[]): Product[] =>
+  rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    price: r.price,
+    forBoys: r.for_boys,
+    forGirls: r.for_girls,
+    sized: r.sized,
+    styles: r.styles,
+    design: order.products.find((p) => p.id === r.id)?.design,
+  }));
+
+export const productsFor = (pricing: Pricing, gender: Gender) =>
+  pricing.products.filter(
+    (p) => (gender === "boy" && p.forBoys) || (gender === "girl" && p.forGirls),
   );
 
-/** The compulsory fee, less the food share when food is skipped. */
-export const feeFor = (food: boolean) =>
-  order.fee - (food ? 0 : order.food.share);
+/**
+ * What the form shows, totals and sends for one product. Every item starts at
+ * one piece, with its first style. Set the quantity to 0 to skip it.
+ */
+export const lineOf = (cart: Cart, p: Product): Line =>
+  cart[p.id] ?? { size: "", qty: 1, style: p.styles[0] };
 
-export function totals(gender: Gender, cart: Cart, food = true) {
-  const lines = productsFor(gender)
-    .map((p) => ({ product: p, qty: pieces(cart, p.id) }))
-    .filter((line) => line.qty > 0);
-  const extras = lines.reduce((sum, l) => sum + l.qty * l.product.price, 0);
-  const shirt = gender === "girl" ? order.compulsory.shirt.price : 0;
-  return { lines, extras, shirt, total: feeFor(food) + shirt + extras };
+/** True when a sized item is ordered with no size picked. */
+export const missingSize = (pricing: Pricing, gender: Gender, cart: Cart) =>
+  productsFor(pricing, gender).some((p) => {
+    const line = lineOf(cart, p);
+    return p.sized && line.qty > 0 && !line.size;
+  });
+
+/** The base fee, less the food share when food is skipped. */
+export const feeFor = (pricing: Pricing, food: boolean) =>
+  pricing.fee - (food ? 0 : pricing.foodShare);
+
+/**
+ * Same sum the database does. It is only what the student sees: the server
+ * works out the total again and its number wins.
+ */
+export function totals(
+  pricing: Pricing,
+  gender: Gender,
+  cart: Cart,
+  food = true,
+) {
+  const items = productsFor(pricing, gender)
+    .map((p) => ({ product: p, line: lineOf(cart, p) }))
+    .filter(({ line }) => line.qty > 0);
+  const extras = items.reduce((sum, i) => sum + i.line.qty * i.product.price, 0);
+  const shirt = gender === "girl" ? pricing.whiteShirt : 0;
+  return { items, extras, shirt, total: feeFor(pricing, food) + shirt + extras };
 }
+
+/** The order lines to send to the server. */
+export const orderItems = (
+  pricing: Pricing,
+  gender: Gender,
+  cart: Cart,
+  food: boolean,
+) =>
+  totals(pricing, gender, cart, food).items.map(({ product, line }) => ({
+    product: product.id,
+    style: product.styles.length ? (line.style ?? product.styles[0]) : "",
+    size: product.sized ? line.size : "",
+    qty: line.qty,
+  }));
 
 /** The taka sign (Bengali letter, Wikimedia Commons) followed by the amount. */
 function Price({ amount }: { amount: number }) {
@@ -168,9 +238,15 @@ export function SizeChart() {
 }
 
 /** Where the compulsory fee goes, item by item. */
-export function Compulsory({ food }: { food: boolean }) {
+export function Compulsory({
+  pricing,
+  food,
+}: {
+  pricing: Pricing;
+  food: boolean;
+}) {
   const { compulsory: c, students } = order;
-  const fee = feeFor(food);
+  const fee = feeFor(pricing, food);
   const share = (cost: number) => Math.round(cost / students);
 
   return (
@@ -244,6 +320,7 @@ export function WhiteShirt({
 
 /** Optional merchandise: pick a quantity, and a size if the item has one. */
 export function Extras({
+  pricing,
   gender,
   cart,
   onChange,
@@ -251,6 +328,7 @@ export function Extras({
   food,
   onFood,
 }: {
+  pricing: Pricing;
   gender: Gender;
   cart: Cart;
   food: boolean;
@@ -258,7 +336,7 @@ export function Extras({
   onChange: (id: string, line: Line) => void;
   error?: string;
 }) {
-  const products = productsFor(gender);
+  const products = productsFor(pricing, gender);
   if (!products.length) return null;
 
   return (
@@ -286,26 +364,28 @@ export function Extras({
                     </button>
                   ))}
                 </div>
-                <Price amount={food ? order.food.share : 0} />
+                <Price amount={food ? pricing.foodShare : 0} />
               </div>
             </td>
           </tr>
           {products.map((p) => {
-            const line = cart[p.id] ?? { size: "", qty: 1 };
-            const styles = (p as { styles?: string[] }).styles;
+            const line = lineOf(cart, p);
+            const styles = p.styles.length ? p.styles : undefined;
             return (
               <tr key={p.id}>
                 <th scope="row">{p.name}</th>
                 <td className="rd-num">
                   <div className="rd-line">
-                    <ImageViewer
-                      src={p.design}
-                      alt={`${p.name} design`}
-                      title={p.name}
-                    >
-                      {order.extras.viewDesign}
-                    </ImageViewer>
-                    {(p.sizes || styles) && (
+                    {p.design && (
+                      <ImageViewer
+                        src={p.design}
+                        alt={`${p.name} design`}
+                        title={p.name}
+                      >
+                        {order.extras.viewDesign}
+                      </ImageViewer>
+                    )}
+                    {(p.sized || styles) && (
                       <div className="rd-opts">
                         {styles && (
                           <select
@@ -320,7 +400,7 @@ export function Extras({
                             ))}
                           </select>
                         )}
-                        {p.sizes && (
+                        {p.sized && (
                           <select
                             aria-label={`${p.name} size`}
                             value={line.size}
@@ -356,7 +436,7 @@ export function Extras({
       )}
       <p className="rd-total">
         <span>{order.summary.total}</span>
-        <Price amount={totals(gender, cart, food).total} />
+        <Price amount={totals(pricing, gender, cart, food).total} />
       </p>
       <SizeChart />
     </>

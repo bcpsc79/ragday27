@@ -65,13 +65,12 @@ export const form = {
   },
   order: {
     // Cost of each compulsory item for the whole batch, split over `students`.
+    // Prices, the base fee, the food share and the white shirt price are not
+    // here: they live in the database (settings and products).
     students: 350,
-    fee: 390,
     food: {
       title: "Food",
       note: "Sharma, mojo, water and 5 star",
-      // Food cost for the batch, split like the rest. Skipping it takes this off the fee.
-      share: 200,
       options: [
         { value: "yes", label: "Yes" },
         { value: "no", label: "No" },
@@ -97,7 +96,6 @@ export const form = {
       shirt: {
         name: "White shirt",
         note: "Girls wear this on the day. Pick your size.",
-        price: 250,
       },
     },
     sizeLabel: "Size",
@@ -112,49 +110,15 @@ export const form = {
       sizeChart: "Size chart",
       sizeError: "Pick a size for every piece.",
     },
+    // Name and picture for each product id. Price, sizes, styles and who it is
+    // for come from the products table.
     products: [
-      {
-        id: "tshirt",
-        design: demoDesign,
-        name: "T-shirt",
-        price: 450,
-        sizes: true,
-        styles: ["Drop Shoulder", "Polo T-shirt"],
-        for: ["boy", "girl"],
-      },
-      {
-        id: "bag",
-        design: demoDesign,
-        name: "Bag",
-        price: 600,
-        sizes: false,
-        for: ["boy", "girl"],
-      },
-      {
-        id: "keyring",
-        design: demoDesign,
-        name: "Key ring",
-        price: 35,
-        sizes: false,
-        for: ["boy", "girl"],
-      },
-      {
-        id: "cap",
-        design: demoDesign,
-        name: "Cap",
-        price: 100,
-        sizes: false,
-        for: ["boy", "girl"],
-      },
-      {
-        id: "plain",
-        design: demoDesign,
-        name: "Plain T-shirt",
-        price: 100,
-        sizes: true,
-        for: ["boy"],
-      },
-    ],
+      { id: "tshirt", name: "T-shirt", design: demoDesign },
+      { id: "bag", name: "Bag", design: demoDesign },
+      { id: "keyring", name: "Key ring", design: demoDesign },
+      { id: "cap", name: "Cap", design: demoDesign },
+      { id: "plain", name: "Plain T-shirt", design: demoDesign },
+    ] as { id: string; name: string; design: string }[],
     summary: {
       title: "Your total",
       empty: "Pick boy or girl to see your total.",
@@ -229,6 +193,11 @@ export const form = {
     heading: "Not sent.",
     duplicate:
       "This section and roll is already registered. Talk to the team if that wasn’t you.",
+    idNumber:
+      "This ID number is already registered. Talk to the team if that wasn’t you.",
+    closed: "Registration isn’t open right now. Check back soon.",
+    changed: (total: string) =>
+      `Prices changed while you were on this page. Your total is now ${total}. Nothing was sent. Check it, then send again.`,
     transaction: "That transaction ID has been used already.",
     other: "Something went wrong and nothing was saved. Please try again.",
   },
