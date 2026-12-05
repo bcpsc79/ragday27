@@ -56,6 +56,21 @@ export async function addExpense(data: FormData): Promise<Result> {
     receipt = upload.url;
   }
 
+  // The admin can record an expense for a manager who can't do it themselves.
+  let owner = staff.id;
+  const forManager = text(data, "manager_id");
+  if (forManager && staff.role === "admin" && forManager !== staff.id) {
+    const { data: manager, error } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", forManager)
+      .eq("role", "manager")
+      .maybeSingle();
+    if (error) return fail(error.message);
+    if (!manager) return fail("Pick a manager from the list.");
+    owner = manager.id;
+  }
+
   const expense = { title, category, amount, spent_on: spentOn };
   const own = staff.role === "admin";
   const saved = finish(
@@ -64,7 +79,7 @@ export async function addExpense(data: FormData): Promise<Result> {
       .insert({
         ...expense,
         receipt_url: receipt,
-        manager_id: staff.id,
+        manager_id: owner,
         status: own ? "approved" : "pending",
       })
       .select("id"),
@@ -140,6 +155,40 @@ export async function giveMoney(data: FormData): Promise<Result> {
   const saved = finish(
     await supabase.from("allocations").insert(entry).select("id"),
     "Recorded.",
+  );
+  if (saved.ok) moneyRecorded(entry);
+  return saved;
+}
+
+/**
+ * The admin counts a manager's cash by hand and types what is really there.
+ * The gap is saved as a correction, so the history still adds up.
+ */
+export async function setCash(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const managerId = text(data, "manager_id");
+  const counted = whole(data, "counted");
+  if (!managerId) return fail("Pick a manager.");
+  if (!(counted >= 0)) return fail("Enter the cash counted, 0 or more.");
+  const { data: row, error } = await supabase
+    .from("manager_balances")
+    .select("balance")
+    .eq("id", managerId)
+    .eq("role", "manager")
+    .maybeSingle();
+  if (error) return fail(error.message);
+  if (!row) return fail("Pick a manager from the list.");
+  const difference = counted - Number(row.balance);
+  if (difference === 0) return fail("That already matches the balance.");
+  const note = text(data, "note");
+  const entry = {
+    manager_id: managerId,
+    amount: difference,
+    note: `Cash count${note ? `: ${note}` : ""}`.slice(0, 200),
+  };
+  const saved = finish(
+    await supabase.from("allocations").insert(entry).select("id"),
+    `Balance set to ${counted}.`,
   );
   if (saved.ok) moneyRecorded(entry);
   return saved;

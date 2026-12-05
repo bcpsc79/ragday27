@@ -6,13 +6,26 @@ import { IMAGE_ACCEPT, IMAGE_HINT } from "@/lib/images";
 import { CATEGORIES } from "@/lib/money";
 import { ActionForm } from "./action-form";
 
-export function ExpenseForm({ today }: { today: string }) {
+export function ExpenseForm({
+  today,
+  managers = [],
+}: {
+  today: string;
+  managers?: { value: string; label: string }[];
+}) {
   return (
     <ActionForm
       action={addExpense}
       reset
       className="rd-admin-form rd-admin-form--green"
     >
+      {managers.length > 0 && (
+        <MozSelect
+          name="manager_id"
+          label="Spent by"
+          options={[{ value: "", label: "Me (admin)" }, ...managers]}
+        />
+      )}
       <MozInputText name="title" label="Spent on" maxLength={120} required />
       <MozSelect name="category" label="Category" options={CATEGORIES} />
       <MozInputText

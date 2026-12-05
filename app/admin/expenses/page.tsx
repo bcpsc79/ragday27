@@ -29,6 +29,16 @@ export default async function Expenses() {
       .select("*, manager:profiles!expenses_manager_id_fkey(full_name)")
       .order("spent_on", { ascending: false }),
   ).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const managers = admin
+    ? unwrap<{ id: string; full_name: string }[]>(
+        await supabase
+          .from("manager_balances")
+          .select("id, full_name")
+          .eq("role", "manager")
+          .eq("active", true)
+          .order("full_name"),
+      ).map((manager) => ({ value: manager.id, label: manager.full_name }))
+    : [];
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Dhaka",
   }).format(new Date());
@@ -38,10 +48,10 @@ export default async function Expenses() {
       <h1>Expenses</h1>
       <p>
         {admin
-          ? "Your own expenses count at once. Managers’ expenses wait for you."
+          ? "Your own expenses count at once, and so do ones you add for a manager. Managers’ own expenses wait for you."
           : "Each expense counts after the admin approves it. To fix a waiting one, delete it and add it again."}
       </p>
-      <ExpenseForm today={today} />
+      <ExpenseForm today={today} managers={managers} />
 
       <h2>{admin ? "All expenses" : "Your expenses"}</h2>
       <Table
