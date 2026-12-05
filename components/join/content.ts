@@ -2,6 +2,10 @@
 
 const photo = "/rd/img/photos";
 
+// Demo picture, used for every product until the real designs arrive.
+const demoDesign =
+  "https://res.cloudinary.com/dzjrhl1vi/image/upload/v1796473682/uploads/1796473677680-WhatsApp%20Image%202026-12-02%20at%203.45.27%20PM.jpeg.jpg";
+
 export const hero = {
   title: "Include me",
   text: "Rag Day 27 is only for SSC 27 of BCPSC. Put your name down and show up on 15 December 2026.",
@@ -30,11 +34,12 @@ export const form = {
   who: {
     title: "Who’s coming?",
     name: { label: "Full name", error: "Tell us your name." },
-    nickname: {
-      label: "Name on your shirt",
-      description: "Optional. Nickname, legend name, you choose.",
+    id: {
+      label: "ID number",
+      description: "6 digits, like 001541.",
+      error: "Enter your 6 digit ID, like 001541.",
     },
-    section: { label: "Section", error: "Add your section." },
+    section: { label: "From", error: "Add your section." },
     roll: { label: "Class roll", error: "Use numbers only for your roll." },
   },
   contact: {
@@ -62,11 +67,20 @@ export const form = {
     // Cost of each compulsory item for the whole batch, split over `students`.
     students: 350,
     fee: 390,
+    food: {
+      title: "Food",
+      note: "Sharma, mojo, water and 5 star",
+      // Food cost for the batch, split like the rest. Skipping it takes this off the fee.
+      share: 200,
+      options: [
+        { value: "yes", label: "Yes" },
+        { value: "no", label: "No" },
+      ],
+    },
     compulsory: {
       title: "What your fee pays for",
+      foodName: "Food and drinks",
       intro: "Everyone pays the same share of these costs.",
-      studentsNote: (students: number) =>
-        ``,
       items: [
         { name: "Teachers’ gifts and bouquets", cost: 6500 },
         { name: "Videographer", cost: 20000 },
@@ -91,6 +105,7 @@ export const form = {
     extras: {
       title: "Extras",
       intro: "",
+      viewDesign: "View design",
       add: "Add",
       addSize: "Add another size",
       remove: "Remove",
@@ -100,13 +115,16 @@ export const form = {
     products: [
       {
         id: "tshirt",
+        design: demoDesign,
         name: "T-shirt",
         price: 450,
         sizes: true,
+        styles: ["Drop Shoulder", "Polo T-shirt"],
         for: ["boy", "girl"],
       },
       {
         id: "bag",
+        design: demoDesign,
         name: "Bag",
         price: 600,
         sizes: false,
@@ -114,6 +132,7 @@ export const form = {
       },
       {
         id: "keyring",
+        design: demoDesign,
         name: "Key ring",
         price: 35,
         sizes: false,
@@ -121,6 +140,7 @@ export const form = {
       },
       {
         id: "cap",
+        design: demoDesign,
         name: "Cap",
         price: 100,
         sizes: false,
@@ -128,6 +148,7 @@ export const form = {
       },
       {
         id: "plain",
+        design: demoDesign,
         name: "Plain T-shirt",
         price: 100,
         sizes: true,

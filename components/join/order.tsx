@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { MozSelect } from "@/components/acorn/acorn";
 import { taka } from "@/lib/money";
 import { form } from "./content";
@@ -11,7 +11,7 @@ const MAX = 50;
 
 export type Gender = "" | "boy" | "girl";
 // One size and one quantity per item. Items with no size leave size empty.
-export type Line = { size: string; qty: number };
+export type Line = { size: string; qty: number; style?: string };
 export type Cart = Record<string, Line | undefined>;
 
 export type Product = (typeof order.products)[number];
@@ -28,13 +28,17 @@ export const missingSize = (gender: Gender, cart: Cart) =>
     (p) => p.sizes && pieces(cart, p.id) && !cart[p.id]?.size,
   );
 
-export function totals(gender: Gender, cart: Cart) {
+/** The compulsory fee, less the food share when food is skipped. */
+export const feeFor = (food: boolean) =>
+  order.fee - (food ? 0 : order.food.share);
+
+export function totals(gender: Gender, cart: Cart, food = true) {
   const lines = productsFor(gender)
     .map((p) => ({ product: p, qty: pieces(cart, p.id) }))
     .filter((line) => line.qty > 0);
   const extras = lines.reduce((sum, l) => sum + l.qty * l.product.price, 0);
   const shirt = gender === "girl" ? order.compulsory.shirt.price : 0;
-  return { lines, extras, shirt, total: order.fee + shirt + extras };
+  return { lines, extras, shirt, total: feeFor(food) + shirt + extras };
 }
 
 /** The taka sign (Bengali letter, Wikimedia Commons) followed by the amount. */
@@ -162,9 +166,54 @@ export function SizeChart() {
   );
 }
 
+/** A link that opens a product picture on top of the page. */
+function DesignViewer({ name, src }: { name: string; src: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="rd-link-button"
+        onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+        }}
+      >
+        {order.extras.viewDesign}
+      </button>
+      <dialog
+        ref={dialog}
+        className="rd-chart rd-design"
+        aria-label={`${name} design`}
+        onClose={() => setOpen(false)}
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current?.close();
+        }}
+      >
+        <div className="rd-chart__panel">
+          <h3>{name}</h3>
+          {/* Loaded only when opened. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {open && <img src={src} alt={`${name} design`} />}
+          <button
+            type="button"
+            className="rd-btn-primary"
+            onClick={() => dialog.current?.close()}
+            autoFocus
+          >
+            {sizeChart.close}
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 /** Where the compulsory fee goes, item by item. */
-export function Compulsory() {
-  const { compulsory: c, students, fee } = order;
+export function Compulsory({ food }: { food: boolean }) {
+  const { compulsory: c, students } = order;
+  const fee = feeFor(food);
   const share = (cost: number) => Math.round(cost / students);
 
   return (
@@ -187,7 +236,11 @@ export function Compulsory() {
             <tr key={i.name}>
               <th scope="row">{i.name}</th>
               <td className="rd-num">{taka(i.cost)}</td>
-              <td className="rd-num">{taka(share(i.cost))}</td>
+              <td className="rd-num">
+                {i.name === c.foodName && !food
+                  ? "Skipped"
+                  : taka(share(i.cost))}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -199,7 +252,6 @@ export function Compulsory() {
           </tr>
         </tfoot>
       </table>
-      <p className="rd-join-form__note">{c.studentsNote(students)}</p>
     </>
   );
 }
@@ -239,9 +291,13 @@ export function Extras({
   cart,
   onChange,
   error,
+  food,
+  onFood,
 }: {
   gender: Gender;
   cart: Cart;
+  food: boolean;
+  onFood: (yes: boolean) => void;
   onChange: (id: string, line: Line) => void;
   error?: string;
 }) {
@@ -253,29 +309,71 @@ export function Extras({
       <p className="rd-join-form__note">{order.extras.intro}</p>
       <table className="rd-table rd-extras">
         <tbody>
+          <tr>
+            <th scope="row">{order.food.title}</th>
+            <td className="rd-num">
+              <div className="rd-line">
+                <div
+                  className="rd-yesno"
+                  role="group"
+                  aria-label={order.food.note}
+                >
+                  {order.food.options.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={food === (o.value === "yes")}
+                      onClick={() => onFood(o.value === "yes")}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                <Price amount={food ? order.food.share : 0} />
+              </div>
+            </td>
+          </tr>
           {products.map((p) => {
             const line = cart[p.id] ?? { size: "", qty: 1 };
+            const styles = (p as { styles?: string[] }).styles;
             return (
               <tr key={p.id}>
-                <th scope="row">{p.name}</th>
+                <th scope="row">
+                  {p.name}
+                  <DesignViewer name={p.name} src={p.design} />
+                </th>
                 <td className="rd-num">
                   <div className="rd-line">
-                    {p.sizes && (
-                      <select
-                        aria-label={`${p.name} size`}
-                        value={line.size}
-                        onChange={(e) =>
-                          onChange(p.id, {
-                            size: e.target.value,
-                            qty: line.qty,
-                          })
-                        }
-                      >
-                        <option value="">{order.sizeLabel}</option>
-                        {SIZES.map((size) => (
-                          <option key={size}>{size}</option>
-                        ))}
-                      </select>
+                    {(p.sizes || styles) && (
+                      <div className="rd-opts">
+                        {styles && (
+                          <select
+                            aria-label={`${p.name} style`}
+                            value={line.style ?? styles[0]}
+                            onChange={(e) =>
+                              onChange(p.id, { ...line, style: e.target.value })
+                            }
+                          >
+                            {styles.map((style) => (
+                              <option key={style}>{style}</option>
+                            ))}
+                          </select>
+                        )}
+                        {p.sizes && (
+                          <select
+                            aria-label={`${p.name} size`}
+                            value={line.size}
+                            onChange={(e) =>
+                              onChange(p.id, { ...line, size: e.target.value })
+                            }
+                          >
+                            <option value="">{order.sizeLabel}</option>
+                            {SIZES.map((size) => (
+                              <option key={size}>{size}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
                     )}
                     <Stepper
                       label={p.name}
@@ -297,7 +395,7 @@ export function Extras({
       )}
       <p className="rd-total">
         <span>{order.summary.total}</span>
-        <Price amount={totals(gender, cart).total} />
+        <Price amount={totals(gender, cart, food).total} />
       </p>
       <SizeChart />
     </>

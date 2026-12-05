@@ -14,8 +14,10 @@ import { Spinner } from "@/components/spinner";
 import { taka } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import { form } from "./content";
+import { DigitBoxes } from "./digit-boxes";
 import {
   Compulsory,
+  feeFor,
   WhiteShirt,
   type Cart,
   Extras,
@@ -27,7 +29,7 @@ import {
 
 const EMPTY = {
   name: "",
-  nickname: "",
+  id: "",
   section: "",
   roll: "",
   phone: "",
@@ -61,6 +63,7 @@ function validate(
 ) {
   const errors: Partial<Record<Field, string>> = {};
   if (!v.name.trim()) errors.name = form.who.name.error;
+  if (!/^\d{6}$/.test(v.id)) errors.id = form.who.id.error;
   if (!v.section.trim()) errors.section = form.who.section.error;
   if (!/^\d+$/.test(v.roll.trim())) errors.roll = form.who.roll.error;
   if (!PHONE.test(digits(v.phone))) {
@@ -112,6 +115,7 @@ export function JoinForm() {
   const [gender, setGender] = useState<Gender>("");
   const [cart, setCart] = useState<Cart>({});
   const [whiteSize, setWhiteSize] = useState("");
+  const [food, setFood] = useState("yes");
   const [consent, setConsent] = useState(false);
   const [cash, setCash] = useState(false);
   const [collectors, setCollectors] = useState<Collector[]>([]);
@@ -147,7 +151,7 @@ export function JoinForm() {
     setOutcome(undefined);
   };
 
-  const { total } = totals(gender, cart);
+  const { total } = totals(gender, cart, food === "yes");
 
   const chooseGender = (value: string) => {
     setGender(value as Gender);
@@ -188,7 +192,6 @@ export function JoinForm() {
     const result = await register(
       {
         full_name: values.name,
-        nickname: values.nickname,
         section: values.section,
         roll: values.roll,
         phone: digits(values.phone),
@@ -209,6 +212,7 @@ export function JoinForm() {
       setGender("");
       setCart({});
       setWhiteSize("");
+      setFood("yes");
       setConsent(false);
       setCash(false);
       setOutcome({
@@ -238,11 +242,13 @@ export function JoinForm() {
             autoComplete="name"
             required
           />
-          <MozInputText
-            {...text("nickname")}
-            label={who.nickname.label}
-            description={who.nickname.description}
-            maxLength={20}
+          <DigitBoxes
+            name="id"
+            label={who.id.label}
+            description={who.id.description}
+            value={values.id}
+            onChange={(value) => set("id", value)}
+            error={errors.id}
           />
           <MozInputText
             {...text("section")}
@@ -261,6 +267,7 @@ export function JoinForm() {
         <MozVisualPicker
           legend={form.gender.label}
           name="gender"
+          center
           items={form.gender.options}
           value={gender}
           onChange={chooseGender}
@@ -297,7 +304,7 @@ export function JoinForm() {
                 <h3 className="rd-join-panel__title">
                   {form.order.compulsory.title}
                 </h3>
-                <strong>{taka(form.order.fee)}</strong>
+                <strong>{taka(feeFor(food === "yes"))}</strong>
                 <svg
                   viewBox="0 0 16 16"
                   width="16"
@@ -314,12 +321,12 @@ export function JoinForm() {
                   />
                 </svg>
               </summary>
-              <Compulsory />
+              <Compulsory food={food === "yes"} />
             </details>
 
             {gender === "girl" && (
               <Panel
-                color="green"
+                color="blue"
                 title={`${form.order.compulsory.shirt.name}, ${taka(form.order.compulsory.shirt.price)}`}
               >
                 <WhiteShirt
@@ -333,10 +340,12 @@ export function JoinForm() {
               </Panel>
             )}
 
-            <Panel color="blue" title={form.order.extras.title}>
+            <Panel color="green" title={form.order.extras.title}>
               <Extras
                 gender={gender}
                 cart={cart}
+                food={food === "yes"}
+                onFood={(yes) => setFood(yes ? "yes" : "no")}
                 onChange={setLine}
                 error={errors.extras}
               />

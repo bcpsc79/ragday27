@@ -14,7 +14,7 @@
   --border-radius-circle: 9999px;
   --size-item-small: 1.25rem;
   --text-color: #161616;
-  --text-color-error: #d13109;
+  --text-color-error: #d70015;
   --background-color-box: #fff;
   --background-color-critical: #f7f7f7;
   --color-accent-primary: #161616;
@@ -64,6 +64,7 @@
   color: var(--text-color-error);
   background: var(--background-color-critical);
   font-size: 0.875rem;
+  font-weight: 600;
   text-wrap: pretty;
 }
 
@@ -113,6 +114,26 @@
 
 .rd-page .moz-has-error .moz-field {
   border-color: var(--text-color-error);
+  box-shadow: 0 0 0 1px var(--text-color-error);
+}
+
+.rd-page .moz-has-error .moz-item {
+  border-color: var(--text-color-error);
+}
+
+.rd-page .moz-has-error .moz-box {
+  outline: 2px solid var(--text-color-error);
+  outline-offset: 1px;
+}
+
+/* A picker with only a few choices sits in the middle. */
+.rd-page .moz-visual-picker--center .moz-options {
+  display: flex;
+  justify-content: center;
+}
+
+.rd-page .moz-visual-picker--center .moz-item {
+  flex: 0 1 9rem;
 }
 
 .rd-page .moz-field select {

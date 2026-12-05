@@ -39,7 +39,7 @@ export function MozIcon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-function MozError({ id, children }: { id: string; children?: string }) {
+export function MozError({ id, children }: { id: string; children?: string }) {
   if (!children) return null;
   return (
     <div className="moz-error" id={id} role="alert">
@@ -152,7 +152,7 @@ export function MozSelect({
   );
 }
 
-type CheckboxProps =InputHTMLAttributes<HTMLInputElement> & {
+type CheckboxProps = InputHTMLAttributes<HTMLInputElement> & {
   children: ReactNode;
   error?: string;
 };
@@ -160,7 +160,7 @@ type CheckboxProps =InputHTMLAttributes<HTMLInputElement> & {
 export function MozCheckbox({ children, error, ...input }: CheckboxProps) {
   const id = useId();
   return (
-    <div className="moz-checkbox">
+    <div className={`moz-checkbox${error ? " moz-has-error" : ""}`}>
       <label>
         <span className="moz-box">
           <input
@@ -201,7 +201,9 @@ export function MozVisualPicker({
   value,
   onChange,
   error,
+  center = false,
 }: {
+  center?: boolean;
   legend: string;
   name: string;
   items: { value: string; label: string }[];
@@ -212,7 +214,7 @@ export function MozVisualPicker({
   const id = useId();
   return (
     <fieldset
-      className="moz-visual-picker"
+      className={`moz-visual-picker${error ? " moz-has-error" : ""}${center ? " moz-visual-picker--center" : ""}`}
       aria-describedby={error ? `${id}-error` : undefined}
     >
       <legend className="moz-sr-only">{legend}</legend>
