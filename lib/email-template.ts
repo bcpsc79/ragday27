@@ -131,7 +131,7 @@ a{color:#0e1318;text-decoration:none}
                               <td align="center" bgcolor="#F2F3F5" role="presentation" style="background:#f2f3f5;border-radius:0px;cursor:auto;mso-padding-alt:0;text-decoration:none" valign="middle">
                                 <a href="${siteUrl}" rel="noopener" style="background:#f2f3f5;border-radius:0px;color:#2f3337;display:inline-block;font-family:'Open Sans',Arial,sans-serif;font-size:14px;font-weight:600;line-height:160%;margin:0;mso-padding-alt:0;padding:9px 16px;text-decoration:none;letter-spacing:0.005em" target="_blank">
                                   <!--[if mso]><i style="letter-spacing:25px;mso-font-width:-100%;mso-text-raise:30pt"></i><![endif]-->
-                                  <span style="mso-text-raise:15pt">Go to portal</span>
+                                  <span style="mso-text-raise:15pt">Visit website</span>
                                   <!--[if mso]><i style="letter-spacing:25px;mso-font-width:-100%"></i><![endif]-->
                                 </a>
                               </td>
@@ -271,7 +271,7 @@ a{color:#0e1318;text-decoration:none}
           <tr><th>
             <table role="presentation" align="center" cellpadding="0" cellspacing="0" width="100%">
               <tr><th style="padding-bottom:8px">
-                <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-align:center">Visit the portal</div>
+                <div style="color:#515559;font-family:'Open Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:400;line-height:160%;text-align:center">Visit website</div>
               </th></tr>
             </table>
           </th></tr>
