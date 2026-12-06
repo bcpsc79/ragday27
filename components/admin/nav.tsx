@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export function SignOutButton() {
@@ -42,18 +43,49 @@ export function AdminNav({ admin }: { admin: boolean }) {
     { label: "Photo", href: "/admin/photo" },
     { label: "Password", href: "/auth/update-password" },
   ];
+  // On a phone the links fold into a menu, like the public pages.
+  const [open, setOpen] = useState(false);
+
+  // Close after going to a page, or on Escape.
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <nav className="rd-admin-nav">
-      {links.map((link) => (
-        <Link
-          href={link.href}
-          aria-current={path === link.href ? "page" : undefined}
-          key={link.href}
-        >
-          {link.label}
-        </Link>
-      ))}
-      <SignOutButton />
-    </nav>
+    <>
+      <button
+        className={`rd-hamburger rd-hamburger--collapse rd-admin-burger${open ? " rd-active" : ""}`}
+        type="button"
+        aria-label="Toggle navigation"
+        aria-expanded={open}
+        aria-controls="rd-admin-links"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <div className="rd-inner">
+          <span className="rd-bar" />
+          <span className="rd-bar" />
+          <span className="rd-bar" />
+        </div>
+      </button>
+      <nav
+        id="rd-admin-links"
+        className={`rd-admin-nav${open ? " rd-open" : ""}`}
+      >
+        {links.map((link) => (
+          <Link
+            href={link.href}
+            aria-current={path === link.href ? "page" : undefined}
+            key={link.href}
+          >
+            {link.label}
+          </Link>
+        ))}
+        <SignOutButton />
+      </nav>
+    </>
   );
 }

@@ -16,11 +16,89 @@
   display: block;
 }
 
+/* Phones: the links sit in a menu under the bar, opened by the hamburger.
+   It reuses the public header's hamburger and headline type. */
+.rd-page .rd-admin-burger {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 .rd-page .rd-admin-nav {
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  inline-size: 100%;
+  gap: 0;
+}
+
+.rd-page .rd-admin-nav.rd-open {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+}
+
+.rd-page .rd-admin-bar .rd-admin-nav a {
+  padding: 0.875rem 0;
+  border: 0;
+  border-top: 1px solid #000;
+  font-family: "Mozilla Headline", "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  background: transparent;
+}
+
+.rd-page .rd-admin-bar .rd-admin-nav a:hover {
+  color: #000;
+  background: #f7ec36;
+}
+
+.rd-page .rd-admin-bar .rd-admin-nav a[aria-current="page"] {
+  color: #000;
+  background: #f7ec36;
+  padding-inline: 0.75rem;
+}
+
+.rd-page .rd-admin-bar .rd-admin-nav .rd-admin-button {
+  margin-block-start: 0.75rem;
+  min-block-size: 3rem;
+}
+
+@media (min-width: 64em) {
+  .rd-page .rd-admin-burger {
+    display: none;
+  }
+
+  .rd-page .rd-admin-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    inline-size: auto;
+    gap: 0.5rem;
+  }
+
+  .rd-page .rd-admin-bar .rd-admin-nav a {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid #000;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    background: #fff;
+  }
+
+  .rd-page .rd-admin-bar .rd-admin-nav a:hover {
+    color: #fff;
+    background: #161616;
+  }
+
+  .rd-page .rd-admin-bar .rd-admin-nav a[aria-current="page"] {
+    color: #fff;
+    background: #161616;
+    padding-inline: 0.875rem;
+  }
+
+  .rd-page .rd-admin-bar .rd-admin-nav .rd-admin-button {
+    margin: 0;
+    min-block-size: 0;
+  }
 }
 
 .rd-page .rd-admin-nav a,
@@ -412,4 +490,56 @@
   .rd-page .rd-viewer-bar {
     padding-inline-start: 2rem;
   }
+}
+
+/* Search and filter above a long list */
+.rd-page .rd-admin-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+
+.rd-page .rd-admin-search input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  /* 16px stops iPhones from zooming in when the box is focused. */
+  font-size: 1rem;
+}
+
+.rd-page .rd-admin-search select {
+  min-block-size: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+}
+
+.rd-page .rd-admin-search .rd-admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+}
+
+.rd-page .rd-admin-search input:focus-visible,
+.rd-page .rd-admin-search select:focus-visible {
+  outline: 3px solid #f7ec36;
+  outline-offset: 0;
+}
+
+.rd-page .rd-admin-more {
+  min-block-size: 3rem;
+  padding-block: 1rem;
+  text-align: center;
+  font-weight: 600;
 }
