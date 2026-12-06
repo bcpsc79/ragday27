@@ -64,6 +64,7 @@ const TONES: Record<string, string> = {
   confirmed: " rd-admin-tag--good",
   approved: " rd-admin-tag--good",
   paid: " rd-admin-tag--good",
+  supplied: " rd-admin-tag--good",
   on: " rd-admin-tag--good",
   voided: " rd-admin-tag--bad",
   rejected: " rd-admin-tag--bad",

@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
 import { requireAdmin } from "@/lib/auth";
 import { taka } from "@/lib/money";
+import { keyOf, standing, toRoster, type RosterPayload } from "@/lib/supply";
 
 type Student = {
   id: string;
@@ -140,6 +141,20 @@ export default async function Students() {
     await supabase.from("settings").select("fee").single(),
   );
 
+  // What has been handed out, from the same function the supply desk uses.
+  const { students: desk, supplied } = toRoster(
+    unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
+  );
+  const handed = new Map(
+    desk.map((row) => {
+      const { complete } = standing(row, supplied);
+      const given = row.items.filter((line) =>
+        supplied[keyOf(row.id, line.item)],
+      ).length;
+      return [row.id, { given, total: row.items.length, complete }] as const;
+    }),
+  );
+
   // One number paying for several students is worth a second look.
   const uses = new Map<string, number>();
   for (const { bkash_number: number } of students) {
@@ -243,6 +258,20 @@ export default async function Students() {
                   ? "cash due"
                   : LABEL[student.payment_status]}
               </Tag>
+              {(() => {
+                const out = handed.get(student.id);
+                if (!out || out.given === 0) return null;
+                return (
+                  <>
+                    <br />
+                    <Tag>
+                      {out.complete
+                        ? "supplied"
+                        : `supplied ${out.given}/${out.total}`}
+                    </Tag>
+                  </>
+                );
+              })()}
               {student.total_due !== null && (
                 <>
                   <br />
