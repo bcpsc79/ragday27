@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Hash, RefreshCw, Type, X } from "lucide-react";
+import { Hash, ListFilter, RefreshCw, Type, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Toaster } from "sonner";
 import { time } from "@/lib/money";
@@ -58,6 +58,8 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
 
   const [query, setQuery] = useState("");
   const [numbers, setNumbers] = useState(false);
+  // Counts, tabs and activity stay hidden until asked for.
+  const [more, setMore] = useState(false);
   // Nothing is listed until someone searches or opens a tab.
   const [filter, setFilter] = useState<Filter | null>(null);
   const [item, setItem] = useState<string | null>(null);
@@ -65,7 +67,10 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
 
   const { students, supplied, recent } = roster.data;
   const search = useMemo(() => createSearch(students), [students]);
-  const counts = useMemo(() => progress(students, supplied), [students, supplied]);
+  const counts = useMemo(
+    () => progress(students, supplied),
+    [students, supplied],
+  );
   const names = useMemo(
     () => new Map(students.map((student) => [student.id, student.name])),
     [students],
@@ -143,10 +148,38 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
             type="button"
             className="rd-admin-button"
             aria-pressed={numbers}
-            aria-label={numbers ? "Show the letters keyboard" : "Show the numbers keyboard"}
+            aria-label={
+              numbers
+                ? "Show the letters keyboard"
+                : "Show the numbers keyboard"
+            }
             onClick={() => setNumbers((on) => !on)}
           >
-            {numbers ? <Type size={18} aria-hidden /> : <Hash size={18} aria-hidden />}
+            {numbers ? (
+              <Type size={18} aria-hidden />
+            ) : (
+              <Hash size={18} aria-hidden />
+            )}
+          </button>
+          <button
+            type="button"
+            className="rd-admin-button"
+            aria-pressed={more}
+            aria-expanded={more}
+            aria-label={
+              more ? "Hide counts and lists" : "Show counts and lists"
+            }
+            onClick={() => {
+              // Closing the panel also clears its tab, so no list is left stuck open.
+              if (more) {
+                setFilter(null);
+                setItem(null);
+                reset();
+              }
+              setMore((on) => !on);
+            }}
+          >
+            <ListFilter size={18} aria-hidden />
           </button>
         </div>
 
@@ -156,7 +189,11 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
             data-live={reconnecting || idle ? "no" : "yes"}
             aria-hidden
           />
-          {idle ? "Paused, touch to resume" : reconnecting ? "Reconnecting" : "Live"}
+          {idle
+            ? "Paused, touch to resume"
+            : reconnecting
+              ? "Reconnecting"
+              : "Live"}
           <button
             type="button"
             className="rd-admin-button"
@@ -169,50 +206,56 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
         </div>
       </div>
 
-      <div className="rd-supply-counts" aria-label="Given so far">
-        {counts.map((row) => (
-          <button
-            type="button"
-            key={row.item}
-            className="rd-supply-count"
-            aria-pressed={item === row.item}
-            onClick={() => {
-              setItem((current) => (current === row.item ? null : row.item));
-              reset();
-            }}
-          >
-            <span>{row.name}</span>
-            <strong>
-              {row.given}/{row.total}
-            </strong>
-            <progress value={row.given} max={row.total || 1} />
-          </button>
-        ))}
-      </div>
+      {more && (
+        <>
+          <div className="rd-supply-counts" aria-label="Given so far">
+            {counts.map((row) => (
+              <button
+                type="button"
+                key={row.item}
+                className="rd-supply-count"
+                aria-pressed={item === row.item}
+                onClick={() => {
+                  setItem((current) =>
+                    current === row.item ? null : row.item,
+                  );
+                  reset();
+                }}
+              >
+                <span>{row.name}</span>
+                <strong>
+                  {row.given}/{row.total}
+                </strong>
+                <progress value={row.given} max={row.total || 1} />
+              </button>
+            ))}
+          </div>
 
-      <div className="rd-supply-filters" role="group" aria-label="Show">
-        {FILTERS.map((option) => (
-          <button
-            type="button"
-            key={option.id}
-            className="rd-admin-button"
-            aria-pressed={filter === option.id}
-            onClick={() => {
-              // Pressing the open tab again closes it.
-              setFilter((current) => (current === option.id ? null : option.id));
-              reset();
-            }}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+          <div className="rd-supply-filters" role="group" aria-label="Show">
+            {FILTERS.map((option) => (
+              <button
+                type="button"
+                key={option.id}
+                className="rd-admin-button"
+                aria-pressed={filter === option.id}
+                onClick={() => {
+                  // Pressing the open tab again closes it.
+                  setFilter((current) =>
+                    current === option.id ? null : option.id,
+                  );
+                  reset();
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {!students.length ? (
         <p>No orders yet. Students appear here as they register.</p>
-      ) : !browsing ? (
-        <p>Search by roll, ID or name. Or open a tab above to see a list.</p>
-      ) : !results.length ? (
+      ) : !browsing ? null : !results.length ? (
         <p>Nobody matches. Check the roll or ID number.</p>
       ) : (
         <div className="rd-supply-list">
@@ -241,24 +284,26 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
         </button>
       )}
 
-      <details className="rd-supply-recent">
-        <summary>Recent activity</summary>
-        {recent.length ? (
-          <ul>
-            {recent.map((event) => (
-              <li key={event.id}>
-                {time(event.at)} {event.by}{" "}
-                {event.action === "give" ? "gave" : "took back"}{" "}
-                {products.get(event.item) ?? event.item}{" "}
-                {event.action === "give" ? "to" : "from"}{" "}
-                {names.get(event.reg) ?? "a student"}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Nothing has been given yet.</p>
-        )}
-      </details>
+      {more && (
+        <details className="rd-supply-recent">
+          <summary>Recent activity</summary>
+          {recent.length ? (
+            <ul>
+              {recent.map((event) => (
+                <li key={event.id}>
+                  {time(event.at)} {event.by}{" "}
+                  {event.action === "give" ? "gave" : "took back"}{" "}
+                  {products.get(event.item) ?? event.item}{" "}
+                  {event.action === "give" ? "to" : "from"}{" "}
+                  {names.get(event.reg) ?? "a student"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nothing has been given yet.</p>
+          )}
+        </details>
+      )}
     </>
   );
 }
