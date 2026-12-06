@@ -34,7 +34,7 @@ export function buildEmail({
 <![endif]--><!--[if !mso]><!--><link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700" rel="stylesheet" type="text/css"><!--<![endif]-->
 <style>
 *{box-sizing:border-box}body{margin:0;padding:0}a[x-apple-data-detectors]{color:inherit!important;text-decoration:inherit!important}#MessageViewBody a{color:inherit;text-decoration:none}p{line-height:inherit}.desktop_hide,.desktop_hide table{mso-hide:all;display:none;max-height:0;overflow:hidden}.image_block img+div{display:none}sub,sup{font-size:75%;line-height:0}
-@media(max-width:620px){.mobile_hide{display:none}.row-content{width:100%!important}.stack .column{width:100%;display:block}.mobile_hide{min-height:0;max-height:0;max-width:0;overflow:hidden;font-size:0}.desktop_hide,.desktop_hide table{display:table!important;max-height:none!important}.main-col{padding:0!important}.main-col .heading-block td.pad{padding:16px 24px 0!important}.main-col .heading-block h1{font-size:26px!important}.main-col .body-block td.pad{padding:0 24px 16px!important}.main-col .cta-block td.pad{padding:16px 24px!important}.main-col .hero-block td.pad{padding:24px 0!important}}
+@media(max-width:620px){.mobile_hide{display:none}.row-content{width:100%!important}.stack .column{width:100%;display:block}.mobile_hide{min-height:0;max-height:0;max-width:0;overflow:hidden;font-size:0}.desktop_hide,.desktop_hide table{display:table!important;max-height:none!important}.main-col{padding:0!important}.main-col .heading-block td.pad{padding:16px 24px 0!important}.main-col .heading-block h1{font-size:26px!important}.main-col .body-block td.pad{padding:0 24px 16px!important}.main-col .cta-block td.pad{padding:16px 24px!important}.main-col .hero-block td.pad{padding:24px 0 0!important}}
 </style>
 <!--[if mso ]><style>sup,sub{font-size:100%!important}sup{mso-text-raise:10%}sub{mso-text-raise:-10%}</style><![endif]-->
 <!--[if lte mso 11]><style>.outlook-group-fix{width:100%!important}</style><![endif]-->
@@ -201,9 +201,9 @@ a{color:#0e1318;text-decoration:none}
   </td></tr></table>
 
   <!-- HERO IMAGE -->
-  <table class="hero-block" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="mso-table-lspace:0;mso-table-rspace:0"><tr><td class="pad" style="padding-bottom:24px;padding-top:14px;width:100%">
+  <table class="hero-block" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="mso-table-lspace:0;mso-table-rspace:0"><tr><td class="pad" style="padding-bottom:0;padding-top:14px;width:100%">
     <div class="alignment" align="center"><div style="max-width:600px">
-      <a href="${ctaUrl}" universal="true" target="_blank" style="outline:none" tabindex="-1">
+      <a href="${ctaUrl}" universal="true" target="_blank" style="outline:none;display:block;line-height:0;font-size:0" tabindex="-1">
         <img src="${heroImgUrl}" style="display:block;height:auto;border:0;width:100%" width="600" alt="" height="auto">
       </a>
     </div></div>
@@ -225,13 +225,6 @@ a{color:#0e1318;text-decoration:none}
 <div style="direction:ltr;display:inline-block;font-size:13px;text-align:left;vertical-align:top;width:100%">
 <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%"><tbody><tr><td style="padding:0;vertical-align:top">
 <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%">
-
-  <!-- white card bottom rounding -->
-  <tr><td colspan="3">
-    <table role="presentation" cellpadding="0" cellspacing="0" class="border-radius-for-large" style="border-radius:0 0 8px 8px;background:#ffffff;width:100%">
-      <tr><td height="36">&nbsp;</td></tr>
-    </table>
-  </td></tr>
 
   <!-- footer body on edf0f2 background -->
   <tr><td colspan="3">
