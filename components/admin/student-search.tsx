@@ -1,6 +1,5 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -16,7 +15,7 @@ export function StudentSearch() {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
-  const [pending, start] = useTransition();
+  const [, start] = useTransition();
   const [text, setText] = useState(params.get("q") ?? "");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -70,14 +69,6 @@ export function StudentSearch() {
           </option>
         ))}
       </select>
-      <button
-        type="submit"
-        className="rd-admin-button"
-        aria-label="Search"
-        aria-busy={pending}
-      >
-        <Search size={16} aria-hidden />
-      </button>
     </form>
   );
 }

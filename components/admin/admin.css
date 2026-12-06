@@ -516,6 +516,7 @@
 }
 
 .rd-page .rd-admin-search select {
+  appearance: none;
   min-block-size: 2.75rem;
   padding: 0.5rem;
   border: 1px solid #000;
