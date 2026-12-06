@@ -323,6 +323,13 @@
   vertical-align: top;
 }
 
+/* The first column names the row, so it keeps room on a phone. The table
+   scrolls sideways instead of squeezing it. */
+.rd-page .rd-admin-table th:first-child,
+.rd-page .rd-admin-table td:first-child {
+  min-inline-size: 15rem;
+}
+
 .rd-page .rd-admin-table th {
   color: #fff;
   background: #161616;
