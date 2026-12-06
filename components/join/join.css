@@ -645,9 +645,11 @@
   gap: 0.375rem;
 }
 
-.rd-page .rd-otp__box {
+/* The field's side padding would leave a digit almost no room on a phone. */
+.rd-page .rd-otp .rd-otp__box {
   flex: 1 1 0;
   min-width: 0;
+  padding-inline: 0;
 }
 
 .rd-page .rd-otp__box input {
