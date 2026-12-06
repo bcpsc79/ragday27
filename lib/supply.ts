@@ -168,6 +168,13 @@ export function standing(student: Student, supplied: Supplied): Standing {
 
 const DIGITS = /^\d+$/;
 
+const sameId = (id: string | null | undefined, text: string) =>
+  Boolean(id) && Number(id) === Number(text);
+
+const idMatches = (id: string | null | undefined, text: string) =>
+  Boolean(id) &&
+  (id!.startsWith(text) || id!.endsWith(text) || sameId(id, text));
+
 /**
  * Finds students by name, nickname or section, or by roll and ID number when
  * the query is digits. Build once per roster, then call for every keystroke.
@@ -193,19 +200,20 @@ export function createSearch(students: Student[]) {
         (student) =>
           student.roll === text ||
           Number(student.roll) === Number(text) ||
-          student.student_id?.startsWith(text),
+          // ID numbers carry leading zeros, so 1541 finds 001541.
+          idMatches(student.student_id, text),
       );
       // An exact roll is what a person at the desk means by a short number.
       matches.sort(
         (a, b) =>
           Number(b.roll === text) - Number(a.roll === text) ||
+          Number(sameId(b.student_id, text)) -
+            Number(sameId(a.student_id, text)) ||
           a.section.localeCompare(b.section),
       );
       return matches.slice(0, limit);
     }
 
-    return fuse
-      .search(text, { limit })
-      .map((result) => result.item);
+    return fuse.search(text, { limit }).map((result) => result.item);
   };
 }

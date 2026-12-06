@@ -129,6 +129,15 @@ describe("search", () => {
     expect(find("nus")[0]?.id).toBe("r2");
   });
 
+  it("finds an ID number without its leading zeros", () => {
+    const withZeros = createSearch([
+      student({ id: "z1", name: "Zed", roll: "9", student_id: "001541" }),
+      student({ id: "z2", name: "Yan", roll: "8", student_id: "002222" }),
+    ]);
+    expect(withZeros("1541").map((s) => s.id)).toEqual(["z1"]);
+    expect(withZeros("001541").map((s) => s.id)).toEqual(["z1"]);
+  });
+
   it("puts the exact roll first, across sections", () => {
     expect(find("5").map((s) => s.id)).toEqual(["r1", "r3"]);
   });
