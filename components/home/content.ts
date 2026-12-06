@@ -17,6 +17,7 @@ type NavLink = { label: string; href: string };
 export const nav: (NavLink & { children?: NavLink[] })[] = [
   { label: "Register", href: "/join#join-form" },
   { label: "Expenses", href: "/expenses" },
+  { label: "Student login", href: "/student/login" },
 ];
 
 export const donate = { label: "Join In", href: "/join#join-form" };

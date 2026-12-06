@@ -20,7 +20,7 @@ export function buildEmail({
   // illustration; we keep the same slot but point at ours (or omit if absent).
   // For now we reuse the original public Canva CDN image because it is generic.
   const heroImgUrl =
-    "https://content-management-files.canva.com/6d989344-f976-4729-80b3-7e05940fb009/FOU_Churn_Hero_250611_en.png";
+    "https://i.pinimg.com/736x/68/22/d6/6822d6c87a2da3b0d2199e60ff650cf7.jpg";
 
   return `<!DOCTYPE html>
 <html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" lang="en" dir="ltr">

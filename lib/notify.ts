@@ -4,6 +4,7 @@ import { sendMail } from "./mail";
 import { buildEmail } from "./email-template";
 import { taka } from "./money";
 import { createAdminClient } from "./supabase/admin";
+import { studentLink } from "./student";
 
 // Every email the site sends is written here.
 
@@ -142,6 +143,22 @@ const orderHtml = (order?: OrderSummary | null) => {
       </table>`;
 };
 
+/** Where the student's own page is, for the plain text part of an email. */
+const pageText = (page: string | null) =>
+  page
+    ? [
+        "",
+        "See where you stand any time (this link works for 30 days):",
+        page,
+      ]
+    : [];
+
+/** The same idea for the designed email, under the button. */
+const pageNote = (page: string | null) =>
+  page
+    ? `<br><span style="color:#515559;font-size:13px">The button signs you in to your own page for 30 days. After that, use Student login with your roll and ID number.</span>`
+    : "";
+
 export type NewRegistration = {
   full_name: string;
   section: string;
@@ -191,6 +208,7 @@ export function registrationReceived(
         <tr><td style="padding:4px 12px 4px 0;color:#515559;white-space:nowrap">Email</td><td style="padding:4px 0">${student.email}</td></tr>
       </table>${orderHtml(order)}`;
 
+    const page = studentLink(student.student_id);
     const toStudent = (bodyLine: string, bodyHtml: string) =>
       sendMail({
         to: [student.email],
@@ -200,12 +218,13 @@ export function registrationReceived(
           "We got your Rag Day 27 registration.",
           bodyLine,
           ...orderText(order),
+          ...pageText(page),
         ),
         html: buildEmail({
           headline: `Hi ${student.full_name}, we got your registration`,
-          body: `We received your Rag Day 27 registration.<br>${bodyHtml}${orderHtml(order)}`,
-          ctaLabel: "View portal",
-          ctaUrl: siteUrl(),
+          body: `We received your Rag Day 27 registration.<br>${bodyHtml}${orderHtml(order)}${pageNote(page)}`,
+          ctaLabel: "View my page",
+          ctaUrl: page ?? siteUrl(),
           footerNote: "You are receiving this email because you registered for Rag Day 27.",
         }),
         category: "Registration received",
@@ -279,12 +298,25 @@ export function registrationReceived(
   });
 }
 
+/** The ID number behind a registration, for the link in the email. */
+async function studentIdOf(registration?: string) {
+  if (!registration) return null;
+  const { data, error } = await createAdminClient()
+    .from("registrations")
+    .select("student_id")
+    .eq("id", registration)
+    .maybeSingle();
+  if (error) console.error("Student ID lookup failed", error.message);
+  return (data?.student_id as string | null | undefined) ?? null;
+}
+
 /**
  * Tells a student their payment was approved or rejected. Awaited, and returns
  * a sentence saying what happened, so the admin sees it.
  */
 export async function paymentOutcome(
   student: {
+    id?: string;
     full_name: string;
     email: string;
     payment_status: string;
@@ -293,6 +325,7 @@ export async function paymentOutcome(
   order?: OrderSummary | null,
 ) {
   const approved = student.payment_status === "paid";
+  const page = studentLink(await studentIdOf(student.id));
   const outcome = approved ? "approved" : "rejected";
   const sent = await sendMail({
     to: [student.email],
@@ -304,16 +337,17 @@ export async function paymentOutcome(
         ? `Reason: ${student.payment_note}`
         : undefined,
       ...orderText(order),
+      ...pageText(page),
     ),
     html: buildEmail({
       headline: approved
         ? `Congratulations ${student.full_name}, you're in`
         : `Hi ${student.full_name}, your registration was ${outcome}`,
       body: approved
-        ? `Your Rag Day 27 registration has been <strong>approved</strong>. We look forward to seeing you there.${orderHtml(order)}`
-        : `Your Rag Day 27 registration was <strong>rejected</strong>.${student.payment_note ? `<br><span style="color:#515559">Reason: ${student.payment_note}</span>` : ""}${orderHtml(order)}`,
-      ctaLabel: "Go to portal",
-      ctaUrl: siteUrl(),
+        ? `Your Rag Day 27 registration has been <strong>approved</strong>. We look forward to seeing you there.${orderHtml(order)}${pageNote(page)}`
+        : `Your Rag Day 27 registration was <strong>rejected</strong>.${student.payment_note ? `<br><span style="color:#515559">Reason: ${student.payment_note}</span>` : ""}${orderHtml(order)}${pageNote(page)}`,
+      ctaLabel: "View my page",
+      ctaUrl: page ?? siteUrl(),
       footerNote: "You are receiving this email because you registered for Rag Day 27.",
     }),
     category: `Registration ${outcome}`,
