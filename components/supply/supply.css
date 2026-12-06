@@ -1,6 +1,21 @@
 /* Supply desk. Phones first, wider screens are added at the bottom.
    Same colors, borders and square corners as the other team pages. */
 
+/* Leave room for the scrollbar always, so the page never shifts sideways when
+   a list appears or goes away. */
+html:has(.rd-supply-bar) {
+  scrollbar-gutter: stable;
+}
+
+/* Results keep a minimum height, so the page does not collapse and jump while
+   the list changes between searches. */
+.rd-page .rd-supply-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-block-size: 60svh;
+}
+
 /* Search stays in view while the list scrolls under it. */
 .rd-page .rd-supply-bar {
   position: sticky;
@@ -20,6 +35,8 @@
 }
 
 .rd-page .rd-supply-search input {
+  /* No bounce or blue flash when tapping on a phone. */
+  -webkit-tap-highlight-color: transparent;
   flex: 1;
   min-inline-size: 0;
   min-block-size: 3rem;
@@ -68,6 +85,7 @@
 }
 
 .rd-page .rd-supply-status {
+  min-block-size: 2.25rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -149,6 +167,9 @@
 }
 
 .rd-page .rd-supply-card {
+  /* Cards far off screen are not drawn until they are close. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 16rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -257,4 +278,12 @@
   .rd-page .rd-supply-dot {
     transition: background-color 0.2s;
   }
+}
+
+/* Buttons respond to a tap at once, with no double tap zoom delay. */
+.rd-page .rd-supply-bar button,
+.rd-page .rd-supply-card button,
+.rd-page .rd-supply-count {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
