@@ -6,6 +6,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { time } from "@/lib/money";
 import {
@@ -29,6 +30,9 @@ import {
 /** How often each phone asks what changed. */
 export const POLL_MS = 2000;
 
+/** With no touch, key or mouse for this long, the desk stops asking. */
+export const IDLE_MS = 2 * 60 * 1000;
+
 const ROSTER = ["supply", "roster"] as const;
 const POLL = ["supply", "poll"] as const;
 
@@ -46,14 +50,42 @@ export function useRoster(initial: RosterPayload) {
 }
 
 /**
+ * True once nobody has touched the page for IDLE_MS. Any touch, key, mouse
+ * move or return to the tab clears it. Costs one timer, no polling.
+ */
+export function useIdle(after = IDLE_MS) {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setIdle(true), after);
+    };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart", "visibilitychange"];
+    wake();
+    events.forEach((name) =>
+      window.addEventListener(name, wake, { passive: true, capture: true }),
+    );
+    return () => {
+      clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, wake, true));
+    };
+  }, [after]);
+  return idle;
+}
+
+/**
  * Asks for events after the last one seen and applies them. If the roster
  * itself changed (a payment, a new order) or this phone fell far behind, it
  * loads the roster again instead.
  */
-export function usePolling() {
+export function usePolling(paused = false) {
   const client = useQueryClient();
   return useQuery({
-    queryKey: POLL,
+    // The pause is part of the key, so waking up asks again at once.
+    queryKey: [...POLL, paused],
+    enabled: !paused,
     queryFn: async () => {
       const roster = client.getQueryData<Roster>(ROSTER);
       if (!roster) return null;
@@ -67,7 +99,7 @@ export function usePolling() {
       }
       return Date.now();
     },
-    refetchInterval: POLL_MS,
+    refetchInterval: paused ? false : POLL_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

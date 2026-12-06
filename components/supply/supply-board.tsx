@@ -15,12 +15,19 @@ import {
   type Student,
 } from "@/lib/supply";
 import { StudentCard } from "./student-card";
-import { useGive, usePolling, useRoster, useUndo, type Me } from "./use-supply";
+import {
+  useGive,
+  useIdle,
+  usePolling,
+  useRoster,
+  useUndo,
+  type Me,
+} from "./use-supply";
 
 type Filter = "all" | "todo" | "done" | "unpaid";
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "Everyone" },
+  { id: "all", label: "All students" },
   { id: "todo", label: "To give" },
   { id: "done", label: "Done" },
   { id: "unpaid", label: "Unpaid" },
@@ -44,13 +51,15 @@ export function SupplyBoard({
 
 function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
   const roster = useRoster(initial);
-  const poll = usePolling();
+  const idle = useIdle();
+  const poll = usePolling(idle);
   const give = useGive(me);
   const undo = useUndo();
 
   const [query, setQuery] = useState("");
   const [numbers, setNumbers] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
+  // Nothing is listed until someone searches or opens a tab.
+  const [filter, setFilter] = useState<Filter | null>(null);
   const [item, setItem] = useState<string | null>(null);
   const [limit, setLimit] = useState(MAX_RESULTS);
 
@@ -71,7 +80,10 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
     [students],
   );
 
+  const browsing = Boolean(query.trim() || filter || item);
+
   const results = useMemo(() => {
+    if (!browsing) return [];
     const found = query.trim() ? search(query, students.length) : students;
     return found.filter((student) => {
       const { remaining, complete, payable } = standing(student, supplied);
@@ -81,7 +93,7 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
       if (filter === "unpaid") return !payable;
       return true;
     });
-  }, [query, search, students, supplied, filter, item]);
+  }, [browsing, query, search, students, supplied, filter, item]);
 
   const shown = results.slice(0, limit);
   const reconnecting = poll.isError;
@@ -141,10 +153,10 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
         <div className="rd-supply-status" role="status">
           <span
             className="rd-supply-dot"
-            data-live={reconnecting ? "no" : "yes"}
+            data-live={reconnecting || idle ? "no" : "yes"}
             aria-hidden
           />
-          {reconnecting ? "Reconnecting" : "Live"}
+          {idle ? "Paused, touch to resume" : reconnecting ? "Reconnecting" : "Live"}
           <button
             type="button"
             className="rd-admin-button"
@@ -186,7 +198,8 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
             className="rd-admin-button"
             aria-pressed={filter === option.id}
             onClick={() => {
-              setFilter(option.id);
+              // Pressing the open tab again closes it.
+              setFilter((current) => (current === option.id ? null : option.id));
               reset();
             }}
           >
@@ -197,6 +210,8 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
 
       {!students.length ? (
         <p>No orders yet. Students appear here as they register.</p>
+      ) : !browsing ? (
+        <p>Search by roll, ID or name. Or open a tab above to see a list.</p>
       ) : !results.length ? (
         <p>Nobody matches. Check the roll or ID number.</p>
       ) : (
