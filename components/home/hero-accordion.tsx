@@ -56,7 +56,7 @@ export function HeroAccordion() {
                 <picture className="rd-hero-accordion__video-thumbnail">
                   <img
                     className="rd-hero-accordion__video-thumbnail"
-                    src={heroVideo.image}
+                    src={heroVideo.image} 
                     alt={heroVideo.alt}
                     width="1913"
                     height="1077"

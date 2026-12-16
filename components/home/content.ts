@@ -32,9 +32,9 @@ export const headline = {
 export const heroVideo = {
   label: "SSC 27, this one is ours",
   text: "15 December 2026. One batch, one day, and way too many memories. Rag Day 27 is where BCPSC’s SSC 27 goes out with a bang.",
-  image: `${photo}/hero-video.jpg`,
-  alt: "Students in signed Rag Day shirts playing football on the school field",
-  videoUrl: "https://www.youtube.com/embed/NZ3sLupVh0Y",
+  image: `${photo}/hero-video-mwbk54xoydq.jpg`,
+  alt: "Thumbnail for the Rag Day 27 video",
+  videoUrl: "https://www.youtube.com/watch?v=MwBk54XOyDQ",
 };
 
 export const heroPanels = [
