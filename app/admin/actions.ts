@@ -226,7 +226,7 @@ async function orderOf(
 }
 
 export async function setPayment(data: FormData): Promise<Result> {
-  const { supabase, staff } = await requireAdmin();
+  const { supabase, staff } = await requireStaff();
   const id = text(data, "id");
   const choice = text(data, "choice");
   const amount = whole(data, "amount");
@@ -568,4 +568,29 @@ export async function changeMyPassword(_: unknown, data: FormData): Promise<Resu
   );
   if (error) return fail(error.message);
   return { ok: true, message: "Password changed." };
+}
+
+export async function editStudent(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+  const fullName = text(data, "full_name");
+  const roll = text(data, "roll");
+  const section = text(data, "section");
+  const studentId = text(data, "student_id");
+  if (!fullName) return fail("Name cannot be empty.");
+  if (!roll) return fail("Roll cannot be empty.");
+  if (!section) return fail("Section cannot be empty.");
+  return finish(
+    await supabase
+      .from("registrations")
+      .update({
+        full_name: fullName,
+        roll,
+        section,
+        student_id: studentId || null,
+      })
+      .eq("id", id)
+      .select("id"),
+    "Saved.",
+  );
 }

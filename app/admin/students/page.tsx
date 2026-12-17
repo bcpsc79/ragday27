@@ -1,10 +1,11 @@
-import { deleteRegistration, setPayment } from "@/app/admin/actions";
+import { deleteRegistration, editStudent, setPayment } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { OrderEditor } from "@/components/admin/order-editor";
+import { StudentEditor } from "@/components/admin/student-editor";
 import { LoadMore } from "@/components/admin/load-more";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
 import { StudentSearch } from "@/components/admin/student-search";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { taka } from "@/lib/money";
 import { keyOf, standing, toRoster, type RosterPayload } from "@/lib/supply";
 
@@ -63,7 +64,15 @@ const LABEL = {
 
 // One form for every payment button, so it stays on screen and can report
 // whether the email went out. Approve asks first because Enter triggers it.
-function Actions({ student, fee }: { student: Student; fee: number }) {
+function Actions({
+  student,
+  fee,
+  isAdmin,
+}: {
+  student: Student;
+  fee: number;
+  isAdmin: boolean;
+}) {
   const id = <input type="hidden" name="id" value={student.id} />;
   const paid = student.payment_status === "paid";
   const rejected = student.payment_status === "rejected";
@@ -126,7 +135,7 @@ function Actions({ student, fee }: { student: Student; fee: number }) {
           </button>
         )}
       </ActionForm>
-      {!paid && (
+      {isAdmin && !paid && (
         <ActionForm action={deleteRegistration}>
           {id}
           <button
@@ -137,17 +146,31 @@ function Actions({ student, fee }: { student: Student; fee: number }) {
           </button>
         </ActionForm>
       )}
-      <OrderEditor
-        registrationId={student.id}
-        lines={student.items
-          .filter((item) => item.product?.sized)
-          .map((item) => ({
-            id: item.id,
-            name: item.product?.name ?? item.product_id,
-            size: item.size,
-          }))}
-        whiteShirtSize={student.white_shirt_size}
-      />
+      {isAdmin && (
+        <OrderEditor
+          registrationId={student.id}
+          lines={student.items
+            .filter((item) => item.product?.sized)
+            .map((item) => ({
+              id: item.id,
+              name: item.product?.name ?? item.product_id,
+              size: item.size,
+            }))}
+          whiteShirtSize={student.white_shirt_size}
+        />
+      )}
+      {isAdmin && (
+        <StudentEditor
+          student={{
+            id: student.id,
+            full_name: student.full_name,
+            roll: student.roll,
+            section: student.section,
+            student_id: student.student_id,
+          }}
+          action={editStudent}
+        />
+      )}
     </>
   );
 }
@@ -157,7 +180,8 @@ export default async function Students({
 }: {
   searchParams: Promise<{ q?: string; status?: string; limit?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { supabase, staff } = await requireStaff();
+  const isAdmin = staff.role === "admin";
   const params = await searchParams;
   // Characters that mean something in a filter are dropped from the search.
   const q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
@@ -372,7 +396,7 @@ export default async function Students({
                 </>
               )}
             </>,
-            <Actions student={student} fee={fee} key="actions" />,
+            <Actions student={student} fee={fee} isAdmin={isAdmin} key="actions" />,
           ],
         }))}
       />

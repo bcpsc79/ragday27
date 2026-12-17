@@ -37,6 +37,7 @@ export function AdminNav({ admin }: { admin: boolean }) {
           { label: "Settings", href: "/admin/settings" },
         ]
       : [
+          { label: "Students", href: "/admin/students" },
           { label: "Cash", href: "/admin/cash" },
           { label: "Money", href: "/admin/money" },
         ]),
