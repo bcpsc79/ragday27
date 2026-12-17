@@ -31,10 +31,10 @@ export const headline = {
 
 export const heroVideo = {
   label: "SSC 27, this one is ours",
-  text: "15 December 2026. One batch, one day, and way too many memories. Rag Day 27 is where BCPSC’s SSC 27 goes out with a bang.",
+  text: "23 December 2026. One batch, one day, and way too many memories. Rag Day 27 is where BCPSC’s SSC 27 goes out with a bang.",
   image: `${photo}/hero-video-mwbk54xoydq.jpg`,
   alt: "Thumbnail for the Rag Day 27 video",
-  videoUrl: "https://www.youtube.com/watch?v=MwBk54XOyDQ",
+  videoUrl: "https://www.youtube.com/embed/MwBk54XOyDQ",
 };
 
 export const heroPanels = [
@@ -42,7 +42,7 @@ export const heroPanels = [
     label: "Grab your spot",
     heading: "No batchmate left behind",
     description:
-      "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 15 December, and make the day loud. It won’t be the same without you.",
+      "Rag Day 27 is only for SSC 27 of BCPSC. Register, show up on 23 December, and make the day loud. It won’t be the same without you.",
     cta: { label: "Register Now", href: "/join#join-form" },
     image: `${photo}/school-courtyard.jpg`,
   },
@@ -89,7 +89,7 @@ export const impact = {
   title: "By the Numbers",
   stats: [
     { value: "27", label: "Our SSC batch, one big squad" },
-    { value: "15", label: "December 2026, save the date" },
+    { value: "23", label: "December 2026, save the date" },
     { value: "100%", label: "Of spending to be shown to the batch" },
   ],
 };
@@ -112,7 +112,7 @@ export const activationGroups = [
     },
     {
       category: "Schedule",
-      title: "15 December 2026: the full day plan is coming soon",
+      title: "23 December 2026: the full day plan is coming soon",
       cta: { label: "Peek at the plan", href: "#" },
       image: `${photo}/school-auditorium.jpg`,
     },
@@ -169,7 +169,7 @@ export const spotlight = {
 
 export const featured = {
   title: "Join Rag Day 27",
-  text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 15 December 2026.",
+  text: "School days end, but this one stays with us. Register, bring your energy, and help SSC 27 write its best chapter yet on 23 December 2026.",
   button: { label: "Register now", href: "/join#join-form" },
   image: `${photo}/school-gate-evening.jpg`,
   alt: "School entrance gate under an evening sky",
@@ -186,7 +186,7 @@ export const footer = {
   legal: "Rag Day 27 is brought to you by the SSC 27 batch of",
   parent: { label: "Bogura Cantonment Public School & College", href: "#" },
   licenseLead: ". See you on",
-  license: { label: "15 December 2026", href: "#" },
+  license: { label: "23 December 2026", href: "#" },
   social: [
     {
       label: "Facebook",
