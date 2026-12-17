@@ -187,7 +187,9 @@ export default async function Students({
   // Characters that mean something in a filter are dropped from the search.
   const q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
   const limit = Math.min(Math.max(Number(params.limit) || PAGE, PAGE), MAX);
-  const status = params.status ?? (q ? "all" : "");
+  // Senior managers see everyone by default; admins default to pending only.
+  const defaultStatus = staff.role === "senior_manager" ? "all" : "";
+  const status = params.status ?? (q ? "all" : defaultStatus);
 
   let query = supabase
     .from("registrations")
