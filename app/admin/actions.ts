@@ -523,3 +523,15 @@ export async function resetPassword(data: FormData): Promise<Result> {
   if (error) return fail(error.message);
   return { ok: true, message: "Password changed." };
 }
+
+export async function changeMyPassword(_: unknown, data: FormData): Promise<Result> {
+  const { staff } = await requireStaff();
+  const password = String(data.get("password") ?? "");
+  if (password.length < 8) return fail("Password needs 8 characters or more.");
+  const { error } = await createAdminClient().auth.admin.updateUserById(
+    staff.id,
+    { password },
+  );
+  if (error) return fail(error.message);
+  return { ok: true, message: "Password changed." };
+}
