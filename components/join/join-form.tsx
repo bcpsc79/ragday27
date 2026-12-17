@@ -33,6 +33,7 @@ import {
   missingSize,
   orderItems,
   type Pricing,
+  type Product,
   toProducts,
   totals,
 } from "./order";
@@ -153,12 +154,26 @@ export function JoinForm() {
     ]);
     const s = settings.data;
     if (!s || products.error || items.error) return false;
+    const prods: Product[] = toProducts(products.data);
     setPricing({
       fee: s.fee,
       whiteShirt: s.white_shirt_price,
       students: s.students,
       feeItems: items.data,
-      products: toProducts(products.data),
+      products: prods,
+    });
+    // For grouped products, only the first variant in each group should default
+    // to qty 1. The others start at 0 so only one is ordered by default.
+    setCart((c) => {
+      const seenGroups = new Set<string>();
+      const defaults: Cart = {};
+      for (const p of prods) {
+        if (p.group && !(p.id in c)) {
+          defaults[p.id] = { size: "", qty: seenGroups.has(p.group) ? 0 : 1 };
+          seenGroups.add(p.group);
+        }
+      }
+      return Object.keys(defaults).length ? { ...c, ...defaults } : c;
     });
     if (s.fee > 0 && s.bkash_number) {
       setPayment({ bkash_number: s.bkash_number, bkash_method: s.bkash_method });
@@ -189,6 +204,8 @@ export function JoinForm() {
   const { total } = pricing
     ? totals(pricing, gender, cart)
     : { total: 0 };
+  // For bKash payments, the student absorbs the 1.85% cashout charge.
+  const bkashTotal = Math.round(total * 1.0185);
 
   const chooseGender = (value: string) => {
     setGender(value as Gender);
@@ -199,7 +216,20 @@ export function JoinForm() {
   };
 
   const setLine = (id: string, line: Line) => {
-    setCart((c) => ({ ...c, [id]: line }));
+    setCart((c) => {
+      // When switching a grouped product, zero out the other variants so only
+      // one is counted in the total at a time.
+      const product = pricing?.products.find((p) => p.id === id);
+      if (product?.group) {
+        const zeros = Object.fromEntries(
+          (pricing!.products)
+            .filter((p) => p.group === product.group && p.id !== id)
+            .map((p): [string, Line] => [p.id, { size: "", qty: 0 }]),
+        );
+        return { ...c, ...zeros, [id]: line };
+      }
+      return { ...c, [id]: line };
+    });
     setErrors((e) => ({ ...e, extras: undefined }));
     setOutcome(undefined);
   };
@@ -438,7 +468,7 @@ export function JoinForm() {
             : cash
               ? form.payment.cash.steps(taka(total), payee)
               : form.payment.steps(
-                  taka(total),
+                  taka(bkashTotal),
                   payment.bkash_method,
                   payment.bkash_number,
                 )}

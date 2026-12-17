@@ -88,15 +88,18 @@ export const form = {
       sizeError: "Pick a size for every piece.",
     },
     // Name and picture for each product id. Price, sizes, styles and who it is
-    // for come from the products table.
+    // for come from the products table. Products that share a group id are
+    // shown as one row with a style dropdown on the join form.
     products: [
-      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign },
-      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign },
+      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign, group: "tshirt" },
+      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign, group: "tshirt" },
       { id: "bag", name: "Bag", design: demoDesign },
       { id: "keyring", name: "Key ring", design: demoDesign },
       { id: "cap", name: "Cap", design: demoDesign },
       { id: "plain", name: "Plain T-shirt", design: demoDesign },
-    ] as { id: string; name: string; design: string }[],
+    ] as { id: string; name: string; design: string; group?: string }[],
+    // Display label for each product group id.
+    productGroupLabels: { tshirt: "T-shirt" } as Record<string, string>,
     summary: {
       title: "Your total",
       empty: "Pick boy or girl to see your total.",
@@ -141,8 +144,8 @@ export const form = {
     loading: "Loading payment details.",
     closed: "Registration isn’t open yet. Check back soon.",
     unavailable: "Payment details didn’t load. Reload the page.",
-    steps: (fee: string, method: string, number: string) =>
-      `Use bKash “${method}” to send ${fee} to ${number}. Then fill in the number you paid from.`,
+    steps: (bkashTotal: string, method: string, number: string) =>
+      `Use bKash “${method}” to send ${bkashTotal} to ${number} (includes 1.85% cashout charge). Then fill in the number you paid from.`,
     sender: {
       label: "Your bKash number",
       description: "The 11 digit number you sent the money from.",
