@@ -201,7 +201,7 @@ export function JoinForm() {
     setOutcome(undefined);
   };
 
-  const setLine = (id: string, line: Line) => {
+  const setLine = (id: string, line: Line | Line[]) => {
     setCart((c) => ({ ...c, [id]: line }));
     setErrors((e) => ({ ...e, extras: undefined }));
     setOutcome(undefined);

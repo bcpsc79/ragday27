@@ -13,7 +13,7 @@ const MAX = 50;
 export type Gender = "" | "boy" | "girl";
 // One size and one quantity per item. Items with no size leave size empty.
 export type Line = { size: string; qty: number; style?: string };
-export type Cart = Record<string, Line | undefined>;
+export type Cart = Record<string, Line | Line[] | undefined>;
 
 /** One product, as the products table has it plus its picture from content.ts. */
 export type Product = {
@@ -75,14 +75,27 @@ export const productsFor = (pricing: Pricing, gender: Gender) =>
  * What the form shows, totals and sends for one product. Defaults to qty 1
  * unless content.ts sets defaultQty: 0 for that product.
  */
-export const lineOf = (cart: Cart, p: Product): Line =>
-  cart[p.id] ?? { size: "", qty: p.defaultQty ?? 1, style: p.styles[0] };
+export const lineOf = (cart: Cart, p: Product): Line => {
+  const entry = cart[p.id];
+  if (!entry || Array.isArray(entry)) {
+    return { size: "", qty: p.defaultQty ?? 1, style: p.styles[0] };
+  }
+  return entry;
+};
+
+/** For sized products: array of lines, one per size chosen. */
+export const sizedLinesOf = (cart: Cart, p: Product): Line[] => {
+  const entry = cart[p.id];
+  if (!entry) return p.defaultQty === 0 ? [] : [{ size: "", qty: 1, style: p.styles[0] ?? "" }];
+  if (Array.isArray(entry)) return entry;
+  return [entry]; // backward compat
+};
 
 /** True when a sized item is ordered with no size picked. */
 export const missingSize = (pricing: Pricing, gender: Gender, cart: Cart) =>
   productsFor(pricing, gender).some((p) => {
-    const line = lineOf(cart, p);
-    return p.sized && line.qty > 0 && !line.size;
+    if (!p.sized) return false;
+    return sizedLinesOf(cart, p).some((l) => l.qty > 0 && !l.size);
   });
 
 /** The base fee. Food is compulsory, so it is always included. */
@@ -97,9 +110,17 @@ export function totals(
   gender: Gender,
   cart: Cart,
 ) {
-  const items = productsFor(pricing, gender)
-    .map((p) => ({ product: p, line: lineOf(cart, p) }))
-    .filter(({ line }) => line.qty > 0);
+  const items: { product: Product; line: Line }[] = [];
+  for (const p of productsFor(pricing, gender)) {
+    if (p.sized) {
+      for (const l of sizedLinesOf(cart, p)) {
+        if (l.qty > 0) items.push({ product: p, line: l });
+      }
+    } else {
+      const l = lineOf(cart, p);
+      if (l.qty > 0) items.push({ product: p, line: l });
+    }
+  }
   const extras = items.reduce((sum, i) => sum + i.line.qty * i.product.price, 0);
   const shirt = gender === "girl" ? pricing.whiteShirt : 0;
   return { items, extras, shirt, total: feeFor(pricing) + shirt + extras };
@@ -328,7 +349,7 @@ export function Extras({
   pricing: Pricing;
   gender: Gender;
   cart: Cart;
-  onChange: (id: string, line: Line) => void;
+  onChange: (id: string, entry: Line | Line[]) => void;
   error?: string;
 }) {
   const products = productsFor(pricing, gender);
@@ -340,6 +361,100 @@ export function Extras({
       <table className="rd-table rd-extras">
         <tbody>
           {products.map((p) => {
+            if (p.sized) {
+              const lines = sizedLinesOf(cart, p);
+              return (
+                <tr key={p.id}>
+                  <th scope="row">{p.name}</th>
+                  <td className="rd-num">
+                    <div className="rd-sized-entries">
+                      {p.design && (
+                        <ImageViewer
+                          src={p.design}
+                          alt={`${p.name} design`}
+                          title={p.name}
+                        >
+                          {order.extras.viewDesign}
+                        </ImageViewer>
+                      )}
+                      {lines.map((line, i) => (
+                        <div key={i} className="rd-line">
+                          <select
+                            aria-label={`${p.name} size`}
+                            value={line.size}
+                            onChange={(e) => {
+                              const updated = lines.map((l, j) =>
+                                j === i ? { ...l, size: e.target.value } : l,
+                              );
+                              onChange(p.id, updated);
+                            }}
+                          >
+                            <option value="">{order.sizeLabel}</option>
+                            {SIZES.map((s) => (
+                              <option key={s}>{s}</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="rd-sized-remove"
+                            aria-label={`${order.extras.remove} ${p.name}`}
+                            onClick={() =>
+                              onChange(
+                                p.id,
+                                lines.filter((_, j) => j !== i),
+                              )
+                            }
+                          >
+                            <svg
+                              viewBox="0 0 16 16"
+                              width="14"
+                              height="14"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M4 4l8 8M12 4l-8 8"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                fill="none"
+                              />
+                            </svg>
+                          </button>
+                          <Price amount={p.price} />
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        className="rd-sized-add"
+                        onClick={() =>
+                          onChange(p.id, [
+                            ...lines,
+                            { size: "", qty: 1, style: p.styles[0] ?? "" },
+                          ])
+                        }
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          width="14"
+                          height="14"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3 8h10M8 3v10"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            fill="none"
+                          />
+                        </svg>
+                        {order.extras.addSize}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            }
+
             const line = lineOf(cart, p);
             const styles = p.styles.length ? p.styles : undefined;
             return (
@@ -356,35 +471,19 @@ export function Extras({
                         {order.extras.viewDesign}
                       </ImageViewer>
                     )}
-                    {(p.sized || styles) && (
+                    {styles && (
                       <div className="rd-opts">
-                        {styles && (
-                          <select
-                            aria-label={`${p.name} style`}
-                            value={line.style ?? styles[0]}
-                            onChange={(e) =>
-                              onChange(p.id, { ...line, style: e.target.value })
-                            }
-                          >
-                            {styles.map((style) => (
-                              <option key={style}>{style}</option>
-                            ))}
-                          </select>
-                        )}
-                        {p.sized && (
-                          <select
-                            aria-label={`${p.name} size`}
-                            value={line.size}
-                            onChange={(e) =>
-                              onChange(p.id, { ...line, size: e.target.value })
-                            }
-                          >
-                            <option value="">{order.sizeLabel}</option>
-                            {SIZES.map((size) => (
-                              <option key={size}>{size}</option>
-                            ))}
-                          </select>
-                        )}
+                        <select
+                          aria-label={`${p.name} style`}
+                          value={line.style ?? styles[0]}
+                          onChange={(e) =>
+                            onChange(p.id, { ...line, style: e.target.value })
+                          }
+                        >
+                          {styles.map((style) => (
+                            <option key={style}>{style}</option>
+                          ))}
+                        </select>
                       </div>
                     )}
                     <Stepper
