@@ -25,8 +25,7 @@ export type Product = {
   sized: boolean;
   styles: string[];
   design?: string;
-  // Products sharing a group id are shown as one row with a style dropdown.
-  group?: string;
+  defaultQty?: number;
 };
 
 /** Every price the form uses. It all comes from the database. */
@@ -63,7 +62,7 @@ export const toProducts = (rows: ProductRow[]): Product[] =>
       styles: r.styles,
       // The admin's upload wins. Until one exists, the demo picture stands in.
       design: r.image_url ?? content?.design,
-      group: content?.group,
+      defaultQty: content?.defaultQty,
     };
   });
 
@@ -73,11 +72,11 @@ export const productsFor = (pricing: Pricing, gender: Gender) =>
   );
 
 /**
- * What the form shows, totals and sends for one product. Every item starts at
- * one piece, with its first style. Set the quantity to 0 to skip it.
+ * What the form shows, totals and sends for one product. Defaults to qty 1
+ * unless content.ts sets defaultQty: 0 for that product.
  */
 export const lineOf = (cart: Cart, p: Product): Line =>
-  cart[p.id] ?? { size: "", qty: 1, style: p.styles[0] };
+  cart[p.id] ?? { size: "", qty: p.defaultQty ?? 1, style: p.styles[0] };
 
 /** True when a sized item is ordered with no size picked. */
 export const missingSize = (pricing: Pricing, gender: Gender, cart: Cart) =>
@@ -335,151 +334,65 @@ export function Extras({
   const products = productsFor(pricing, gender);
   if (!products.length) return null;
 
-  // Collapse products that share a group into one display row. The first
-  // occurrence in sort order anchors the row; subsequent ones are skipped.
-  const seenGroups = new Set<string>();
-  type DisplayRow =
-    | { kind: "single"; product: Product }
-    | { kind: "group"; groupId: string; variants: Product[] };
-  const rows: DisplayRow[] = [];
-  for (const p of products) {
-    if (p.group) {
-      if (seenGroups.has(p.group)) continue;
-      seenGroups.add(p.group);
-      rows.push({
-        kind: "group",
-        groupId: p.group,
-        variants: products.filter((v) => v.group === p.group),
-      });
-    } else {
-      rows.push({ kind: "single", product: p });
-    }
-  }
-
   return (
     <>
       <p className="rd-join-form__note">{order.extras.intro}</p>
       <table className="rd-table rd-extras">
         <tbody>
-          {rows.map((row) => {
-            if (row.kind === "single") {
-              const p = row.product;
-              const line = lineOf(cart, p);
-              const styles = p.styles.length ? p.styles : undefined;
-              return (
-                <tr key={p.id}>
-                  <th scope="row">{p.name}</th>
-                  <td className="rd-num">
-                    <div className="rd-line">
-                      {p.design && (
-                        <ImageViewer
-                          src={p.design}
-                          alt={`${p.name} design`}
-                          title={p.name}
-                        >
-                          {order.extras.viewDesign}
-                        </ImageViewer>
-                      )}
-                      {(p.sized || styles) && (
-                        <div className="rd-opts">
-                          {styles && (
-                            <select
-                              aria-label={`${p.name} style`}
-                              value={line.style ?? styles[0]}
-                              onChange={(e) =>
-                                onChange(p.id, { ...line, style: e.target.value })
-                              }
-                            >
-                              {styles.map((style) => (
-                                <option key={style}>{style}</option>
-                              ))}
-                            </select>
-                          )}
-                          {p.sized && (
-                            <select
-                              aria-label={`${p.name} size`}
-                              value={line.size}
-                              onChange={(e) =>
-                                onChange(p.id, { ...line, size: e.target.value })
-                              }
-                            >
-                              <option value="">{order.sizeLabel}</option>
-                              {SIZES.map((size) => (
-                                <option key={size}>{size}</option>
-                              ))}
-                            </select>
-                          )}
-                        </div>
-                      )}
-                      <Stepper
-                        label={p.name}
-                        value={line.qty}
-                        onChange={(qty) => onChange(p.id, { ...line, qty })}
-                      />
-                      <Price amount={p.price * line.qty} />
-                    </div>
-                  </td>
-                </tr>
-              );
-            }
-
-            // Group row: one variant is "active" (qty > 0); switching the
-            // dropdown swaps which variant is in the cart.
-            const { groupId, variants } = row;
-            const label = order.productGroupLabels[groupId] ?? variants[0].name;
-            const active =
-              variants.find((v) => (cart[v.id]?.qty ?? 0) > 0) ?? variants[0];
-            const line = cart[active.id] ?? { size: "", qty: 1 };
+          {products.map((p) => {
+            const line = lineOf(cart, p);
+            const styles = p.styles.length ? p.styles : undefined;
             return (
-              <tr key={groupId}>
-                <th scope="row">{label}</th>
+              <tr key={p.id}>
+                <th scope="row">{p.name}</th>
                 <td className="rd-num">
                   <div className="rd-line">
-                    {active.design && (
+                    {p.design && (
                       <ImageViewer
-                        src={active.design}
-                        alt={`${label} design`}
-                        title={label}
+                        src={p.design}
+                        alt={`${p.name} design`}
+                        title={p.name}
                       >
                         {order.extras.viewDesign}
                       </ImageViewer>
                     )}
-                    <div className="rd-opts">
-                      <select
-                        aria-label={`${label} style`}
-                        value={active.id}
-                        onChange={(e) => {
-                          const next = variants.find((v) => v.id === e.target.value)!;
-                          onChange(next.id, { ...line, qty: line.qty || 1 });
-                        }}
-                      >
-                        {variants.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name} — {taka(v.price)}
-                          </option>
-                        ))}
-                      </select>
-                      {active.sized && (
-                        <select
-                          aria-label={`${label} size`}
-                          value={line.size}
-                          onChange={(e) =>
-                            onChange(active.id, { ...line, size: e.target.value })
-                          }
-                        >
-                          <option value="">{order.sizeLabel}</option>
-                          {SIZES.map((size) => (
-                            <option key={size}>{size}</option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
+                    {(p.sized || styles) && (
+                      <div className="rd-opts">
+                        {styles && (
+                          <select
+                            aria-label={`${p.name} style`}
+                            value={line.style ?? styles[0]}
+                            onChange={(e) =>
+                              onChange(p.id, { ...line, style: e.target.value })
+                            }
+                          >
+                            {styles.map((style) => (
+                              <option key={style}>{style}</option>
+                            ))}
+                          </select>
+                        )}
+                        {p.sized && (
+                          <select
+                            aria-label={`${p.name} size`}
+                            value={line.size}
+                            onChange={(e) =>
+                              onChange(p.id, { ...line, size: e.target.value })
+                            }
+                          >
+                            <option value="">{order.sizeLabel}</option>
+                            {SIZES.map((size) => (
+                              <option key={size}>{size}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
                     <Stepper
-                      label={label}
+                      label={p.name}
                       value={line.qty}
-                      onChange={(qty) => onChange(active.id, { ...line, qty })}
+                      onChange={(qty) => onChange(p.id, { ...line, qty })}
                     />
-                    <Price amount={active.price * line.qty} />
+                    <Price amount={p.price * line.qty} />
                   </div>
                 </td>
               </tr>

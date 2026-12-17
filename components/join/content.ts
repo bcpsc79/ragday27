@@ -88,18 +88,16 @@ export const form = {
       sizeError: "Pick a size for every piece.",
     },
     // Name and picture for each product id. Price, sizes, styles and who it is
-    // for come from the products table. Products that share a group id are
-    // shown as one row with a style dropdown on the join form.
+    // for come from the products table. defaultQty overrides the lineOf default
+    // of 1 so the product starts at 0 when the form loads.
     products: [
-      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign, group: "tshirt" },
-      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign, group: "tshirt", groupDefault: true },
+      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign, defaultQty: 0 },
+      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign },
       { id: "bag", name: "Bag", design: demoDesign },
       { id: "keyring", name: "Key ring", design: demoDesign },
       { id: "cap", name: "Cap", design: demoDesign },
       { id: "plain", name: "Plain T-shirt", design: demoDesign },
-    ] as { id: string; name: string; design: string; group?: string; groupDefault?: boolean }[],
-    // Display label for each product group id.
-    productGroupLabels: { tshirt: "T-shirt" } as Record<string, string>,
+    ] as { id: string; name: string; design: string; defaultQty?: number }[],
     summary: {
       title: "Your total",
       empty: "Pick boy or girl to see your total.",

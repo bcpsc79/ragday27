@@ -33,7 +33,6 @@ import {
   missingSize,
   orderItems,
   type Pricing,
-  type Product,
   toProducts,
   totals,
 } from "./order";
@@ -154,32 +153,12 @@ export function JoinForm() {
     ]);
     const s = settings.data;
     if (!s || products.error || items.error) return false;
-    const prods: Product[] = toProducts(products.data);
     setPricing({
       fee: s.fee,
       whiteShirt: s.white_shirt_price,
       students: s.students,
       feeItems: items.data,
-      products: prods,
-    });
-    // For grouped products, the variant marked groupDefault in content.ts gets
-    // qty 1; all others in that group start at 0. If no groupDefault is set,
-    // the first DB-order variant gets qty 1.
-    const groupDefaultId = Object.fromEntries(
-      form.order.products
-        .filter((cp) => cp.groupDefault && cp.group)
-        .map((cp) => [cp.group!, cp.id]),
-    );
-    setCart((c) => {
-      const firstSeen: Record<string, string> = {};
-      const defaults: Cart = {};
-      for (const p of prods) {
-        if (!p.group || p.id in c) continue;
-        if (!(p.group in firstSeen)) firstSeen[p.group] = p.id;
-        const defaultId = groupDefaultId[p.group] ?? firstSeen[p.group];
-        defaults[p.id] = { size: "", qty: p.id === defaultId ? 1 : 0 };
-      }
-      return Object.keys(defaults).length ? { ...c, ...defaults } : c;
+      products: toProducts(products.data),
     });
     if (s.fee > 0 && s.bkash_number) {
       setPayment({ bkash_number: s.bkash_number, bkash_method: s.bkash_method });
@@ -223,20 +202,7 @@ export function JoinForm() {
   };
 
   const setLine = (id: string, line: Line) => {
-    setCart((c) => {
-      // When switching a grouped product, zero out the other variants so only
-      // one is counted in the total at a time.
-      const product = pricing?.products.find((p) => p.id === id);
-      if (product?.group) {
-        const zeros = Object.fromEntries(
-          (pricing!.products)
-            .filter((p) => p.group === product.group && p.id !== id)
-            .map((p): [string, Line] => [p.id, { size: "", qty: 0 }]),
-        );
-        return { ...c, ...zeros, [id]: line };
-      }
-      return { ...c, [id]: line };
-    });
+    setCart((c) => ({ ...c, [id]: line }));
     setErrors((e) => ({ ...e, extras: undefined }));
     setOutcome(undefined);
   };
