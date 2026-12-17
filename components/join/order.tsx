@@ -367,7 +367,7 @@ export function Extras({
                 <tr key={p.id}>
                   <th scope="row">{p.name}</th>
                   <td className="rd-num">
-                    <div className="rd-sized-entries">
+                    <div className="rd-line rd-sized-entries">
                       {p.design && (
                         <ImageViewer
                           src={p.design}
@@ -378,7 +378,7 @@ export function Extras({
                         </ImageViewer>
                       )}
                       {lines.map((line, i) => (
-                        <div key={i} className="rd-line">
+                        <div key={i} className="rd-sized-chip">
                           <select
                             aria-label={`${p.name} size`}
                             value={line.size}
@@ -407,8 +407,8 @@ export function Extras({
                           >
                             <svg
                               viewBox="0 0 16 16"
-                              width="14"
-                              height="14"
+                              width="12"
+                              height="12"
                               aria-hidden="true"
                             >
                               <path
@@ -420,7 +420,6 @@ export function Extras({
                               />
                             </svg>
                           </button>
-                          <Price amount={p.price} />
                         </div>
                       ))}
                       <button
@@ -435,8 +434,8 @@ export function Extras({
                       >
                         <svg
                           viewBox="0 0 16 16"
-                          width="14"
-                          height="14"
+                          width="12"
+                          height="12"
                           aria-hidden="true"
                         >
                           <path
@@ -449,6 +448,7 @@ export function Extras({
                         </svg>
                         {order.extras.addSize}
                       </button>
+                      <Price amount={p.price * lines.length} />
                     </div>
                   </td>
                 </tr>

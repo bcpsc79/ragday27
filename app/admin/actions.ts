@@ -335,6 +335,40 @@ export async function receiveCash(data: FormData): Promise<Result> {
   };
 }
 
+/** Admin overrides sizes on existing order items and/or the white shirt size. */
+export async function updateOrderSizes(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+
+  let items: { itemId: string; size: string }[];
+  try {
+    items = JSON.parse(text(data, "items") || "[]");
+  } catch {
+    return fail("Bad data.");
+  }
+
+  for (const { itemId, size } of items) {
+    const { error } = await supabase
+      .from("order_items")
+      .update({ size: size || null })
+      .eq("id", itemId)
+      .eq("registration_id", id);
+    if (error) return fail(error.message);
+  }
+
+  const whiteShirtSize = text(data, "white_shirt_size");
+  if (whiteShirtSize) {
+    const { error } = await supabase
+      .from("registrations")
+      .update({ white_shirt_size: whiteShirtSize })
+      .eq("id", id);
+    if (error) return fail(error.message);
+  }
+
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Saved." };
+}
+
 export async function deleteRegistration(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
   return finish(

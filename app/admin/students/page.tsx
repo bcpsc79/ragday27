@@ -1,5 +1,6 @@
 import { deleteRegistration, setPayment } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
+import { OrderEditor } from "@/components/admin/order-editor";
 import { LoadMore } from "@/components/admin/load-more";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
 import { StudentSearch } from "@/components/admin/student-search";
@@ -18,12 +19,13 @@ type Student = {
   white_shirt_price: number | null;
   total_due: number | null;
   items: {
+    id: string;
     product_id: string;
     style: string | null;
     size: string | null;
     qty: number;
     unit_price: number;
-    product: { name: string; sort: number } | null;
+    product: { name: string; sort: number; sized: boolean } | null;
   }[];
   legacy: boolean;
   roll: string;
@@ -135,6 +137,17 @@ function Actions({ student, fee }: { student: Student; fee: number }) {
           </button>
         </ActionForm>
       )}
+      <OrderEditor
+        registrationId={student.id}
+        lines={student.items
+          .filter((item) => item.product?.sized)
+          .map((item) => ({
+            id: item.id,
+            name: item.product?.name ?? item.product_id,
+            size: item.size,
+          }))}
+        whiteShirtSize={student.white_shirt_size}
+      />
     </>
   );
 }
@@ -154,7 +167,7 @@ export default async function Students({
   let query = supabase
     .from("registrations")
     .select(
-      "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(product_id, style, size, qty, unit_price, product:products(name, sort))",
+      "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(id, product_id, style, size, qty, unit_price, product:products(name, sort, sized))",
       { count: "exact" },
     );
   if (q) {

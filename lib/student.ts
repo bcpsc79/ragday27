@@ -138,6 +138,7 @@ export type Portal = {
   section: string;
   roll: string;
   studentId: string;
+  registrationId: string;
   status: "unpaid" | "submitted" | "paid" | "rejected";
   note: string;
   method: "bkash" | "cash";
@@ -146,7 +147,7 @@ export type Portal = {
   paid: number | null;
   paidAt: string | null;
   registeredAt: string;
-  lines: { item: string; name: string; qty: number; size: string | null; style: string | null; given: boolean }[];
+  lines: { item: string; itemId: string | null; name: string; qty: number; size: string | null; style: string | null; given: boolean; sized: boolean }[];
 };
 
 /** What one student may see. Never a phone number, email or payment number. */
@@ -165,7 +166,7 @@ export async function loadPortal(studentId: string): Promise<Portal | null> {
   const [items, given, payee] = await Promise.all([
     db
       .from("order_items")
-      .select("product_id, style, size, qty, product:products(name, sort)")
+      .select("id, product_id, style, size, qty, product:products(name, sort, sized)")
       .eq("registration_id", r.id),
     db.from("supplies").select("item").eq("registration_id", r.id),
     r.pay_to
@@ -178,16 +179,17 @@ export async function loadPortal(studentId: string): Promise<Portal | null> {
   const handed = new Set((given.data ?? []).map((g) => g.item as string));
 
   type Item = {
+    id: string;
     product_id: string;
     style: string | null;
     size: string | null;
     qty: number;
-    product: { name: string; sort: number } | { name: string; sort: number }[] | null;
+    product: { name: string; sort: number; sized: boolean } | { name: string; sort: number; sized: boolean }[] | null;
   };
   const ordered = ((items.data ?? []) as unknown as Item[])
     .map((i) => {
       const product = Array.isArray(i.product) ? i.product[0] : i.product;
-      return { i, name: product?.name ?? i.product_id, sort: product?.sort ?? 99 };
+      return { i, name: product?.name ?? i.product_id, sort: product?.sort ?? 99, sized: product?.sized ?? false };
     })
     .sort((a, b) => a.sort - b.sort);
 
@@ -195,21 +197,25 @@ export async function loadPortal(studentId: string): Promise<Portal | null> {
   if (r.white_shirt_size) {
     lines.push({
       item: "white-shirt",
+      itemId: null,
       name: "White shirt",
       qty: 1,
       size: r.white_shirt_size,
       style: null,
       given: handed.has("white-shirt"),
+      sized: true,
     });
   }
-  for (const { i, name } of ordered) {
+  for (const { i, name, sized } of ordered) {
     lines.push({
       item: i.product_id,
+      itemId: i.id,
       name,
       qty: i.qty,
       size: i.size,
       style: i.style,
       given: handed.has(i.product_id),
+      sized,
     });
   }
 
@@ -218,6 +224,7 @@ export async function loadPortal(studentId: string): Promise<Portal | null> {
     section: r.section,
     roll: r.roll,
     studentId: r.student_id as string,
+    registrationId: r.id,
     status: r.payment_status,
     note: r.payment_note,
     method: r.payment_method,

@@ -8,9 +8,9 @@ const demoDesign =
 
 export const hero = {
   title: "Include me",
-  text: "Rag Day 27 is only for SSC 27 of BCPSC. Put your name down and show up on 23 December 2026.",
+  text: "Rag Day 27 is only for SSC 27 of BCPSC. Put your name down and show up on 15 December 2026.",
   button: "Fill in the form",
-  day: "23",
+  day: "15",
   month: "December 2026",
   photos: [
     {
@@ -180,7 +180,7 @@ export const form = {
     changed: (total: string) =>
       `Prices changed while you were on this page. Your total is now ${total}. Nothing was sent. Check it, then send again.`,
     transaction: "That transaction ID has been used already.",
-    other: "Something went wrong and nothing was saved. Reload the page and try again.",
+    other: "Something went wrong and nothing was saved. Please try again.",
   },
 };
 
