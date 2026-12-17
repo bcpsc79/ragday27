@@ -162,16 +162,22 @@ export function JoinForm() {
       feeItems: items.data,
       products: prods,
     });
-    // For grouped products, only the first variant in each group should default
-    // to qty 1. The others start at 0 so only one is ordered by default.
+    // For grouped products, the variant marked groupDefault in content.ts gets
+    // qty 1; all others in that group start at 0. If no groupDefault is set,
+    // the first DB-order variant gets qty 1.
+    const groupDefaultId = Object.fromEntries(
+      form.order.products
+        .filter((cp) => cp.groupDefault && cp.group)
+        .map((cp) => [cp.group!, cp.id]),
+    );
     setCart((c) => {
-      const seenGroups = new Set<string>();
+      const firstSeen: Record<string, string> = {};
       const defaults: Cart = {};
       for (const p of prods) {
-        if (p.group && !(p.id in c)) {
-          defaults[p.id] = { size: "", qty: seenGroups.has(p.group) ? 0 : 1 };
-          seenGroups.add(p.group);
-        }
+        if (!p.group || p.id in c) continue;
+        if (!(p.group in firstSeen)) firstSeen[p.group] = p.id;
+        const defaultId = groupDefaultId[p.group] ?? firstSeen[p.group];
+        defaults[p.id] = { size: "", qty: p.id === defaultId ? 1 : 0 };
       }
       return Object.keys(defaults).length ? { ...c, ...defaults } : c;
     });
@@ -205,7 +211,8 @@ export function JoinForm() {
     ? totals(pricing, gender, cart)
     : { total: 0 };
   // For bKash payments, the student absorbs the 1.85% cashout charge.
-  const bkashTotal = Math.round(total * 1.0185);
+  // Round up to the nearest 5 taka so the amount is easy to type.
+  const bkashTotal = Math.ceil((total * 1.0185) / 5) * 5;
 
   const chooseGender = (value: string) => {
     setGender(value as Gender);

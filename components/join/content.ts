@@ -92,12 +92,12 @@ export const form = {
     // shown as one row with a style dropdown on the join form.
     products: [
       { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign, group: "tshirt" },
-      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign, group: "tshirt" },
+      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign, group: "tshirt", groupDefault: true },
       { id: "bag", name: "Bag", design: demoDesign },
       { id: "keyring", name: "Key ring", design: demoDesign },
       { id: "cap", name: "Cap", design: demoDesign },
       { id: "plain", name: "Plain T-shirt", design: demoDesign },
-    ] as { id: string; name: string; design: string; group?: string }[],
+    ] as { id: string; name: string; design: string; group?: string; groupDefault?: boolean }[],
     // Display label for each product group id.
     productGroupLabels: { tshirt: "T-shirt" } as Record<string, string>,
     summary: {
