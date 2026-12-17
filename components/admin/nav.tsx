@@ -22,8 +22,9 @@ export function SignOutButton() {
   );
 }
 
-export function AdminNav({ admin }: { admin: boolean }) {
+export function AdminNav({ role }: { role: string }) {
   const path = usePathname();
+  const admin = role === "admin";
   const links = [
     { label: "Overview", href: "/admin" },
     { label: "Supply", href: "/admin/supply" },

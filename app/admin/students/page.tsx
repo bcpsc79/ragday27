@@ -182,12 +182,13 @@ export default async function Students({
 }) {
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";
+  const canSeeAll = staff.role === "admin" || staff.role === "senior_manager";
   const params = await searchParams;
 
   let q = "";
   let limit = PAGE;
   let status = "";
-  if (isAdmin) {
+  if (canSeeAll) {
     // Characters that mean something in a filter are dropped from the search.
     q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
     limit = Math.min(Math.max(Number(params.limit) || PAGE, PAGE), MAX);
@@ -201,8 +202,8 @@ export default async function Students({
       { count: "exact" },
     );
 
-  if (!isAdmin) {
-    // Managers see pending bKash payments and recently-approved ones (for undo).
+  if (!canSeeAll) {
+    // Regular managers see pending bKash payments and recently-approved ones (for undo).
     query = query.eq("payment_method", "bkash").in("payment_status", ["submitted", "paid"]);
   } else {
     if (q) {
@@ -236,9 +237,9 @@ export default async function Students({
     await supabase.from("settings").select("fee").single(),
   );
 
-  // What has been handed out — only needed for the admin view.
+  // What has been handed out — only needed when all students are visible.
   const handed = new Map<string, { given: number; total: number; complete: boolean }>();
-  if (isAdmin) {
+  if (canSeeAll) {
     const { students: desk, supplied } = toRoster(
       unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
     );
@@ -268,20 +269,20 @@ export default async function Students({
 
   return (
     <>
-      <h1>{isAdmin ? "Students" : "bKash approvals"}</h1>
+      <h1>{canSeeAll ? "Students" : "bKash approvals"}</h1>
       <p>
-        {isAdmin
+        {canSeeAll
           ? "Find the sender number and amount in your bKash history, then approve or reject. Both send the student an email. Cash is marked on the Cash page by the person the student chose to pay."
           : "Find the sender number and amount in your bKash history, then approve or reject. Both send the student an email."}
       </p>
-      {isAdmin && <StudentSearch />}
+      {canSeeAll && <StudentSearch />}
       <p role="status">
         {students.length === 0
           ? "Nothing pending."
-          : `Showing ${students.length}${isAdmin ? ` of ${total}` : ""}.`}
+          : `Showing ${students.length}${canSeeAll ? ` of ${total}` : ""}.`}
       </p>
       <Table
-        empty={isAdmin && q ? "Nobody matches that search." : "Nothing pending."}
+        empty={canSeeAll && q ? "Nobody matches that search." : "Nothing pending."}
         head={["Student", "Contact", "Payment", "Status", "Actions"]}
         rows={students.map((student) => ({
           key: student.id,

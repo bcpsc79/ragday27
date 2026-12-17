@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
 
-export type Role = "admin" | "manager";
+export type Role = "admin" | "senior_manager" | "manager";
 
 export type Staff = {
   id: string;

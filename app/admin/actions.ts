@@ -506,7 +506,7 @@ export async function createStaff(data: FormData): Promise<Result> {
   if (!fullName) return fail("Enter a name.");
   if (!email) return fail("Enter an email.");
   if (password.length < 8) return fail("Password needs 8 characters or more.");
-  if (role !== "admin" && role !== "manager") return fail("Pick a role.");
+  if (role !== "admin" && role !== "senior_manager" && role !== "manager") return fail("Pick a role.");
 
   const admin = createAdminClient();
   const created = await admin.auth.admin.createUser({
@@ -529,6 +529,23 @@ export async function createStaff(data: FormData): Promise<Result> {
     ok: true,
     message: `Account made. Give ${email} and the password to ${fullName}.`,
   };
+}
+
+export async function changeRole(data: FormData): Promise<Result> {
+  const { staff } = await requireAdmin();
+  const id = text(data, "id");
+  if (id === staff.id) return fail("You can't change your own role.");
+  const role = text(data, "role");
+  if (role !== "admin" && role !== "senior_manager" && role !== "manager")
+    return fail("Pick a role.");
+  return finish(
+    await createAdminClient()
+      .from("profiles")
+      .update({ role })
+      .eq("id", id)
+      .select("id"),
+    "Role updated.",
+  );
 }
 
 export async function setStaffActive(data: FormData): Promise<Result> {
