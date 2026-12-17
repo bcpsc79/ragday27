@@ -41,3 +41,10 @@ export async function requireAdmin() {
   if (session.staff.role !== "admin") redirect("/admin");
   return session;
 }
+
+export async function requireSeniorOrAdmin() {
+  const session = await requireStaff();
+  if (session.staff.role !== "admin" && session.staff.role !== "senior_manager")
+    redirect("/admin");
+  return session;
+}

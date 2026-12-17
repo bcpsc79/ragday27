@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireStaff } from "@/lib/auth";
+import { requireAdmin, requireSeniorOrAdmin, requireStaff } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/money";
 import {
   accountCreated,
@@ -226,7 +226,7 @@ async function orderOf(
 }
 
 export async function setPayment(data: FormData): Promise<Result> {
-  const { supabase, staff } = await requireStaff();
+  const { supabase, staff } = await requireSeniorOrAdmin();
   const id = text(data, "id");
   const choice = text(data, "choice");
   const amount = whole(data, "amount");
@@ -370,7 +370,7 @@ export async function updateOrderSizes(data: FormData): Promise<Result> {
 }
 
 export async function deleteRegistration(data: FormData): Promise<Result> {
-  const { supabase } = await requireStaff();
+  const { supabase } = await requireSeniorOrAdmin();
   return finish(
     await supabase
       .from("registrations")
