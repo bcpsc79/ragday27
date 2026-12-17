@@ -33,7 +33,7 @@ export default async function Overview() {
   const { supabase, staff } = await requireStaff();
 
   if (staff.role !== "admin") {
-    const [{ data: balanceData }, { count: registered }, { count: toCheck }] =
+    const [{ data: balanceData }, { count: registered }, { count: toCheck }, { data: paidRows }] =
       await Promise.all([
         supabase.from("manager_balances").select("*").eq("id", staff.id).single(),
         supabase
@@ -45,15 +45,26 @@ export default async function Overview() {
           .select("*", { count: "exact", head: true })
           .eq("payment_method", "bkash")
           .eq("payment_status", "submitted"),
+        supabase
+          .from("registrations")
+          .select("paid_amount")
+          .eq("payment_status", "paid"),
       ]);
     const mine = balanceData as Balance;
+    const totalCollected = (paidRows ?? []).reduce(
+      (sum, r) => sum + (r.paid_amount ?? 0),
+      0,
+    );
+    const paidCount = paidRows?.length ?? 0;
     return (
       <>
         <h1>Overview</h1>
         <Tiles
           items={[
-            { label: "Total registered", value: registered ?? 0, count: true },
-            { label: "bKash to check", value: toCheck ?? 0, count: true },
+            { label: "Registered", value: registered ?? 0, count: true },
+            { label: "Paid", value: paidCount, count: true },
+            { label: "bKash pending", value: toCheck ?? 0, count: true },
+            { label: "Total collected", value: totalCollected },
           ]}
         />
         <Tiles
