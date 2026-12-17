@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireStaff } from "@/lib/auth";
+import { requireAdmin, requireSeniorOrAdmin, requireStaff } from "@/lib/auth";
 import { CATEGORIES } from "@/lib/money";
 import {
   accountCreated,
@@ -226,7 +226,7 @@ async function orderOf(
 }
 
 export async function setPayment(data: FormData): Promise<Result> {
-  const { supabase, staff } = await requireAdmin();
+  const { supabase, staff } = await requireSeniorOrAdmin();
   const id = text(data, "id");
   const choice = text(data, "choice");
   const amount = whole(data, "amount");
@@ -335,8 +335,42 @@ export async function receiveCash(data: FormData): Promise<Result> {
   };
 }
 
-export async function deleteRegistration(data: FormData): Promise<Result> {
+/** Admin overrides sizes on existing order items and/or the white shirt size. */
+export async function updateOrderSizes(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+
+  let items: { itemId: string; size: string }[];
+  try {
+    items = JSON.parse(text(data, "items") || "[]");
+  } catch {
+    return fail("Bad data.");
+  }
+
+  for (const { itemId, size } of items) {
+    const { error } = await supabase
+      .from("order_items")
+      .update({ size: size || null })
+      .eq("id", itemId)
+      .eq("registration_id", id);
+    if (error) return fail(error.message);
+  }
+
+  const whiteShirtSize = text(data, "white_shirt_size");
+  if (whiteShirtSize) {
+    const { error } = await supabase
+      .from("registrations")
+      .update({ white_shirt_size: whiteShirtSize })
+      .eq("id", id);
+    if (error) return fail(error.message);
+  }
+
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Saved." };
+}
+
+export async function deleteRegistration(data: FormData): Promise<Result> {
+  const { supabase } = await requireSeniorOrAdmin();
   return finish(
     await supabase
       .from("registrations")
@@ -472,7 +506,7 @@ export async function createStaff(data: FormData): Promise<Result> {
   if (!fullName) return fail("Enter a name.");
   if (!email) return fail("Enter an email.");
   if (password.length < 8) return fail("Password needs 8 characters or more.");
-  if (role !== "admin" && role !== "manager") return fail("Pick a role.");
+  if (role !== "admin" && role !== "senior_manager" && role !== "manager") return fail("Pick a role.");
 
   const admin = createAdminClient();
   const created = await admin.auth.admin.createUser({
@@ -495,6 +529,23 @@ export async function createStaff(data: FormData): Promise<Result> {
     ok: true,
     message: `Account made. Give ${email} and the password to ${fullName}.`,
   };
+}
+
+export async function changeRole(data: FormData): Promise<Result> {
+  const { staff } = await requireAdmin();
+  const id = text(data, "id");
+  if (id === staff.id) return fail("You can't change your own role.");
+  const role = text(data, "role");
+  if (role !== "admin" && role !== "senior_manager" && role !== "manager")
+    return fail("Pick a role.");
+  return finish(
+    await createAdminClient()
+      .from("profiles")
+      .update({ role })
+      .eq("id", id)
+      .select("id"),
+    "Role updated.",
+  );
 }
 
 export async function setStaffActive(data: FormData): Promise<Result> {
@@ -522,4 +573,41 @@ export async function resetPassword(data: FormData): Promise<Result> {
   );
   if (error) return fail(error.message);
   return { ok: true, message: "Password changed." };
+}
+
+export async function changeMyPassword(_: unknown, data: FormData): Promise<Result> {
+  const { staff } = await requireStaff();
+  const password = String(data.get("password") ?? "");
+  if (password.length < 8) return fail("Password needs 8 characters or more.");
+  const { error } = await createAdminClient().auth.admin.updateUserById(
+    staff.id,
+    { password },
+  );
+  if (error) return fail(error.message);
+  return { ok: true, message: "Password changed." };
+}
+
+export async function editStudent(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+  const fullName = text(data, "full_name");
+  const roll = text(data, "roll");
+  const section = text(data, "section");
+  const studentId = text(data, "student_id");
+  if (!fullName) return fail("Name cannot be empty.");
+  if (!roll) return fail("Roll cannot be empty.");
+  if (!section) return fail("Section cannot be empty.");
+  return finish(
+    await supabase
+      .from("registrations")
+      .update({
+        full_name: fullName,
+        roll,
+        section,
+        student_id: studentId || null,
+      })
+      .eq("id", id)
+      .select("id"),
+    "Saved.",
+  );
 }

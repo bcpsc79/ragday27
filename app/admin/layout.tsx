@@ -40,7 +40,7 @@ async function Shell({ children }: { children: ReactNode }) {
             <strong>{staff.full_name}</strong> ({staff.role})
           </p>
         </div>
-        <AdminNav admin={staff.role === "admin"} />
+        <AdminNav role={staff.role} />
       </div>
       <main className="rd-admin-main">{children}</main>
     </>

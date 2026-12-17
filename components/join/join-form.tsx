@@ -189,6 +189,9 @@ export function JoinForm() {
   const { total } = pricing
     ? totals(pricing, gender, cart)
     : { total: 0 };
+  // For bKash payments, the student absorbs the 1.85% cashout charge.
+  // Round up to the nearest 5 taka so the amount is easy to type.
+  const bkashTotal = Math.ceil((total * 1.0185) / 5) * 5;
 
   const chooseGender = (value: string) => {
     setGender(value as Gender);
@@ -198,7 +201,7 @@ export function JoinForm() {
     setOutcome(undefined);
   };
 
-  const setLine = (id: string, line: Line) => {
+  const setLine = (id: string, line: Line | Line[]) => {
     setCart((c) => ({ ...c, [id]: line }));
     setErrors((e) => ({ ...e, extras: undefined }));
     setOutcome(undefined);
@@ -437,11 +440,21 @@ export function JoinForm() {
               ))
             : cash
               ? form.payment.cash.steps(taka(total), payee)
-              : form.payment.steps(
-                  taka(total),
-                  payment.bkash_method,
-                  payment.bkash_number,
-                )}
+              : (() => {
+                  const s = form.payment.steps(
+                    payment.bkash_method,
+                    payment.bkash_number,
+                  );
+                  return (
+                    <>
+                      {s.prefix}{" "}
+                      <strong className="rd-bkash-amount">
+                        {taka(bkashTotal)}
+                      </strong>{" "}
+                      {s.suffix}
+                    </>
+                  );
+                })()}
         </p>
         {payment && !cash && (
           <div className="rd-join-fields">

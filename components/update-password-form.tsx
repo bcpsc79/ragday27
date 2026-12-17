@@ -1,51 +1,42 @@
 "use client";
 
+import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useEffect } from "react";
 import {
   MozButton,
   MozInputText,
   MozMessageBar,
 } from "@/components/acorn/acorn";
-import { createClient } from "@/lib/supabase/client";
+import { changeMyPassword } from "@/app/admin/actions";
 
 export function UpdatePasswordForm() {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const [state, action, pending] = useActionState(changeMyPassword, undefined);
 
-  const save = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    const { error } = await createClient().auth.updateUser({ password });
-    if (error) {
-      setError(error.message);
-      setIsLoading(false);
-      return;
-    }
-    router.push("/admin");
-  };
+  useEffect(() => {
+    if (state?.ok) router.push("/admin");
+  }, [state, router]);
 
   return (
-    <form className="rd-admin-form" onSubmit={save}>
-      <fieldset disabled={isLoading}>
+    <form className="rd-admin-form" action={action}>
+      <fieldset disabled={pending}>
         <MozInputText
           label="New password"
           description="8 characters or more."
           type="password"
+          name="password"
           autoComplete="new-password"
           minLength={8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           required
         />
         <MozButton type="submit">
-          {isLoading ? "Saving" : "Save password"}
+          {pending ? "Saving" : "Save password"}
         </MozButton>
       </fieldset>
-      {error && <MozMessageBar heading="Not saved.">{error}</MozMessageBar>}
+      {state && !state.ok && (
+        <MozMessageBar heading="Not saved.">{state.message}</MozMessageBar>
+      )}
     </form>
   );
 }

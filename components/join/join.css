@@ -148,6 +148,11 @@
   margin: 0;
 }
 
+.rd-page .rd-bkash-amount {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
 .rd-page .rd-join-panel {
   display: flex;
   flex-direction: column;
@@ -660,6 +665,35 @@
   font-size: 1.25rem;
   font-weight: 600;
   text-align: center;
+}
+
+/* Sized products: one labeled stepper column per size */
+.rd-page .rd-sized-grid {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.rd-page .rd-sized-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.rd-page .rd-sized-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.rd-page .rd-sized-col .rd-stepper button {
+  width: 1.75rem;
+}
+
+.rd-page .rd-sized-col .rd-stepper output {
+  min-width: 1.5rem;
+  font-size: 0.875rem;
 }
 
 /* View design: a plain text link, so it doesn't read as a button */

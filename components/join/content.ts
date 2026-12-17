@@ -88,14 +88,16 @@ export const form = {
       sizeError: "Pick a size for every piece.",
     },
     // Name and picture for each product id. Price, sizes, styles and who it is
-    // for come from the products table.
+    // for come from the products table. defaultQty overrides the lineOf default
+    // of 1 so the product starts at 0 when the form loads.
     products: [
-      { id: "tshirt", name: "T-shirt", design: demoDesign },
+      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign, defaultQty: 0 },
+      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign },
       { id: "bag", name: "Bag", design: demoDesign },
       { id: "keyring", name: "Key ring", design: demoDesign },
       { id: "cap", name: "Cap", design: demoDesign },
       { id: "plain", name: "Plain T-shirt", design: demoDesign },
-    ] as { id: string; name: string; design: string }[],
+    ] as { id: string; name: string; design: string; defaultQty?: number }[],
     summary: {
       title: "Your total",
       empty: "Pick boy or girl to see your total.",
@@ -147,8 +149,10 @@ export const form = {
     loading: "Loading payment details.",
     closed: "Registration isn’t open yet. Check back soon.",
     unavailable: "Payment details didn’t load. Reload the page.",
-    steps: (fee: string, method: string, number: string) =>
-      `Use bKash “${method}” to send ${fee} to ${number}. Then fill in the number you paid from.`,
+    steps: (method: string, number: string) => ({
+      prefix: `Use bKash “${method}” to send`,
+      suffix: `to ${number} (includes 1.85% cashout charge). Then fill in the number you paid from.`,
+    }),
     sender: {
       label: "Your bKash number",
       description: "The 11 digit number you sent the money from.",

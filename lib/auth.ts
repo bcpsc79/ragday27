@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "./supabase/server";
 
-export type Role = "admin" | "manager";
+export type Role = "admin" | "senior_manager" | "manager";
 
 export type Staff = {
   id: string;
@@ -39,5 +39,12 @@ export async function requireStaff() {
 export async function requireAdmin() {
   const session = await requireStaff();
   if (session.staff.role !== "admin") redirect("/admin");
+  return session;
+}
+
+export async function requireSeniorOrAdmin() {
+  const session = await requireStaff();
+  if (session.staff.role !== "admin" && session.staff.role !== "senior_manager")
+    redirect("/admin");
   return session;
 }

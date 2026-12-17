@@ -32,26 +32,78 @@ type Holder = {
 export default async function Overview() {
   const { supabase, staff } = await requireStaff();
 
-  if (staff.role !== "admin") {
-    const mine = unwrap<Balance>(
-      await supabase
-        .from("manager_balances")
-        .select("*")
-        .eq("id", staff.id)
-        .single(),
+  if (staff.role === "senior_manager") {
+    const [{ data: balanceData }, { count: registered }, { count: toCheck }, { data: paidRows }] =
+      await Promise.all([
+        supabase.from("manager_balances").select("*").eq("id", staff.id).single(),
+        supabase
+          .from("registrations")
+          .select("*", { count: "exact", head: true })
+          .neq("payment_status", "rejected"),
+        supabase
+          .from("registrations")
+          .select("*", { count: "exact", head: true })
+          .eq("payment_method", "bkash")
+          .eq("payment_status", "submitted"),
+        supabase
+          .from("registrations")
+          .select("paid_amount")
+          .eq("payment_status", "paid"),
+      ]);
+    const mine = balanceData as Balance;
+    const totalCollected = (paidRows ?? []).reduce(
+      (sum, r) => sum + (r.paid_amount ?? 0),
+      0,
     );
+    const paidCount = paidRows?.length ?? 0;
     return (
       <>
-        <h1>Your money</h1>
+        <h1>Overview</h1>
         <Tiles
           items={[
-            { label: "Cash from students", value: mine.collected },
-            { label: "Given to you", value: mine.given },
-            { label: "Spent", value: mine.spent },
-            { label: "Left with you", value: mine.balance },
+            { label: "Registered", value: registered ?? 0, count: true },
+            { label: "Paid", value: paidCount, count: true },
+            { label: "bKash pending", value: toCheck ?? 0, count: true },
+            { label: "Total collected", value: totalCollected },
           ]}
         />
-        {mine.waiting !== 0 && (
+        <Tiles
+          items={[
+            { label: "Cash from students", value: mine?.collected ?? 0 },
+            { label: "Given to you", value: mine?.given ?? 0 },
+            { label: "Spent", value: mine?.spent ?? 0 },
+            { label: "Left with you", value: mine?.balance ?? 0 },
+          ]}
+        />
+        {(mine?.waiting ?? 0) !== 0 && (
+          <p>
+            Money from the admin is waiting for you to confirm.{" "}
+            <Link href="/admin/money">Open Money</Link>
+          </p>
+        )}
+      </>
+    );
+  }
+
+  if (staff.role === "manager") {
+    const { data: balanceData } = await supabase
+      .from("manager_balances")
+      .select("*")
+      .eq("id", staff.id)
+      .single();
+    const mine = balanceData as Balance;
+    return (
+      <>
+        <h1>Overview</h1>
+        <Tiles
+          items={[
+            { label: "Cash from students", value: mine?.collected ?? 0 },
+            { label: "Given to you", value: mine?.given ?? 0 },
+            { label: "Spent", value: mine?.spent ?? 0 },
+            { label: "Left with you", value: mine?.balance ?? 0 },
+          ]}
+        />
+        {(mine?.waiting ?? 0) !== 0 && (
           <p>
             Money from the admin is waiting for you to confirm.{" "}
             <Link href="/admin/money">Open Money</Link>

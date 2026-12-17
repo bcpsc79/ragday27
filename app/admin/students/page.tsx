@@ -1,9 +1,11 @@
-import { deleteRegistration, setPayment } from "@/app/admin/actions";
+import { deleteRegistration, editStudent, setPayment } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
+import { OrderEditor } from "@/components/admin/order-editor";
+import { StudentEditor } from "@/components/admin/student-editor";
 import { LoadMore } from "@/components/admin/load-more";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
 import { StudentSearch } from "@/components/admin/student-search";
-import { requireAdmin } from "@/lib/auth";
+import { requireSeniorOrAdmin } from "@/lib/auth";
 import { taka } from "@/lib/money";
 import { keyOf, standing, toRoster, type RosterPayload } from "@/lib/supply";
 
@@ -18,12 +20,13 @@ type Student = {
   white_shirt_price: number | null;
   total_due: number | null;
   items: {
+    id: string;
     product_id: string;
     style: string | null;
     size: string | null;
     qty: number;
     unit_price: number;
-    product: { name: string; sort: number } | null;
+    product: { name: string; sort: number; sized: boolean } | null;
   }[];
   legacy: boolean;
   roll: string;
@@ -61,7 +64,15 @@ const LABEL = {
 
 // One form for every payment button, so it stays on screen and can report
 // whether the email went out. Approve asks first because Enter triggers it.
-function Actions({ student, fee }: { student: Student; fee: number }) {
+function Actions({
+  student,
+  fee,
+  isAdmin,
+}: {
+  student: Student;
+  fee: number;
+  isAdmin: boolean;
+}) {
   const id = <input type="hidden" name="id" value={student.id} />;
   const paid = student.payment_status === "paid";
   const rejected = student.payment_status === "rejected";
@@ -135,6 +146,31 @@ function Actions({ student, fee }: { student: Student; fee: number }) {
           </button>
         </ActionForm>
       )}
+      {isAdmin && (
+        <OrderEditor
+          registrationId={student.id}
+          lines={student.items
+            .filter((item) => item.product?.sized)
+            .map((item) => ({
+              id: item.id,
+              name: item.product?.name ?? item.product_id,
+              size: item.size,
+            }))}
+          whiteShirtSize={student.white_shirt_size}
+        />
+      )}
+      {isAdmin && (
+        <StudentEditor
+          student={{
+            id: student.id,
+            full_name: student.full_name,
+            roll: student.roll,
+            section: student.section,
+            student_id: student.student_id,
+          }}
+          action={editStudent}
+        />
+      )}
     </>
   );
 }
@@ -144,19 +180,24 @@ export default async function Students({
 }: {
   searchParams: Promise<{ q?: string; status?: string; limit?: string }>;
 }) {
-  const { supabase } = await requireAdmin();
+  const { supabase, staff } = await requireSeniorOrAdmin();
+  const isAdmin = staff.role === "admin";
   const params = await searchParams;
+
   // Characters that mean something in a filter are dropped from the search.
   const q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
   const limit = Math.min(Math.max(Number(params.limit) || PAGE, PAGE), MAX);
-  const status = params.status ?? (q ? "all" : "");
+  // Senior managers see everyone by default; admins default to pending only.
+  const defaultStatus = staff.role === "senior_manager" ? "all" : "";
+  const status = params.status ?? (q ? "all" : defaultStatus);
 
   let query = supabase
     .from("registrations")
     .select(
-      "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(product_id, style, size, qty, unit_price, product:products(name, sort))",
+      "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(id, product_id, style, size, qty, unit_price, product:products(name, sort, sized))",
       { count: "exact" },
     );
+
   if (q) {
     const like = `*${q}*`;
     query = query.or(
@@ -187,19 +228,18 @@ export default async function Students({
     await supabase.from("settings").select("fee").single(),
   );
 
-  // What has been handed out, from the same function the supply desk uses.
-  const { students: desk, supplied } = toRoster(
-    unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
-  );
-  const handed = new Map(
-    desk.map((row) => {
+  // What has been handed out — only loaded for admins.
+  const handed = new Map<string, { given: number; total: number; complete: boolean }>();
+  if (isAdmin) {
+    const { students: desk, supplied } = toRoster(
+      unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
+    );
+    for (const row of desk) {
       const { complete } = standing(row, supplied);
-      const given = row.items.filter((line) =>
-        supplied[keyOf(row.id, line.item)],
-      ).length;
-      return [row.id, { given, total: row.items.length, complete }] as const;
-    }),
-  );
+      const given = row.items.filter((line) => supplied[keyOf(row.id, line.item)]).length;
+      handed.set(row.id, { given, total: row.items.length, complete });
+    }
+  }
 
   // One number paying for several students is worth a second look.
   const numbers = [
@@ -223,8 +263,7 @@ export default async function Students({
       <h1>Students</h1>
       <p>
         Find the sender number and amount in your bKash history, then approve or
-        reject. Both send the student an email. Cash is marked on the Cash page
-        by the person the student chose to pay.
+        reject. Both send the student an email.{isAdmin && " Cash is marked on the Cash page by the person the student chose to pay."}
       </p>
       <StudentSearch />
       <p role="status">
@@ -359,7 +398,7 @@ export default async function Students({
                 </>
               )}
             </>,
-            <Actions student={student} fee={fee} key="actions" />,
+            <Actions student={student} fee={fee} isAdmin={isAdmin} key="actions" />,
           ],
         }))}
       />

@@ -1,4 +1,5 @@
 import {
+  changeRole,
   createStaff,
   resetPassword,
   setStaffActive,
@@ -52,6 +53,7 @@ export default async function Team() {
           label="Role"
           options={[
             { value: "manager", label: "Manager" },
+            { value: "senior_manager", label: "Senior manager" },
             { value: "admin", label: "Admin" },
           ]}
         />
@@ -87,6 +89,15 @@ export default async function Team() {
                     <button className="rd-admin-button">
                       {member.active ? "Switch off" : "Switch on"}
                     </button>
+                  </ActionForm>
+                  <ActionForm action={changeRole}>
+                    {id}
+                    <select name="role" defaultValue={member.role} aria-label={`Role for ${member.full_name}`}>
+                      <option value="manager">Manager</option>
+                      <option value="senior_manager">Senior manager</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <button className="rd-admin-button">Change role</button>
                   </ActionForm>
                   <ActionForm action={resetPassword} reset>
                     {id}

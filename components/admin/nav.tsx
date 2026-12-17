@@ -22,8 +22,10 @@ export function SignOutButton() {
   );
 }
 
-export function AdminNav({ admin }: { admin: boolean }) {
+export function AdminNav({ role }: { role: string }) {
   const path = usePathname();
+  const admin = role === "admin";
+  const senior = role === "senior_manager";
   const links = [
     { label: "Overview", href: "/admin" },
     { label: "Supply", href: "/admin/supply" },
@@ -36,10 +38,16 @@ export function AdminNav({ admin }: { admin: boolean }) {
           { label: "Team", href: "/admin/team" },
           { label: "Settings", href: "/admin/settings" },
         ]
-      : [
-          { label: "Cash", href: "/admin/cash" },
-          { label: "Money", href: "/admin/money" },
-        ]),
+      : senior
+        ? [
+            { label: "Students", href: "/admin/students" },
+            { label: "Cash", href: "/admin/cash" },
+            { label: "Money", href: "/admin/money" },
+          ]
+        : [
+            { label: "Cash", href: "/admin/cash" },
+            { label: "Money", href: "/admin/money" },
+          ]),
     { label: "Photo", href: "/admin/photo" },
     { label: "Password", href: "/auth/update-password" },
   ];
