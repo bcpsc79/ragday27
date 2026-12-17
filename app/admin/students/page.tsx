@@ -183,10 +183,16 @@ export default async function Students({
   const { supabase, staff } = await requireStaff();
   const isAdmin = staff.role === "admin";
   const params = await searchParams;
-  // Characters that mean something in a filter are dropped from the search.
-  const q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
-  const limit = Math.min(Math.max(Number(params.limit) || PAGE, PAGE), MAX);
-  const status = params.status ?? (q ? "all" : "");
+
+  let q = "";
+  let limit = PAGE;
+  let status = "";
+  if (isAdmin) {
+    // Characters that mean something in a filter are dropped from the search.
+    q = (params.q ?? "").replace(/[%,()*_\\]/g, " ").trim().slice(0, 60);
+    limit = Math.min(Math.max(Number(params.limit) || PAGE, PAGE), MAX);
+    status = params.status ?? (q ? "all" : "");
+  }
 
   let query = supabase
     .from("registrations")
@@ -194,21 +200,27 @@ export default async function Students({
       "*, receiver:profiles!registrations_paid_by_fkey(full_name), payee:profiles!registrations_pay_to_fkey(full_name), items:order_items(id, product_id, style, size, qty, unit_price, product:products(name, sort, sized))",
       { count: "exact" },
     );
-  if (q) {
-    const like = `*${q}*`;
-    query = query.or(
-      [
-        `full_name.ilike.${like}`,
-        `roll.eq.${q}`,
-        // ID numbers carry leading zeros, so 1541 finds 001541.
-        `student_id.ilike.${like}`,
-        `phone.ilike.${like}`,
-        `email.ilike.${like}`,
-      ].join(","),
-    );
+
+  if (!isAdmin) {
+    // Managers only see bKash payments waiting for approval.
+    query = query.eq("payment_method", "bkash").eq("payment_status", "submitted");
+  } else {
+    if (q) {
+      const like = `*${q}*`;
+      query = query.or(
+        [
+          `full_name.ilike.${like}`,
+          `roll.eq.${q}`,
+          // ID numbers carry leading zeros, so 1541 finds 001541.
+          `student_id.ilike.${like}`,
+          `phone.ilike.${like}`,
+          `email.ilike.${like}`,
+        ].join(","),
+      );
+    }
+    const wanted = status in STATUS_FILTER ? STATUS_FILTER[status] : ["submitted", "unpaid"];
+    if (wanted) query = query.in("payment_status", wanted);
   }
-  const wanted = status in STATUS_FILTER ? STATUS_FILTER[status] : ["submitted", "unpaid"];
-  if (wanted) query = query.in("payment_status", wanted);
 
   // One more than the page, to know whether there is anything left.
   const found = await query
@@ -224,19 +236,18 @@ export default async function Students({
     await supabase.from("settings").select("fee").single(),
   );
 
-  // What has been handed out, from the same function the supply desk uses.
-  const { students: desk, supplied } = toRoster(
-    unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
-  );
-  const handed = new Map(
-    desk.map((row) => {
+  // What has been handed out — only needed for the admin view.
+  const handed = new Map<string, { given: number; total: number; complete: boolean }>();
+  if (isAdmin) {
+    const { students: desk, supplied } = toRoster(
+      unwrap<RosterPayload>(await supabase.rpc("supply_roster")),
+    );
+    for (const row of desk) {
       const { complete } = standing(row, supplied);
-      const given = row.items.filter((line) =>
-        supplied[keyOf(row.id, line.item)],
-      ).length;
-      return [row.id, { given, total: row.items.length, complete }] as const;
-    }),
-  );
+      const given = row.items.filter((line) => supplied[keyOf(row.id, line.item)]).length;
+      handed.set(row.id, { given, total: row.items.length, complete });
+    }
+  }
 
   // One number paying for several students is worth a second look.
   const numbers = [
@@ -257,18 +268,20 @@ export default async function Students({
 
   return (
     <>
-      <h1>Students</h1>
+      <h1>{isAdmin ? "Students" : "bKash approvals"}</h1>
       <p>
-        Find the sender number and amount in your bKash history, then approve or
-        reject. Both send the student an email. Cash is marked on the Cash page
-        by the person the student chose to pay.
+        {isAdmin
+          ? "Find the sender number and amount in your bKash history, then approve or reject. Both send the student an email. Cash is marked on the Cash page by the person the student chose to pay."
+          : "Find the sender number and amount in your bKash history, then approve or reject. Both send the student an email."}
       </p>
-      <StudentSearch />
+      {isAdmin && <StudentSearch />}
       <p role="status">
-        Showing {students.length} of {total}.
+        {students.length === 0
+          ? "Nothing pending."
+          : `Showing ${students.length}${isAdmin ? ` of ${total}` : ""}.`}
       </p>
       <Table
-        empty={q ? "Nobody matches that search." : "Nobody here. Try another filter."}
+        empty={isAdmin && q ? "Nobody matches that search." : "Nothing pending."}
         head={["Student", "Contact", "Payment", "Status", "Actions"]}
         rows={students.map((student) => ({
           key: student.id,
