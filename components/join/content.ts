@@ -90,7 +90,8 @@ export const form = {
     // Name and picture for each product id. Price, sizes, styles and who it is
     // for come from the products table.
     products: [
-      { id: "tshirt", name: "T-shirt", design: demoDesign },
+      { id: "tshirt-drop", name: "Drop Shoulder T-shirt", design: demoDesign },
+      { id: "tshirt-polo", name: "Polo T-shirt", design: demoDesign },
       { id: "bag", name: "Bag", design: demoDesign },
       { id: "keyring", name: "Key ring", design: demoDesign },
       { id: "cap", name: "Cap", design: demoDesign },
