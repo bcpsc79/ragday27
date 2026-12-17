@@ -370,7 +370,7 @@ export async function updateOrderSizes(data: FormData): Promise<Result> {
 }
 
 export async function deleteRegistration(data: FormData): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireStaff();
   return finish(
     await supabase
       .from("registrations")

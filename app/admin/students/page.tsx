@@ -135,7 +135,7 @@ function Actions({
           </button>
         )}
       </ActionForm>
-      {isAdmin && !paid && (
+      {!paid && (
         <ActionForm action={deleteRegistration}>
           {id}
           <button
@@ -202,8 +202,8 @@ export default async function Students({
     );
 
   if (!isAdmin) {
-    // Managers only see bKash payments waiting for approval.
-    query = query.eq("payment_method", "bkash").eq("payment_status", "submitted");
+    // Managers see pending bKash payments and recently-approved ones (for undo).
+    query = query.eq("payment_method", "bkash").in("payment_status", ["submitted", "paid"]);
   } else {
     if (q) {
       const like = `*${q}*`;
