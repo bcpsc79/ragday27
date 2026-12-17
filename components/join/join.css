@@ -338,7 +338,7 @@
 }
 
 .rd-page .rd-chart {
-  width: min(28rem, calc(100vw - 2rem));
+  width: min(42rem, calc(100vw - 2rem));
   padding: 0;
   color: #000;
   background: #fff;
@@ -362,8 +362,14 @@
   margin: 0;
 }
 
+.rd-page .rd-chart__scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .rd-page .rd-chart table {
   width: 100%;
+  min-width: 28rem;
   border-collapse: collapse;
 }
 
@@ -372,6 +378,7 @@
   padding: 0.5rem;
   text-align: left;
   border-bottom: 1px solid #000;
+  white-space: nowrap;
 }
 
 .rd-page .rd-price {
@@ -673,6 +680,13 @@
   align-items: flex-end;
 }
 
+.rd-page .rd-sized-cols {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
 .rd-page .rd-sized-col {
   display: flex;
   flex-direction: column;
@@ -688,11 +702,13 @@
 }
 
 .rd-page .rd-sized-col .rd-stepper button {
-  width: 1.75rem;
+  width: 1.5rem;
+  min-height: 2rem;
+  font-size: 1rem;
 }
 
 .rd-page .rd-sized-col .rd-stepper output {
-  min-width: 1.5rem;
+  min-width: 1.25rem;
   font-size: 0.875rem;
 }
 

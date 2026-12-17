@@ -229,6 +229,7 @@ export function SizeChart() {
         <div className="rd-chart__panel">
           <h3>{sizeChart.title}</h3>
           <p>{sizeChart.note}</p>
+          <div className="rd-chart__scroll">
           <table>
             <thead>
               <tr>
@@ -250,6 +251,7 @@ export function SizeChart() {
               ))}
             </tbody>
           </table>
+          </div>
           <button
             type="button"
             className="rd-btn-primary"
@@ -390,16 +392,18 @@ export function Extras({
                           {order.extras.viewDesign}
                         </ImageViewer>
                       )}
-                      {SIZES.map((size) => (
-                        <div key={size} className="rd-sized-col">
-                          <span className="rd-sized-label">{size}</span>
-                          <Stepper
-                            label={`${p.name} size ${size}`}
-                            value={lines.find((l) => l.size === size)?.qty ?? 0}
-                            onChange={(qty) => setQty(size, qty)}
-                          />
-                        </div>
-                      ))}
+                      <div className="rd-sized-cols">
+                        {SIZES.map((size) => (
+                          <div key={size} className="rd-sized-col">
+                            <span className="rd-sized-label">{size}</span>
+                            <Stepper
+                              label={`${p.name} size ${size}`}
+                              value={lines.find((l) => l.size === size)?.qty ?? 0}
+                              onChange={(qty) => setQty(size, qty)}
+                            />
+                          </div>
+                        ))}
+                      </div>
                       <Price
                         amount={p.price * lines.reduce((s, l) => s + l.qty, 0)}
                       />
