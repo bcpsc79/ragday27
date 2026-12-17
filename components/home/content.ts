@@ -189,16 +189,26 @@ export const footer = {
   license: { label: "23 December 2026", href: "#" },
   social: [
     {
-      label: "Facebook",
+      label: "Facebook (Raiyan)",
       icon: "facebook",
       href: "https://www.facebook.com/raiyanbinrashidruhan/",
     },
-    { label: "X", icon: "x", href: "https://x.com/raiyanruhan" },
     {
-      label: "Instagram",
+      label: "Facebook (Jotirmoy)",
+      icon: "facebook",
+      href: "https://www.facebook.com/jotirmoy.bhowmik.2024",
+    },
+    {
+      label: "Instagram (Raiyan)",
       icon: "instagram",
       href: "https://instagram.com/raiyanruhan",
     },
-    { label: "Portfolio", icon: "portfolio", href: "https://raiyan.is-a.dev/" },
+    {
+      label: "Instagram (Jotirmoy)",
+      icon: "instagram",
+      href: "https://instagram.com/wizard.spell_",
+    },
+    { label: "Portfolio (Raiyan)", icon: "portfolio", href: "https://raiyan.is-a.dev/" },
+    { label: "Portfolio (Jotirmoy)", icon: "portfolio", href: "https://jotirmoy.is-a.dev/" },
   ],
 };
