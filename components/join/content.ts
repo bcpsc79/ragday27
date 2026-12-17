@@ -142,8 +142,10 @@ export const form = {
     loading: "Loading payment details.",
     closed: "Registration isn’t open yet. Check back soon.",
     unavailable: "Payment details didn’t load. Reload the page.",
-    steps: (bkashTotal: string, method: string, number: string) =>
-      `Use bKash “${method}” to send ${bkashTotal} to ${number} (includes 1.85% cashout charge). Then fill in the number you paid from.`,
+    steps: (method: string, number: string) => ({
+      prefix: `Use bKash “${method}” to send`,
+      suffix: `to ${number} (includes 1.85% cashout charge). Then fill in the number you paid from.`,
+    }),
     sender: {
       label: "Your bKash number",
       description: "The 11 digit number you sent the money from.",

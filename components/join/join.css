@@ -148,6 +148,11 @@
   margin: 0;
 }
 
+.rd-page .rd-bkash-amount {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
 .rd-page .rd-join-panel {
   display: flex;
   flex-direction: column;

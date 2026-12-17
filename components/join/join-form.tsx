@@ -440,11 +440,21 @@ export function JoinForm() {
               ))
             : cash
               ? form.payment.cash.steps(taka(total), payee)
-              : form.payment.steps(
-                  taka(bkashTotal),
-                  payment.bkash_method,
-                  payment.bkash_number,
-                )}
+              : (() => {
+                  const s = form.payment.steps(
+                    payment.bkash_method,
+                    payment.bkash_number,
+                  );
+                  return (
+                    <>
+                      {s.prefix}{" "}
+                      <strong className="rd-bkash-amount">
+                        {taka(bkashTotal)}
+                      </strong>{" "}
+                      {s.suffix}
+                    </>
+                  );
+                })()}
         </p>
         {payment && !cash && (
           <div className="rd-join-fields">
