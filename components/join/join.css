@@ -667,53 +667,33 @@
   text-align: center;
 }
 
-/* Sized products: compact horizontal chips, one per size chosen */
-.rd-page .rd-sized-entries {
+/* Sized products: one labeled stepper column per size */
+.rd-page .rd-sized-grid {
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 
-.rd-page .rd-sized-chip {
+.rd-page .rd-sized-col {
   display: flex;
-  align-items: stretch;
-}
-
-.rd-page .rd-sized-chip select {
-  border-right: 0;
-}
-
-.rd-page .rd-sized-remove {
-  display: grid;
-  place-items: center;
-  padding: 0 0.4rem;
-  font: inherit;
-  font-size: 0.75rem;
-  color: inherit;
-  background: #fff;
-  border: 1px solid #000;
-  cursor: pointer;
-}
-
-.rd-page .rd-sized-remove:hover {
-  background: #f7ec36;
-}
-
-.rd-page .rd-sized-add {
-  display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0;
-  font: inherit;
-  font-size: 0.875rem;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  background: none;
-  border: 0;
-  cursor: pointer;
+  gap: 0.2rem;
 }
 
-.rd-page .rd-sized-add:hover {
-  text-decoration-thickness: 2px;
+.rd-page .rd-sized-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.rd-page .rd-sized-col .rd-stepper button {
+  width: 1.75rem;
+}
+
+.rd-page .rd-sized-col .rd-stepper output {
+  min-width: 1.5rem;
+  font-size: 0.875rem;
 }
 
 /* View design: a plain text link, so it doesn't read as a button */

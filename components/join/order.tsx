@@ -86,9 +86,9 @@ export const lineOf = (cart: Cart, p: Product): Line => {
 /** For sized products: array of lines, one per size chosen. */
 export const sizedLinesOf = (cart: Cart, p: Product): Line[] => {
   const entry = cart[p.id];
-  if (!entry) return p.defaultQty === 0 ? [] : [{ size: "", qty: 1, style: p.styles[0] ?? "" }];
-  if (Array.isArray(entry)) return entry;
-  return [entry]; // backward compat
+  if (!entry) return [];
+  if (Array.isArray(entry)) return entry.filter((l) => l.size !== "");
+  return entry.size ? [entry] : [];
 };
 
 /** True when a sized item is ordered with no size picked. */
@@ -363,11 +363,24 @@ export function Extras({
           {products.map((p) => {
             if (p.sized) {
               const lines = sizedLinesOf(cart, p);
+              const setQty = (size: string, qty: number) => {
+                if (qty === 0) {
+                  onChange(p.id, lines.filter((l) => l.size !== size));
+                } else {
+                  const existing = lines.find((l) => l.size === size);
+                  onChange(
+                    p.id,
+                    existing
+                      ? lines.map((l) => (l.size === size ? { ...l, qty } : l))
+                      : [...lines, { size, qty, style: p.styles[0] ?? "" }],
+                  );
+                }
+              };
               return (
                 <tr key={p.id}>
                   <th scope="row">{p.name}</th>
                   <td className="rd-num">
-                    <div className="rd-line rd-sized-entries">
+                    <div className="rd-line rd-sized-grid">
                       {p.design && (
                         <ImageViewer
                           src={p.design}
@@ -377,78 +390,19 @@ export function Extras({
                           {order.extras.viewDesign}
                         </ImageViewer>
                       )}
-                      {lines.map((line, i) => (
-                        <div key={i} className="rd-sized-chip">
-                          <select
-                            aria-label={`${p.name} size`}
-                            value={line.size}
-                            onChange={(e) => {
-                              const updated = lines.map((l, j) =>
-                                j === i ? { ...l, size: e.target.value } : l,
-                              );
-                              onChange(p.id, updated);
-                            }}
-                          >
-                            <option value="">{order.sizeLabel}</option>
-                            {SIZES.map((s) => (
-                              <option key={s}>{s}</option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className="rd-sized-remove"
-                            aria-label={`${order.extras.remove} ${p.name}`}
-                            onClick={() =>
-                              onChange(
-                                p.id,
-                                lines.filter((_, j) => j !== i),
-                              )
-                            }
-                          >
-                            <svg
-                              viewBox="0 0 16 16"
-                              width="12"
-                              height="12"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="M4 4l8 8M12 4l-8 8"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                fill="none"
-                              />
-                            </svg>
-                          </button>
+                      {SIZES.map((size) => (
+                        <div key={size} className="rd-sized-col">
+                          <span className="rd-sized-label">{size}</span>
+                          <Stepper
+                            label={`${p.name} size ${size}`}
+                            value={lines.find((l) => l.size === size)?.qty ?? 0}
+                            onChange={(qty) => setQty(size, qty)}
+                          />
                         </div>
                       ))}
-                      <button
-                        type="button"
-                        className="rd-sized-add"
-                        onClick={() =>
-                          onChange(p.id, [
-                            ...lines,
-                            { size: "", qty: 1, style: p.styles[0] ?? "" },
-                          ])
-                        }
-                      >
-                        <svg
-                          viewBox="0 0 16 16"
-                          width="12"
-                          height="12"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M3 8h10M8 3v10"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            fill="none"
-                          />
-                        </svg>
-                        {order.extras.addSize}
-                      </button>
-                      <Price amount={p.price * lines.length} />
+                      <Price
+                        amount={p.price * lines.reduce((s, l) => s + l.qty, 0)}
+                      />
                     </div>
                   </td>
                 </tr>
