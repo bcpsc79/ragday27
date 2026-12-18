@@ -33,7 +33,7 @@ export default async function Expenses() {
         await supabase
           .from("manager_balances")
           .select("id, full_name")
-          .eq("role", "manager")
+          .in("role", ["manager", "senior_manager"])
           .eq("active", true)
           .order("full_name"),
       ).map((manager) => ({ value: manager.id, label: manager.full_name }))

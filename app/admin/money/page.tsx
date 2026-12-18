@@ -112,7 +112,7 @@ export default async function Money() {
     await supabase
       .from("manager_balances")
       .select("id, full_name, active, balance")
-      .eq("role", "manager")
+      .in("role", ["manager", "senior_manager"])
       .order("full_name"),
   );
   const active = managers.filter((manager) => manager.active);

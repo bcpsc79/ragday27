@@ -62,7 +62,7 @@ export async function addExpense(data: FormData): Promise<Result> {
       .from("profiles")
       .select("id")
       .eq("id", forManager)
-      .eq("role", "manager")
+      .in("role", ["manager", "senior_manager"])
       .maybeSingle();
     if (error) {
       await deleteImage(receipt, "receipts");
@@ -171,7 +171,7 @@ export async function setCash(data: FormData): Promise<Result> {
     .from("manager_balances")
     .select("balance")
     .eq("id", managerId)
-    .eq("role", "manager")
+    .in("role", ["manager", "senior_manager"])
     .maybeSingle();
   if (error) return fail(error.message);
   if (!row) return fail("Pick a manager from the list.");
