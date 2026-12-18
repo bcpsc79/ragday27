@@ -177,16 +177,15 @@ export const featured = {
 
 export const footer = {
   internal: [
-    { label: "Committee", href: "#" },
     { label: "Team sign in", href: "/auth/login" },
   ],
   external: [] as { label: string; href: string }[],
   languageLabel: "Language",
   languages: [["en", "English"]],
   legal: "Rag Day 27 is brought to you by the SSC 27 batch of",
-  parent: { label: "Bogura Cantonment Public School & College", href: "#" },
+  parent: { label: "Bogura Cantonment Public School & College", href: "https://bcpsc.edu.bd/" },
   licenseLead: ". See you on",
-  license: { label: "23 December 2026", href: "#" },
+  license: { label: "23 December 2026", href: "https://www.timeanddate.com/calendar/monthly.html?year=23&month=12" },
   social: [
     {
       label: "Facebook (Raiyan)",
