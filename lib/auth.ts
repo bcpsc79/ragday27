@@ -15,8 +15,14 @@ export type Staff = {
 /** Signed in user and their staff profile. Profile is null for non staff. */
 export const getSession = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims.sub;
+  let claims;
+  try {
+    const result = await supabase.auth.getClaims();
+    claims = result.data;
+  } catch {
+    redirect("/auth/login");
+  }
+  const userId = claims?.claims.sub;
   if (!userId) redirect("/auth/login");
 
   const { data: profile, error } = await supabase
