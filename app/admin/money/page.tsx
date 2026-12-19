@@ -3,6 +3,7 @@ import {
   deleteAllocation,
   giveMoney,
   setCash,
+  transferMoney,
 } from "@/app/admin/actions";
 import { MozButton, MozInputText, MozSelect } from "@/components/acorn/acorn";
 import { ActionForm } from "@/components/admin/action-form";
@@ -21,7 +22,7 @@ type Transfer = {
   id: string;
   amount: number;
   note: string;
-  kind: "handover" | "correction";
+  kind: "handover" | "correction" | "transfer";
   confirmed_at: string | null;
   created_at: string;
   manager: { full_name: string };
@@ -30,15 +31,14 @@ type Transfer = {
 const SELECT =
   "id, amount, note, kind, confirmed_at, created_at, manager:profiles!allocations_manager_id_fkey(full_name)";
 
-const KIND = { handover: "Hand over", correction: "Correction" };
+const KIND = { handover: "Hand over", correction: "Correction", transfer: "Transfer" };
 
 /** What this row means in words, for the person it was recorded against. */
-const what = (row: Transfer) =>
-  row.kind === "correction"
-    ? "Correction"
-    : row.amount > 0
-      ? "Given to you"
-      : "Handed back by you";
+const what = (row: Transfer) => {
+  if (row.kind === "correction") return "Correction";
+  if (row.kind === "transfer") return row.amount > 0 ? "Transfer received" : "Transfer sent";
+  return row.amount > 0 ? "Given to you" : "Handed back by you";
+};
 
 export default async function Money() {
   const { supabase, staff } = await requireStaff();
@@ -157,6 +157,45 @@ export default async function Money() {
 
       {active.length > 0 && (
         <>
+          <h2>Transfer between managers</h2>
+          <p>
+            Record cash handed from one person to another. Both balances update
+            at once — no confirmation needed.
+          </p>
+          <ActionForm action={transferMoney} reset className="rd-admin-form">
+            <MozSelect
+              name="from_id"
+              label="From"
+              options={active.map((manager) => ({
+                value: manager.id,
+                label: `${manager.full_name} (holds ${taka(manager.balance)})`,
+              }))}
+            />
+            <MozSelect
+              name="to_id"
+              label="To"
+              options={active.map((manager) => ({
+                value: manager.id,
+                label: `${manager.full_name} (holds ${taka(manager.balance)})`,
+              }))}
+            />
+            <MozInputText
+              name="amount"
+              label="Amount (taka)"
+              type="number"
+              step={1}
+              required
+            />
+            <MozInputText
+              name="note"
+              label="Note"
+              description="For example: settling up, or handing over before the event."
+              maxLength={150}
+              required
+            />
+            <MozButton type="submit">Transfer</MozButton>
+          </ActionForm>
+
           <h2>Correct a balance</h2>
           <p>
             Count what a manager really holds and type it here, with the reason

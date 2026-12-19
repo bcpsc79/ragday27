@@ -191,6 +191,31 @@ export async function setCash(data: FormData): Promise<Result> {
   return saved;
 }
 
+/** Admin records cash handed between two managers. Both sides auto-confirm. */
+export async function transferMoney(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const from_id = text(data, "from_id");
+  const to_id = text(data, "to_id");
+  const amount = whole(data, "amount");
+  const note = text(data, "note");
+  if (!from_id) return fail("Pick the source manager.");
+  if (!to_id) return fail("Pick the destination manager.");
+  if (from_id === to_id) return fail("Cannot transfer to the same person.");
+  if (!amount || amount <= 0) return fail("Enter a positive amount.");
+  if (!note) return fail("Add a note.");
+  const { data: result, error } = await supabase.rpc("transfer_money", {
+    from_id,
+    to_id,
+    amount,
+    note,
+  });
+  if (error) return fail(error.message);
+  if (!(result as { ok: boolean })?.ok)
+    return fail((result as { reason?: string })?.reason ?? "Transfer failed.");
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: "Transfer recorded." };
+}
+
 /** Only a hand over that nobody has confirmed yet can be removed. */
 export async function deleteAllocation(data: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();
