@@ -1,4 +1,4 @@
-import { deleteRegistration, editStudent, retryEmails, setPayment } from "@/app/admin/actions";
+import { deleteRegistration, editStudent, setPayment } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
 import { OrderEditor } from "@/components/admin/order-editor";
 import { StudentEditor } from "@/components/admin/student-editor";
@@ -266,13 +266,6 @@ export default async function Students({
         reject. Both send the student an email.{isAdmin && " Cash is marked on the Cash page by the person the student chose to pay."}
       </p>
       <StudentSearch />
-      {isAdmin && (
-        <ActionForm action={retryEmails} className="rd-admin-inline">
-          <button className="rd-admin-button" data-confirm="Retry all failed emails? Students who never got a confirmation email will receive it now.">
-            Retry failed emails
-          </button>
-        </ActionForm>
-      )}
       <p role="status">
         Showing {students.length} of {total}.
       </p>

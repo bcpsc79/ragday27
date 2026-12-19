@@ -1,5 +1,6 @@
 import {
   deleteFeeItem,
+  retryEmails,
   saveFeeItem,
   saveProduct,
   saveSettings,
@@ -44,6 +45,11 @@ export default async function SettingsPage() {
       .select("id, name, price, active, image_url")
       .order("sort"),
   );
+  const { count: failedEmailCount } = await supabase
+    .from("registrations")
+    .select("id", { count: "exact", head: true })
+    .in("payment_status", ["paid", "rejected"])
+    .is("payment_email_sent_at", null);
 
   return (
     <>
@@ -153,6 +159,23 @@ export default async function SettingsPage() {
         />
         <button className="rd-admin-button rd-admin-button--solid">Add</button>
       </ActionForm>
+
+      <h2>Emails</h2>
+      <p>
+        {failedEmailCount
+          ? `${failedEmailCount} student${failedEmailCount !== 1 ? "s" : ""} never received their confirmation email. Send them now.`
+          : "All confirmation emails have been sent."}
+      </p>
+      {!!failedEmailCount && (
+        <ActionForm action={retryEmails} className="rd-admin-inline">
+          <button
+            className="rd-admin-button rd-admin-button--solid"
+            data-confirm={`Send confirmation emails to ${failedEmailCount} student${failedEmailCount !== 1 ? "s" : ""}?`}
+          >
+            Retry {failedEmailCount} failed email{failedEmailCount !== 1 ? "s" : ""}
+          </button>
+        </ActionForm>
+      )}
 
       <h2>Items</h2>
       <p>
