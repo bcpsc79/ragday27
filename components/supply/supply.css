@@ -238,6 +238,22 @@ html:has(.rd-supply-bar) {
   font-weight: 600;
 }
 
+.rd-page .rd-supply-money {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #000;
+  font-weight: 600;
+}
+
+.rd-page .rd-supply-money .rd-admin-button {
+  flex: none;
+  min-inline-size: 7.5rem;
+  min-block-size: 3rem;
+}
+
 .rd-page .rd-supply-recent summary {
   cursor: pointer;
   font-weight: 600;

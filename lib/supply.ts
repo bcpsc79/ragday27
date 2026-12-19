@@ -29,6 +29,9 @@ export type Student = {
   student_id: string | null;
   gender: "boy" | "girl" | null;
   status: PaymentStatus;
+  paid_amount?: number | null;
+  total_due?: number | null;
+  payment_method?: string | null;
   items: Line[];
 };
 

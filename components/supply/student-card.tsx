@@ -30,12 +30,14 @@ export function StudentCard({
   me,
   onGive,
   onUndo,
+  onCollect,
 }: {
   student: Student;
   supplied: Supplied;
   me: Me;
   onGive: (student: Student, lines: Line[], allowUnpaid: boolean) => void;
   onUndo: (student: Student, line: Line) => void;
+  onCollect: (student: Student, delta: number) => void;
 }) {
   const { remaining, complete, payable } = standing(student, supplied);
   // Only an admin can hand out to a student who has not paid.
@@ -135,6 +137,63 @@ export function StudentCard({
           </button>
         )
       )}
+
+      {student.status === "paid" &&
+        student.paid_amount != null &&
+        student.total_due != null &&
+        student.paid_amount !== student.total_due && (
+          <div className="rd-supply-money">
+            {student.paid_amount < student.total_due ? (
+              <>
+                <span>
+                  Owes ৳{student.total_due - student.paid_amount}
+                </span>
+                <button
+                  type="button"
+                  className="rd-admin-button rd-admin-button--solid"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Collect ৳${student.total_due! - student.paid_amount!} from ${student.name}?`,
+                      )
+                    ) {
+                      onCollect(
+                        student,
+                        student.total_due! - student.paid_amount!,
+                      );
+                    }
+                  }}
+                >
+                  Collected
+                </button>
+              </>
+            ) : (
+              <>
+                <span>
+                  Change: ৳{student.paid_amount - student.total_due}
+                </span>
+                <button
+                  type="button"
+                  className="rd-admin-button rd-admin-button--solid"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Give ৳${student.paid_amount! - student.total_due!} change to ${student.name}?`,
+                      )
+                    ) {
+                      onCollect(
+                        student,
+                        student.total_due! - student.paid_amount!,
+                      );
+                    }
+                  }}
+                >
+                  Change given
+                </button>
+              </>
+            )}
+          </div>
+        )}
     </article>
   );
 }

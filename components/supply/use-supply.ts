@@ -20,6 +20,7 @@ import {
   type Student,
 } from "@/lib/supply";
 import {
+  collectMoney,
   fetchPoll,
   fetchRoster,
   giveAll,
@@ -266,6 +267,55 @@ export function useUndo() {
 
     onError: (_error, _vars, previous) => {
       if (previous) restore(client, previous);
+      failed();
+    },
+  });
+}
+
+type CollectVars = { student: Student; delta: number };
+
+function adjustPaidAmount(client: QueryClient, reg: string, delta: number) {
+  client.setQueryData<Roster>(ROSTER, (roster) => {
+    if (!roster) return roster;
+    return {
+      ...roster,
+      students: roster.students.map((s) =>
+        s.id === reg
+          ? { ...s, paid_amount: (s.paid_amount ?? 0) + delta }
+          : s,
+      ),
+    };
+  });
+}
+
+export function useCollectMoney() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ student, delta }: CollectVars) =>
+      collectMoney(student.id, delta),
+
+    onMutate: ({ student, delta }) => {
+      adjustPaidAmount(client, student.id, delta);
+    },
+
+    onSuccess: (answer, { student, delta }) => {
+      if (!answer.ok) {
+        adjustPaidAmount(client, student.id, -delta);
+        toast.warning("Could not record. Student may not be marked as paid.");
+        return;
+      }
+      buzz(30);
+      toast.success(
+        delta > 0
+          ? `Collected ৳${delta} from ${student.name}`
+          : `Change of ৳${-delta} given to ${student.name}`,
+      );
+    },
+
+    onError: (_error, { student, delta }) => {
+      adjustPaidAmount(client, student.id, -delta);
+      buzz([60, 40, 60]);
       failed();
     },
   });

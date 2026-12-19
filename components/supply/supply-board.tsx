@@ -16,6 +16,7 @@ import {
 } from "@/lib/supply";
 import { StudentCard } from "./student-card";
 import {
+  useCollectMoney,
   useGive,
   useIdle,
   usePolling,
@@ -55,6 +56,7 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
   const poll = usePolling(idle);
   const give = useGive(me);
   const undo = useUndo();
+  const collect = useCollectMoney();
 
   const [query, setQuery] = useState("");
   // The desk mostly searches by roll or ID, so the number pad comes first.
@@ -113,6 +115,9 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
       items: lines.map(({ item: id, name }) => ({ item: id, name })),
       allowUnpaid,
     });
+
+  const onCollect = (student: Student, delta: number) =>
+    collect.mutate({ student, delta });
 
   const reset = () => setLimit(MAX_RESULTS);
 
@@ -290,6 +295,7 @@ function Desk({ initial, me }: { initial: RosterPayload; me: Me }) {
                 onUndo={(target, line) =>
                   undo.mutate({ student: target, item: line.item })
                 }
+                onCollect={onCollect}
               />
             ))}
           </div>

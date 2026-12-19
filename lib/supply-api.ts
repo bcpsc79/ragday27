@@ -53,3 +53,11 @@ export async function undoItem(reg: string, item: string) {
   });
   return check(result) as Answer;
 }
+
+export async function collectMoney(reg: string, delta: number) {
+  const result = await createClient().rpc("collect_money", {
+    reg_id: reg,
+    delta,
+  });
+  return check(result) as { ok: boolean; reason?: string; paid_amount?: number };
+}
