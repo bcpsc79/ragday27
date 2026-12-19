@@ -243,13 +243,17 @@ export async function setPayment(data: FormData): Promise<Result> {
       .maybeSingle();
     if (error) return fail(error.message);
     if (!student) return fail("Nothing to send. Reload the page.");
-    return {
-      ok: true,
-      message: await paymentOutcome(
-        student,
-        await orderOf(supabase, student.id),
-      ),
-    };
+    const { message, sent } = await paymentOutcome(
+      student,
+      await orderOf(supabase, student.id),
+    );
+    if (sent) {
+      await supabase
+        .from("registrations")
+        .update({ payment_email_sent_at: new Date().toISOString() })
+        .eq("id", id);
+    }
+    return { ok: true, message };
   }
 
   if (choice === "paid") {
@@ -301,10 +305,16 @@ export async function setPayment(data: FormData): Promise<Result> {
     payment_note: string;
     total_due: number | null;
   };
-  const mail = await paymentOutcome(
+  const { message: mail, sent } = await paymentOutcome(
     student,
     await orderOf(supabase, student.id),
   );
+  if (sent) {
+    await supabase
+      .from("registrations")
+      .update({ payment_email_sent_at: new Date().toISOString() })
+      .eq("id", id);
+  }
   // A different amount is allowed (manual bKash), but the admin should know.
   const differs =
     choice === "paid" &&
@@ -325,10 +335,16 @@ export async function receiveCash(data: FormData): Promise<Result> {
   const student = students?.[0];
   if (!student) return fail("Nothing changed. Reload the page.");
   revalidatePath("/admin", "layout");
-  const mail = await paymentOutcome(
+  const { message: mail, sent } = await paymentOutcome(
     { ...student, payment_status: "paid", payment_note: "" },
     await orderOf(supabase, student.id),
   );
+  if (sent) {
+    await supabase
+      .from("registrations")
+      .update({ payment_email_sent_at: new Date().toISOString() })
+      .eq("id", student.id);
+  }
   return {
     ok: true,
     message: `Received from ${student.full_name}. ${mail}`,
@@ -573,6 +589,46 @@ export async function resetPassword(data: FormData): Promise<Result> {
   );
   if (error) return fail(error.message);
   return { ok: true, message: "Password changed." };
+}
+
+/** Resends approval/rejection emails to paid/rejected students who never got one. */
+export async function retryEmails(): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const { data: students, error } = await supabase
+    .from("registrations")
+    .select(STUDENT)
+    .in("payment_status", ["paid", "rejected"])
+    .is("payment_email_sent_at", null)
+    .order("paid_at", { ascending: true })
+    .limit(50);
+  if (error) return fail(error.message);
+  if (!students?.length) return { ok: true, message: "All caught up — no failed emails." };
+
+  let sent = 0;
+  let failed = 0;
+  for (const student of students as typeof students) {
+    const { message, sent: ok } = await paymentOutcome(
+      student,
+      await orderOf(supabase, student.id),
+    );
+    if (ok) {
+      await supabase
+        .from("registrations")
+        .update({ payment_email_sent_at: new Date().toISOString() })
+        .eq("id", student.id);
+      sent++;
+    } else {
+      failed++;
+      if (message.includes("limit")) break;
+    }
+  }
+
+  revalidatePath("/admin", "layout");
+  if (failed && !sent) return fail(`Still hitting the sending limit. Wait and try again.`);
+  return {
+    ok: true,
+    message: `Sent ${sent} email${sent !== 1 ? "s" : ""}.${failed ? ` ${failed} still failing — wait and retry.` : ""}`,
+  };
 }
 
 export async function changeMyPassword(_: unknown, data: FormData): Promise<Result> {

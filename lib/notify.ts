@@ -323,7 +323,7 @@ export async function paymentOutcome(
     payment_note: string;
   },
   order?: OrderSummary | null,
-) {
+): Promise<{ message: string; sent: boolean }> {
   const approved = student.payment_status === "paid";
   const page = studentLink(await studentIdOf(student.id));
   const outcome = approved ? "approved" : "rejected";
@@ -352,10 +352,10 @@ export async function paymentOutcome(
     }),
     category: `Registration ${outcome}`,
   });
-  if (sent === "off") return "";
+  if (sent === "off") return { message: "", sent: false };
   return sent === "sent"
-    ? `Email sent to ${student.email}.`
-    : `Email failed to send. Use "Email again" to retry.`;
+    ? { message: `Email sent to ${student.email}.`, sent: true }
+    : { message: `Email failed to send. Use "Email again" to retry.`, sent: false };
 }
 
 /** Tells the manager the admin voided one of their expenses, and why. */
