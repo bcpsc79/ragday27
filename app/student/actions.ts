@@ -1,8 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { attempt, currentStudentId, endSession, loadPortal, startSession } from "@/lib/student";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { attempt, endSession, startSession } from "@/lib/student";
 
 export type LoginState = { error: string } | null;
 
@@ -34,47 +33,4 @@ export async function login(
 export async function logout() {
   await endSession();
   redirect("/student/login");
-}
-
-export type EditResult = { ok: boolean; message: string };
-
-/** Student changes sizes on their own order items. Only allowed before payment is approved. */
-export async function updateMyOrderSizes(
-  _previous: EditResult | null,
-  data: FormData,
-): Promise<EditResult> {
-  const studentId = await currentStudentId();
-  if (!studentId) return { ok: false, message: "Not signed in." };
-
-  const portal = await loadPortal(studentId);
-  if (!portal) return { ok: false, message: "Registration not found." };
-  if (portal.status === "paid") return { ok: false, message: "Payment already approved — ask the team to change your size." };
-
-  let items: { itemId: string; size: string }[];
-  try {
-    items = JSON.parse(String(data.get("items") ?? "[]"));
-  } catch {
-    return { ok: false, message: "Bad data." };
-  }
-
-  const db = createAdminClient();
-  for (const { itemId, size } of items) {
-    const { error } = await db
-      .from("order_items")
-      .update({ size: size || null })
-      .eq("id", itemId)
-      .eq("registration_id", portal.registrationId);
-    if (error) return { ok: false, message: error.message };
-  }
-
-  const whiteShirtSize = String(data.get("white_shirt_size") ?? "").trim();
-  if (whiteShirtSize && portal.lines.some((l) => l.item === "white-shirt")) {
-    const { error } = await db
-      .from("registrations")
-      .update({ white_shirt_size: whiteShirtSize })
-      .eq("id", portal.registrationId);
-    if (error) return { ok: false, message: error.message };
-  }
-
-  return { ok: true, message: "Sizes updated." };
 }
