@@ -15,7 +15,7 @@
 | Page | For | What happens there |
 |---|---|---|
 | `/` | everyone | Homepage, including **Meet the Crew** |
-| `/join` | students | Register and pay the fee by bKash or cash |
+| `/join` | students | Register and pay the fee by bKash |
 | `/expenses` | everyone | Money collected, who holds it, every expense with its receipt, and corrections |
 | `/admin` | the team | Students, cash, money, expenses, team accounts, settings and photos |
 

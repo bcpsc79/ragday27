@@ -134,18 +134,6 @@ export const form = {
   // Registration stays closed until an admin has set the fee and bKash number.
   payment: {
     title: "Pay your fee",
-    cash: {
-      choice: "Pay cash by hand instead.",
-      to: {
-        label: "Pay to",
-        choose: "Choose a name",
-        error: "Pick who you’ll pay.",
-      },
-      steps: (fee: string, name?: string) =>
-        name
-          ? `Send this form, then hand ${fee} in cash to ${name}.`
-          : `Pick who you’ll pay, send this form, then hand them ${fee} in cash.`,
-    },
     loading: "Loading payment details.",
     closed: "Registration isn’t open yet. Check back soon.",
     unavailable: "Payment details didn’t load. Reload the page.",
@@ -174,8 +162,6 @@ export const form = {
   sent: {
     heading: "Got it.",
     text: "An admin will check your payment, then email you.",
-    cash: (fee: string, name: string) =>
-      `Now hand ${fee} to ${name}. We email you once it’s received.`,
   },
   failed: {
     heading: "Not sent.",

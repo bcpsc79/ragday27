@@ -14,7 +14,6 @@ import {
   MozCheckbox,
   MozInputText,
   MozMessageBar,
-  MozSelect,
   MozVisualPicker,
 } from "@/components/acorn/acorn";
 import { Spinner } from "@/components/spinner";
@@ -46,12 +45,9 @@ const EMPTY = {
   email: "",
   sender: "",
   trx: "",
-  payTo: "",
 };
 
 type Payment = { bkash_number: string; bkash_method: string };
-
-type Collector = { id: string; full_name: string };
 
 type JoinValues = typeof EMPTY;
 type Field = keyof JoinValues | "consent" | "gender" | "whiteSize" | "extras";
@@ -66,7 +62,6 @@ const senderNumber = (value: string) => digits(value).replace(/^\+?88/, "");
 function validate(
   v: JoinValues,
   consent: boolean,
-  cash: boolean,
   gender: Gender,
   whiteSize: string,
   cart: Cart,
@@ -86,16 +81,12 @@ function validate(
   if (!gender) errors.gender = form.gender.error;
   if (missingSize(pricing, gender, cart)) errors.extras = form.order.extras.sizeError;
   if (gender === "girl" && !whiteSize) errors.whiteSize = form.shirt.error;
-  if (cash) {
-    if (!v.payTo) errors.payTo = form.payment.cash.to.error;
-  } else {
-    if (!BKASH.test(senderNumber(v.sender))) {
-      errors.sender = form.payment.sender.error;
-    }
-    const trx = v.trx.trim();
-    if (trx && (trx.length < 4 || trx.length > 40)) {
-      errors.trx = form.payment.trx.error;
-    }
+  if (!BKASH.test(senderNumber(v.sender))) {
+    errors.sender = form.payment.sender.error;
+  }
+  const trx = v.trx.trim();
+  if (trx && (trx.length < 4 || trx.length > 40)) {
+    errors.trx = form.payment.trx.error;
   }
   if (!consent) errors.consent = form.consent.error;
   return errors;
@@ -124,8 +115,6 @@ export function JoinForm() {
   const [cart, setCart] = useState<Cart>({});
   const [whiteSize, setWhiteSize] = useState("");
   const [consent, setConsent] = useState(false);
-  const [cash, setCash] = useState(false);
-  const [collectors, setCollectors] = useState<Collector[]>([]);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [payment, setPayment] = useState<Payment>();
   // Prices come from the database. Nothing is sold until they have loaded.
@@ -171,10 +160,6 @@ export function JoinForm() {
 
   // Nobody can register without paying, so the button waits for these details.
   useEffect(() => {
-    // Cash is offered only when there is someone to pick.
-    createClient()
-      .rpc("cash_collectors")
-      .then(({ data }) => setCollectors((data as Collector[] | null) ?? []));
     loadPrices().then((ok) => {
       if (!ok) setPaymentNote(form.payment.unavailable);
     });
@@ -189,7 +174,7 @@ export function JoinForm() {
   const { total } = pricing
     ? totals(pricing, gender, cart)
     : { total: 0 };
-  // For bKash payments, the student absorbs the 1.85% cashout charge.
+  // The student absorbs the 1.85% cashout charge.
   // Round up to the nearest 5 taka so the amount is easy to type.
   const bkashTotal = Math.ceil((total * 1.0185) / 5) * 5;
 
@@ -206,8 +191,6 @@ export function JoinForm() {
     setErrors((e) => ({ ...e, extras: undefined }));
     setOutcome(undefined);
   };
-
-  const payee = collectors.find((c) => c.id === values.payTo)?.full_name;
 
   const text = (field: keyof JoinValues) => ({
     name: field,
@@ -232,7 +215,7 @@ export function JoinForm() {
       }
     }
     setValues(filled);
-    const found = validate(filled, consent, cash, gender, whiteSize, cart, pricing);
+    const found = validate(filled, consent, gender, whiteSize, cart, pricing);
     setErrors(found);
     setOutcome(undefined);
     if (Object.keys(found).length) {
@@ -255,25 +238,21 @@ export function JoinForm() {
     }
 
     setSending(true);
-    const result = await register(
-      {
-        full_name: filled.name,
-        section: filled.section,
-        roll: filled.roll,
-        student_id: filled.id,
-        gender,
-        phone: digits(filled.phone),
-        email: filled.email,
-        white_shirt_size: gender === "girl" ? whiteSize : "",
-        items: orderItems(pricing, gender, cart),
-        expected: total,
-        pay_to: filled.payTo,
-        bkash_number: senderNumber(filled.sender),
-        payment_ref: filled.trx,
-      },
-      cash,
+    const result = await register({
+      full_name: filled.name,
+      section: filled.section,
+      roll: filled.roll,
+      student_id: filled.id,
+      gender,
+      phone: digits(filled.phone),
+      email: filled.email,
+      white_shirt_size: gender === "girl" ? whiteSize : "",
+      items: orderItems(pricing, gender, cart),
+      expected: total,
+      bkash_number: senderNumber(filled.sender),
+      payment_ref: filled.trx,
       // The request itself failed, for example with no connection.
-    ).catch((): JoinResult => "failed");
+    }).catch((): JoinResult => "failed");
     setSending(false);
 
     if (result === "saved") {
@@ -282,10 +261,9 @@ export function JoinForm() {
       setCart({});
       setWhiteSize("");
       setConsent(false);
-      setCash(false);
       setOutcome({
         ok: true,
-        text: cash ? form.sent.cash(taka(total), payee!) : form.sent.text,
+        text: form.sent.text,
       });
       return;
     }
@@ -438,25 +416,23 @@ export function JoinForm() {
                   className="scaling-squares-spinner--page"
                 />
               ))
-            : cash
-              ? form.payment.cash.steps(taka(total), payee)
-              : (() => {
-                  const s = form.payment.steps(
-                    payment.bkash_method,
-                    payment.bkash_number,
-                  );
-                  return (
-                    <>
-                      {s.prefix}{" "}
-                      <strong className="rd-bkash-amount">
-                        {taka(bkashTotal)}
-                      </strong>{" "}
-                      {s.suffix}
-                    </>
-                  );
-                })()}
+            : (() => {
+                const s = form.payment.steps(
+                  payment.bkash_method,
+                  payment.bkash_number,
+                );
+                return (
+                  <>
+                    {s.prefix}{" "}
+                    <strong className="rd-bkash-amount">
+                      {taka(bkashTotal)}
+                    </strong>{" "}
+                    {s.suffix}
+                  </>
+                );
+              })()}
         </p>
-        {payment && !cash && (
+        {payment && (
           <div className="rd-join-fields">
             <MozInputText
               {...text("sender")}
@@ -475,38 +451,6 @@ export function JoinForm() {
               maxLength={40}
             />
           </div>
-        )}
-        {payment && collectors.length > 0 && (
-          <MozCheckbox
-            name="cash"
-            checked={cash}
-            onChange={(e) => {
-              setCash(e.target.checked);
-              setErrors((c) => ({
-                ...c,
-                sender: undefined,
-                trx: undefined,
-                payTo: undefined,
-              }));
-              setOutcome(undefined);
-            }}
-          >
-            {form.payment.cash.choice}
-          </MozCheckbox>
-        )}
-        {payment && cash && (
-          <MozSelect
-            name="payTo"
-            label={form.payment.cash.to.label}
-            value={values.payTo}
-            error={errors.payTo}
-            onChange={(e) => set("payTo", e.target.value)}
-            options={[
-              { value: "", label: form.payment.cash.to.choose },
-              ...collectors.map((c) => ({ value: c.id, label: c.full_name })),
-            ]}
-            required
-          />
         )}
       </Panel>
 

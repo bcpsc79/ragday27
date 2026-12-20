@@ -32,13 +32,12 @@ To put the site on a server, follow `deploy/SERVER.md`.
 
 1. A student registers at `/join`: ID number, boy or girl,
    the white shirt (girls) and any extras. The server works out the total from
-   Settings and the items, and saves the order. The student then either sends
-   that total by bKash and gives
-   the number they paid from, or picks cash and chooses who to pay. The names
-   are the active managers on **Team**.
+   Settings and the items, and saves the order. The student then sends that
+   total by bKash and gives the number they paid from.
 2. bKash: an admin finds that number and amount in the bKash history, then
    approves or rejects on **Students**.
-3. Cash: the chosen person presses **Received** on **Cash**. It counts as money
+3. Cash is no longer offered at registration. For students who chose it
+   earlier, the chosen person presses **Received** on **Cash**. It counts as money
    they are holding. An admin can undo a mistake on **Students**.
 4. Either way the student gets an email.
 5. To let a rejected student try again, delete their registration.

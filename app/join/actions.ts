@@ -30,7 +30,6 @@ export type JoinInput = {
   items: { product: string; style: string; size: string; qty: number }[];
   // The total the student was shown. The server checks it, never trusts it.
   expected: number;
-  pay_to: string;
   bkash_number: string;
   payment_ref: string;
 };
@@ -40,10 +39,7 @@ export type JoinInput = {
  * this, so it works with the public key: the place_order function in the
  * database validates everything and works out the total itself.
  */
-export async function register(
-  input: JoinInput,
-  cash: boolean,
-): Promise<JoinResult> {
+export async function register(input: JoinInput): Promise<JoinResult> {
   // One line each, so typed text can't add lines of its own to an email.
   const line = (value: unknown) =>
     String(value ?? "")
@@ -53,21 +49,18 @@ export async function register(
 
   const items = Array.isArray(input.items) ? input.items : [];
 
-  const student: NewRegistration = {
+  // bKash is the only way to pay.
+  const student = {
     full_name: line(input.full_name),
     section: line(input.section),
     roll: line(input.roll),
     student_id: line(input.student_id),
     phone: line(input.phone),
     email: line(input.email),
-    ...(cash
-      ? { payment_method: "cash", pay_to: line(input.pay_to) }
-      : {
-          payment_method: "bkash",
-          bkash_number: line(input.bkash_number),
-          payment_ref: orNull(input.payment_ref),
-        }),
-  };
+    payment_method: "bkash",
+    bkash_number: line(input.bkash_number),
+    payment_ref: orNull(input.payment_ref),
+  } satisfies NewRegistration;
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("place_order", {
@@ -80,11 +73,9 @@ export async function register(
     p_email: student.email,
     p_white_shirt_size: orNull(input.white_shirt_size),
     p_payment_method: student.payment_method,
-    p_bkash_number:
-      student.payment_method === "bkash" ? student.bkash_number : null,
-    p_payment_ref:
-      student.payment_method === "bkash" ? student.payment_ref : null,
-    p_pay_to: student.payment_method === "cash" ? student.pay_to : null,
+    p_bkash_number: student.bkash_number,
+    p_payment_ref: student.payment_ref,
+    p_pay_to: null,
     p_items: items.map((item) => ({
       product: line(item?.product),
       style: orNull(item?.style),
