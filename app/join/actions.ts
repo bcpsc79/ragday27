@@ -5,6 +5,7 @@ import {
   type OrderSummary,
   registrationReceived,
 } from "@/lib/notify";
+import { registrationClosed } from "@/components/join/content";
 import { createClient } from "@/lib/supabase/server";
 
 export type JoinResult =
@@ -40,6 +41,8 @@ export type JoinInput = {
  * database validates everything and works out the total itself.
  */
 export async function register(input: JoinInput): Promise<JoinResult> {
+  if (registrationClosed) return "closed";
+
   // One line each, so typed text can't add lines of its own to an email.
   const line = (value: unknown) =>
     String(value ?? "")

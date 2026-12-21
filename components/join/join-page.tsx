@@ -3,7 +3,13 @@ import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Block, Title } from "@/components/home/home-page";
 import { RollText } from "@/components/home/roll-text";
-import { form, hero, next } from "./content";
+import {
+  closedNotice,
+  form,
+  hero,
+  next,
+  registrationClosed,
+} from "./content";
 import { JoinForm } from "./join-form";
 
 function Hero() {
@@ -13,9 +19,15 @@ function Hero() {
       <div className="rd-join-hero__copy">
         <h1 className="rd-join-hero__title">{hero.title}</h1>
         <p className="rd-join-hero__text">{hero.text}</p>
-        <a className="rd-btn-primary" href="#join-form">
-          <RollText>{hero.button}</RollText>
-        </a>
+        {registrationClosed ? (
+          <p className="rd-join-hero__text">
+            <strong>{closedNotice.title}</strong>
+          </p>
+        ) : (
+          <a className="rd-btn-primary" href="#join-form">
+            <RollText>{hero.button}</RollText>
+          </a>
+        )}
       </div>
       <div className="rd-join-hero__collage">
         <div className="rd-join-tile rd-join-tile--trapezoid">
@@ -49,7 +61,14 @@ export function JoinPage() {
           <div id="join-form" className="rd-join-anchor">
             <Title shape="loop-line">{form.title}</Title>
             <Block>
-              <JoinForm />
+              {registrationClosed ? (
+                <div className="rd-join-hero__copy">
+                  <h2 className="rd-join-hero__title">{closedNotice.title}</h2>
+                  <p className="rd-join-hero__text">{closedNotice.text}</p>
+                </div>
+              ) : (
+                <JoinForm />
+              )}
             </Block>
           </div>
 

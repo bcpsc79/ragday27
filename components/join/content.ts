@@ -6,6 +6,14 @@ const photo = "/rd/img/photos";
 const demoDesign =
   "https://res.cloudinary.com/dzjrhl1vi/image/upload/v1796473682/uploads/1796473677680-WhatsApp%20Image%202026-12-02%20at%203.45.27%20PM.jpeg.jpg";
 
+// Flip to false to reopen registration.
+export const registrationClosed = true;
+
+export const closedNotice = {
+  title: "Registration is closed",
+  text: "We are no longer taking new registrations for Rag Day 27. Thank you to everyone who signed up.",
+};
+
 export const hero = {
   title: "Include me",
   text: "Rag Day 27 is only for SSC 27 of BCPSC. Put your name down and show up on 15 December 2026.",
