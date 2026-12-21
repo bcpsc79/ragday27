@@ -19,11 +19,7 @@ function Hero() {
       <div className="rd-join-hero__copy">
         <h1 className="rd-join-hero__title">{hero.title}</h1>
         <p className="rd-join-hero__text">{hero.text}</p>
-        {registrationClosed ? (
-          <p className="rd-join-hero__text">
-            <strong>{closedNotice.title}</strong>
-          </p>
-        ) : (
+        {!registrationClosed && (
           <a className="rd-btn-primary" href="#join-form">
             <RollText>{hero.button}</RollText>
           </a>
@@ -48,6 +44,52 @@ function Hero() {
   );
 }
 
+// Brand shapes and colours only: trapezoid, circle, rounded tile and rays.
+function ClosedArt() {
+  return (
+    <svg
+      className="rd-join-closed__art"
+      viewBox="0 0 360 240"
+      role="img"
+      aria-label="A check mark on a yellow circle between a blue trapezoid and a red tile"
+    >
+      <path
+        d="M34 206 L78 90 H170 V206 Z"
+        fill="#50c9f0"
+      />
+      <path
+        d="M216 206 V108 H318 V206 Z"
+        fill="#e5372e"
+      />
+      <circle cx="180" cy="126" r="74" fill="#f7ec36" />
+      <path
+        d="M146 128 L171 153 L216 100"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="14"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <g stroke="currentColor" strokeWidth="6" strokeLinecap="round">
+        <path d="M180 20 V4" />
+        <path d="M130 32 L118 18" />
+        <path d="M230 32 L242 18" />
+      </g>
+      <rect x="20" y="206" width="320" height="6" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ClosedNotice() {
+  return (
+    <div className="rd-join-closed">
+      <ClosedArt />
+      <h2 className="rd-join-closed__title">{closedNotice.title}</h2>
+      <p className="rd-join-closed__text">{closedNotice.text}</p>
+    </div>
+  );
+}
+
 export function JoinPage() {
   return (
     <div className="rd-page rd-template-join rd-redesign rd-default">
@@ -59,17 +101,18 @@ export function JoinPage() {
           </Block>
 
           <div id="join-form" className="rd-join-anchor">
-            <Title shape="loop-line">{form.title}</Title>
-            <Block>
-              {registrationClosed ? (
-                <div className="rd-join-hero__copy">
-                  <h2 className="rd-join-hero__title">{closedNotice.title}</h2>
-                  <p className="rd-join-hero__text">{closedNotice.text}</p>
-                </div>
-              ) : (
-                <JoinForm />
-              )}
-            </Block>
+            {registrationClosed ? (
+              <Block>
+                <ClosedNotice />
+              </Block>
+            ) : (
+              <>
+                <Title shape="loop-line">{form.title}</Title>
+                <Block>
+                  <JoinForm />
+                </Block>
+              </>
+            )}
           </div>
 
           <Title shape="shape">{next.title}</Title>
