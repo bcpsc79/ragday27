@@ -70,6 +70,12 @@ export function StudentCard({
         <Tag>{STATUS[student.status]}</Tag>
       </header>
 
+      {student.payment_note && (
+        <p className="rd-supply-note" role="note">
+          Note: {student.payment_note}
+        </p>
+      )}
+
       {student.items.length === 0 ? (
         <p>This student ordered nothing to collect.</p>
       ) : (

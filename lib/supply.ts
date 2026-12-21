@@ -32,6 +32,7 @@ export type Student = {
   paid_amount?: number | null;
   total_due?: number | null;
   payment_method?: string | null;
+  payment_note?: string | null;
   items: Line[];
 };
 

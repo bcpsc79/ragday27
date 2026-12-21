@@ -303,3 +303,10 @@ html:has(.rd-supply-bar) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+.rd-page .rd-supply-note {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
