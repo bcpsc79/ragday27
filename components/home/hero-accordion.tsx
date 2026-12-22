@@ -78,7 +78,7 @@ export function HeroAccordion() {
               </div>
               {playing && (
                 <iframe
-                  src={`${heroVideo.videoUrl}?autoplay=1&mute=1`}
+                  src={`${heroVideo.videoUrl}?autoplay=1`}
                   title="🎬 SSC Batch 2027 — One Journey, A Thousand Memories. 🎓❤️"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerPolicy="strict-origin-when-cross-origin"
