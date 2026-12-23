@@ -93,6 +93,7 @@ export function Header({ alwaysShowLogo = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchHeight, setSearchHeight] = useState(0);
+  const [searchTop, setSearchTop] = useState<number>();
   const [scrolledPast, setScrolledPast] = useState(false);
   const showLogo = alwaysShowLogo || scrolledPast;
   const navRef = useRef<HTMLElement>(null);
@@ -129,6 +130,17 @@ export function Header({ alwaysShowLogo = false }) {
     return () => window.clearTimeout(timer);
   }, [menuOpen]);
 
+  // The search panel hangs from the nav, which sits lower while the
+  // announcement bar is still on screen.
+  useEffect(() => {
+    if (!searchOpen) return;
+    const place = () =>
+      setSearchTop(navRef.current?.getBoundingClientRect().bottom);
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    return () => window.removeEventListener("scroll", place);
+  }, [searchOpen]);
+
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) =>
@@ -145,6 +157,9 @@ export function Header({ alwaysShowLogo = false }) {
 
   return (
     <>
+      <div className="rd-announcement-bar">
+        <p>Thank you, everyone, for joining us!</p>
+      </div>
       <nav
         className={`rd-primary-nav-ns${menuOpen ? " rd-open" : ""}`}
         ref={navRef}
@@ -251,12 +266,16 @@ export function Header({ alwaysShowLogo = false }) {
       </nav>
       <div
         className="rd-search-open-backdrop"
+        style={{ top: searchTop }}
         onClick={() => setSearchOpen(false)}
       />
       <div
         className={`rd-search-input-container${searchOpen ? " rd-search-open" : ""}`}
         ref={searchBox}
-        style={searchOpen ? { maxHeight: searchHeight } : undefined}
+        style={{
+          top: searchTop,
+          maxHeight: searchOpen ? searchHeight : undefined,
+        }}
         inert={!searchOpen}
       >
         <div className="rd-grid-container">
