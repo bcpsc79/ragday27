@@ -81,8 +81,8 @@
   overflow: hidden;
   cursor: zoom-in;
   background: #eee;
-  /* The whole photo grows a little under the pointer, over its neighbours. */
-  transition: transform 0.5s ease, box-shadow 0.5s ease;
+  /* Hover zoom as on TinyTales: the whole photo, 1.03, 80ms ease-in. */
+  transition: transform 80ms ease-in;
 }
 
 .rd-page .rd-gallery__tile img {
@@ -93,8 +93,7 @@
 
 .rd-page .rd-gallery__tile:hover {
   z-index: 2;
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.3);
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .rd-page .rd-gallery__tile:focus-visible {
@@ -179,11 +178,7 @@
 
 @media (hover: none) {
   .rd-page .rd-gallery__tile:hover {
-    box-shadow: none;
     transform: none;
-  }
-  .rd-page .rd-gallery__tile:active {
-    transform: scale(0.98);
   }
 }
 
