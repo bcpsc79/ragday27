@@ -44,13 +44,23 @@ type Correction = {
   note: string;
 };
 
+type Transfer = {
+  id: string;
+  made_on: string;
+  from_name: string;
+  to_name: string;
+  amount: number;
+  note: string;
+};
+
 async function Ledger() {
   const supabase = await createClient();
-  const [totals, expenses, holders, corrections] = await Promise.all([
+  const [totals, expenses, holders, corrections, transfers] = await Promise.all([
     supabase.rpc("public_totals").single(),
     supabase.rpc("public_expenses"),
     supabase.rpc("public_holders"),
     supabase.rpc("public_corrections"),
+    supabase.rpc("public_transfers"),
   ]);
   if (totals.error || expenses.error) {
     return <p>The expense list isn’t available right now. Check back soon.</p>;
@@ -84,6 +94,27 @@ async function Ledger() {
                 taka(holder.money_in),
                 taka(holder.spent),
                 taka(holder.holding),
+              ],
+            }))}
+          />
+        </>
+      )}
+
+      {!transfers.error && (transfers.data as Transfer[]).length > 0 && (
+        <>
+          <h2>Money transfers</h2>
+          <p>Cash passed from one person on the team to another.</p>
+          <Table
+            empty=""
+            head={["Date", "From", "To", "Amount", "Note"]}
+            rows={(transfers.data as Transfer[]).map((row) => ({
+              key: row.id,
+              cells: [
+                day(row.made_on),
+                row.from_name,
+                row.to_name,
+                taka(row.amount),
+                row.note,
               ],
             }))}
           />
