@@ -1,4 +1,5 @@
 import "server-only";
+import { statfs } from "node:fs/promises";
 import { Client } from "minio";
 import sharp from "sharp";
 import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "./images";
@@ -6,7 +7,7 @@ import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "./images";
 // Photos are kept in MinIO on the server. The database stores only their public
 // address, which nginx serves from the bucket. See deploy/SERVER.md.
 
-export type Folder = "avatars" | "receipts" | "products";
+export type Folder = "avatars" | "receipts" | "products" | "gallery" | "thumbs";
 
 function config() {
   const {
@@ -117,4 +118,64 @@ export async function deleteImage(url: string | null, folder: Folder) {
   } catch (error) {
     console.error("Photo delete failed", error);
   }
+}
+
+/**
+ * A gallery photo is saved twice, as AVIF: a large copy for viewing and a small
+ * one for the grid. AVIF keeps detail at a fraction of the size. Both are turned upright and lose details such as where they were
+ * taken.
+ */
+// The disk is shared with other sites, and a full one stops them too. Photos have
+// no limit of their own; uploads only pause when this little space is left.
+const KEEP_FREE = 10 * 1024 ** 3;
+
+export async function uploadPhoto(file: File) {
+  const storage = config();
+  if (!storage) return { error: "Photo upload is not set up yet." };
+  if (file.size > MAX_IMAGE_BYTES) return { error: IMAGE_TOO_BIG };
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (!kind(bytes)) return { error: "Only JPG, PNG or WebP photos work." };
+  const disk = await statfs(process.cwd());
+  if (disk.bavail * disk.bsize < KEEP_FREE) {
+    return { error: "The server is almost full. Tell an admin." };
+  }
+
+  const resize = (edge: number, quality: number) =>
+    sharp(bytes)
+      .rotate()
+      .resize(edge, edge, { fit: "inside", withoutEnlargement: true })
+      // A low effort keeps the one processor free; files are only a bit bigger.
+      .avif({ quality, effort: 2 })
+      .toBuffer({ resolveWithObject: true });
+
+  let full, thumb;
+  try {
+    full = await resize(2560, 65);
+    thumb = await resize(600, 60);
+  } catch (error) {
+    console.error("Photo resize failed", error);
+    return { error: "That photo can’t be read. Pick another one." };
+  }
+
+  const name = `${crypto.randomUUID()}.avif`;
+  const url = `${storage.base}/gallery/${name}`;
+  const thumbUrl = `${storage.base}/thumbs/${name}`;
+  try {
+    for (const [folder, data] of [["gallery", full.data], ["thumbs", thumb.data]] as const) {
+      await storage.client.putObject(storage.bucket, `${folder}/${name}`, data, data.length, {
+        "Content-Type": "image/avif",
+      });
+    }
+  } catch (error) {
+    console.error("Photo upload failed", error);
+    await Promise.all([deleteImage(url, "gallery"), deleteImage(thumbUrl, "thumbs")]);
+    return { error: "The photo could not be saved. Try again." };
+  }
+  return {
+    url,
+    thumbUrl,
+    width: full.info.width,
+    height: full.info.height,
+    bytes: full.data.length + thumb.data.length,
+  };
 }

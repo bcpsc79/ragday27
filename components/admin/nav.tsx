@@ -32,6 +32,7 @@ export function AdminNav({ role }: { role: string }) {
     { label: "Expenses", href: "/admin/expenses" },
     ...(admin
       ? [
+          { label: "Gallery", href: "/admin/gallery" },
           { label: "Students", href: "/admin/students" },
           { label: "Orders", href: "/admin/orders" },
           { label: "Money", href: "/admin/money" },

@@ -1,0 +1,209 @@
+/* eslint-disable @next/next/no-img-element */
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { morePhotos } from "@/app/gallery/actions";
+import { Spinner } from "@/components/spinner";
+import type { Album, Photo } from "@/lib/gallery-shared";
+import { Upload } from "./upload";
+import { Viewer } from "./viewer";
+
+const PAGE = 40;
+
+/** Two columns on a phone, up to five on a wide screen. */
+function useColumns() {
+  const [columns, setColumns] = useState(2);
+  useEffect(() => {
+    const fit = () =>
+      setColumns(Math.max(2, Math.min(5, Math.floor(window.innerWidth / 270))));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  return columns;
+}
+
+/**
+ * Each photo goes to the shortest column so far. Unlike CSS columns, newer
+ * photos stay near the top and loading more never moves what is on screen.
+ */
+export function Masonry({ photos, onOpen }: { photos: Photo[]; onOpen: (photo: Photo) => void }) {
+  const count = useColumns();
+  const columns = useMemo(() => {
+    const list = Array.from({ length: count }, () => ({ height: 0, photos: [] as Photo[] }));
+    for (const photo of photos) {
+      const short = list.reduce((a, b) => (b.height < a.height ? b : a));
+      short.photos.push(photo);
+      short.height += photo.height / photo.width;
+    }
+    return list;
+  }, [photos, count]);
+
+  return (
+    <div className="rd-gallery__grid">
+      {columns.map((column, i) => (
+        <div className="rd-gallery__column" key={i}>
+          {column.photos.map((photo) => (
+            <button
+              type="button"
+              className="rd-gallery__tile"
+              key={photo.id}
+              onClick={() => onOpen(photo)}
+              aria-label={`Open photo${photo.album ? ` from ${photo.album.name}` : ""}`}
+            >
+              <img src={photo.thumb} alt="" width={photo.width} height={photo.height} loading="lazy" />
+              {Object.keys(photo.reactions).length > 0 && (
+                <span className="rd-gallery__count">
+                  {Object.entries(photo.reactions)
+                    .map(([emoji, n]) => `${emoji} ${n}`)
+                    .join("  ")}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Gallery({
+  initial,
+  albums,
+  album,
+  linked,
+  reviewed,
+  ready,
+}: {
+  initial: Photo[];
+  albums: Album[];
+  album?: string;
+  linked: Photo | null;
+  reviewed: boolean;
+  ready: boolean;
+}) {
+  const router = useRouter();
+  const [photos, setPhotos] = useState(initial);
+  const [done, setDone] = useState(initial.length < PAGE);
+  const [failed, setFailed] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(linked?.id ?? null);
+  const [shared, setShared] = useState(linked);
+  const busy = useRef(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  // After an upload the server sends a fresh first page.
+  useEffect(() => {
+    setPhotos((old) => {
+      // The first real upload replaces the samples.
+      const kept = initial.some((p) => !p.demo) ? old.filter((p) => !p.demo) : old;
+      const known = new Set(kept.map((p) => p.id));
+      const added = initial.filter((p) => !known.has(p.id));
+      return added.length ? [...added, ...kept] : kept;
+    });
+  }, [initial]);
+
+  const more = useCallback(async () => {
+    const last = photos.at(-1);
+    if (busy.current || done || !last) return;
+    busy.current = true;
+    setFailed(false);
+    try {
+      const next = await morePhotos(last.createdAt, album);
+      if (next.length < PAGE) setDone(true);
+      setPhotos((old) => [...old, ...next.filter((n) => !old.some((o) => o.id === n.id))]);
+    } catch {
+      setFailed(true);
+    } finally {
+      busy.current = false;
+    }
+  }, [photos, done, album]);
+
+  useEffect(() => {
+    const mark = end.current;
+    if (!mark || failed) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && more(),
+      { rootMargin: "800px" },
+    );
+    observer.observe(mark);
+    return () => observer.disconnect();
+  }, [more, failed]);
+
+  // The address follows the open photo, so it can be shared.
+  const open = useCallback((id: string | null) => {
+    setOpenId(id);
+    if (!id) setShared(null);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("p", id);
+    else url.searchParams.delete("p");
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  // A shared link may point at a photo further down than what is loaded.
+  const list = shared && !photos.some((p) => p.id === shared.id) ? [shared, ...photos] : photos;
+
+  const change = (id: string, next: Photo | null) => {
+    setPhotos((old) => old.flatMap((p) => (p.id !== id ? [p] : next ? [next] : [])));
+    if (shared?.id === id) setShared(next);
+    if (!next) router.refresh();
+  };
+
+  return (
+    <>
+      <div className="rd-gallery__head">
+        <h1>Gallery</h1>
+        {ready && <Upload albums={albums} reviewed={reviewed} onDone={() => router.refresh()} />}
+      </div>
+
+      {albums.length > 0 && (
+        <nav className="rd-gallery__albums" aria-label="Albums">
+          <Link href="/gallery" aria-current={album ? undefined : "page"}>
+            <span>Everything</span>
+          </Link>
+          {albums.map((a) => (
+            <Link href={`/gallery?album=${a.id}`} key={a.id} aria-current={a.id === album ? "page" : undefined}>
+              <img src={a.cover} alt="" width="56" height="56" />
+              <span>
+                {a.name} ({a.photos})
+              </span>
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {list.some((p) => p.demo) && (
+        <p>
+          These are sample photos from Wikimedia Commons (by NiloyBCPSC, Niloy Nasif and Md. R
+          Ratul, CC BY-SA 4.0 or CC0).{" "}
+          {ready ? "They go away when the first photo is added." : "Uploads open soon."}
+        </p>
+      )}
+
+      {list.length === 0 ? (
+        <p>No photos here yet. Add the first one.</p>
+      ) : (
+        <Masonry photos={list} onOpen={(p) => open(p.id)} />
+      )}
+
+      <div ref={end} className="rd-gallery__end">
+        {failed ? (
+          <button type="button" className="rd-admin-button" onClick={more}>
+            Couldn’t load more. Try again
+          </button>
+        ) : (
+          !done && <Spinner label="Loading more" className="scaling-squares-spinner--small" />
+        )}
+      </div>
+
+      {openId && (
+        <Viewer photos={list} id={openId} onOpen={open} onChange={change} />
+      )}
+
+      <p className="rd-gallery__credit">
+        Viewer ideas from School Memories by Jotirmoy and ROBO GANG.
+      </p>
+    </>
+  );
+}

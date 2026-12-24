@@ -16,6 +16,7 @@ type NavLink = { label: string; href: string };
 // An item with children opens as a dropdown.
 export const nav: (NavLink & { children?: NavLink[] })[] = [
   { label: "Register", href: "/join#join-form" },
+  { label: "Gallery", href: "/gallery" },
   { label: "Expenses", href: "/expenses" },
   { label: "Student login", href: "/student/login" },
 ];

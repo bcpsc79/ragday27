@@ -34,6 +34,19 @@ which nginx reads from the bucket.
 
 The photos are on the server's disk only. Nothing backs them up.
 
+## Gallery
+
+Gallery photos sit in the same bucket under `gallery/` and `thumbs/`. There is no
+limit on how many; uploads pause only when the disk has less than 10 GB free
+(`KEEP_FREE` in `lib/storage.ts`). Nothing backs the photos up.
+
+Before the gallery code is deployed the first time:
+
+1. Apply `supabase/migrations/20261224020000_gallery.sql` (see `stack.md`).
+2. In the installed nginx file, add `gallery|thumbs` and `avif` to the `/media/` line and add
+   the gallery `location` block from `nginx-ragday27.conf`. Then run
+   `nginx -t && systemctl reload nginx`.
+
 ## Turning it off
 
 On the server, as root:
