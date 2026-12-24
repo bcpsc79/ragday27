@@ -45,11 +45,10 @@ export function ExpenseForm({
       />
       <MozInputText
         name="receipt"
-        label="Receipt photo"
-        description={IMAGE_HINT}
+        label="Receipt photo (optional)"
+        description={`Leave empty if the shop gave no voucher. ${IMAGE_HINT}`}
         type="file"
         accept={IMAGE_ACCEPT}
-        required
       />
       <MozButton type="submit">Add expense</MozButton>
     </ActionForm>

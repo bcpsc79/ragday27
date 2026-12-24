@@ -49,10 +49,15 @@ export async function addExpense(data: FormData): Promise<Result> {
   if (!spentOn) return fail("Pick the date.");
 
   const photo = pickedFile(data, "receipt");
-  if (!photo) return fail("Add a photo of the receipt.");
-  const upload = await uploadImage(photo, "receipts");
-  if ("error" in upload) return fail(upload.error);
-  const receipt = upload.url;
+  let receipt: string | null = null;
+  if (photo) {
+    const upload = await uploadImage(photo, "receipts");
+    if ("error" in upload) return fail(upload.error);
+    receipt = upload.url;
+  }
+  const discardReceipt = async () => {
+    if (receipt) await deleteImage(receipt, "receipts");
+  };
 
   // The admin can record an expense for a manager who can't do it themselves.
   let owner = staff.id;
@@ -65,11 +70,11 @@ export async function addExpense(data: FormData): Promise<Result> {
       .in("role", ["manager", "senior_manager"])
       .maybeSingle();
     if (error) {
-      await deleteImage(receipt, "receipts");
+      await discardReceipt();
       return fail(error.message);
     }
     if (!manager) {
-      await deleteImage(receipt, "receipts");
+      await discardReceipt();
       return fail("Pick a manager from the list.");
     }
     owner = manager.id;
@@ -90,7 +95,7 @@ export async function addExpense(data: FormData): Promise<Result> {
       .select("id"),
     "Expense added.",
   );
-  if (!saved.ok) await deleteImage(receipt, "receipts");
+  if (!saved.ok) await discardReceipt();
   return saved;
 }
 

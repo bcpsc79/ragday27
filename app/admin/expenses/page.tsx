@@ -47,8 +47,8 @@ export default async function Expenses() {
       <h1>Expenses</h1>
       <p>
         {admin
-          ? "An expense counts as soon as it is added, and must have a receipt photo. A mistake is voided with a reason. It stays on the public list, crossed out."
-          : "An expense counts as soon as you add it, and must have a receipt photo. If you made a mistake, ask the admin to void it, then add it again."}
+          ? "An expense counts as soon as it is added. Add the receipt photo if there is one. A mistake is voided with a reason. It stays on the public list, crossed out."
+          : "An expense counts as soon as you add it. Add the receipt photo if there is one. If you made a mistake, ask the admin to void it, then add it again."}
       </p>
       <ExpenseForm today={today} managers={managers} />
 
