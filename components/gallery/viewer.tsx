@@ -139,8 +139,7 @@ export function Viewer({
 
   const bar = (
     <div className="rd-viewer__bar" key="bar">
-      <p role="status">{note || photo.album?.name}</p>
-      {photo.caption && <p className="rd-viewer__caption">{photo.caption}</p>}
+      <p role="status">{note || photo.caption}</p>
       <div className="rd-viewer__actions">
         <Heart key={photo.id} liked={liked} total={total} onPress={toggle} />
           {photo.canDelete ? (

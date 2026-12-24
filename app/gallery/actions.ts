@@ -2,7 +2,7 @@
 
 import { guest, livePhotos, viewer } from "@/lib/gallery";
 import { HEART } from "@/lib/gallery-shared";
-import { deleteImage, pickedFile, uploadPhoto } from "@/lib/storage";
+import { deleteImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,37 +13,6 @@ export async function morePhotos(offset: number, album?: string) {
   const who = await viewer();
   if (!Number.isSafeInteger(offset) || offset < 0 || (album && !UUID.test(album))) return [];
   return livePhotos(who, { offset, album });
-}
-
-export type Uploaded = { ok: true; waiting: boolean } | { ok: false; message: string };
-
-export async function addPhoto(data: FormData): Promise<Uploaded> {
-  const who = (await viewer())?.student;
-  if (!who) return { ok: false, message: "Log in with your roll and ID number to add photos." };
-  const file = pickedFile(data, "photo");
-  if (!file) return { ok: false, message: "Pick a photo." };
-
-  const saved = await uploadPhoto(file);
-  if ("error" in saved) return { ok: false, message: saved.error as string };
-
-  const { error } = await createAdminClient().rpc("gallery_add", {
-    p_owner: who.person,
-    p_owner_name: who.name,
-    p_status: who.reviewed ? "pending" : "live",
-    // The database picks the folder: each student has one, named after them.
-    p_album: "",
-    p_url: saved.url,
-    p_thumb_url: saved.thumbUrl,
-    p_width: saved.width,
-    p_height: saved.height,
-    p_bytes: saved.bytes,
-  });
-  if (error) {
-    await Promise.all([deleteImage(saved.url, "gallery"), deleteImage(saved.thumbUrl, "thumbs")]);
-    console.error("Gallery save failed", error.message);
-    return { ok: false, message: "The photo could not be saved. Try again." };
-  }
-  return { ok: true, waiting: who.reviewed };
 }
 
 /** The live photo with this ID, or null. */

@@ -121,31 +121,6 @@
   margin-top: 0.75rem;
 }
 
-/* Upload */
-.rd-page .rd-gallery__upload {
-  width: min(30rem, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border: 1px solid #000;
-}
-
-.rd-page .rd-gallery__upload::backdrop {
-  background: rgb(0 0 0 / 0.6);
-}
-
-.rd-page .rd-gallery__upload label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 1rem;
-  font-weight: 600;
-}
-
-.rd-page .rd-gallery__upload input {
-  padding: 0.5rem;
-  border: 1px solid #000;
-  font: inherit;
-}
-
 /* Phones: one photo per row, nearly edge to edge. */
 @media (max-width: 39.99em) {
   .rd-page .rd-gallery {
@@ -186,7 +161,7 @@
 
 /* Room for the top buttons and for our bar, so the photo never sits under them. */
 .rd-viewer .yarl__slide {
-  padding: 56px 0 calc(116px + env(safe-area-inset-bottom));
+  padding: 56px 0 calc(140px + env(safe-area-inset-bottom));
 }
 
 .rd-viewer__bar {
@@ -203,19 +178,18 @@
 }
 
 .rd-viewer__bar p {
+  display: -webkit-box;
+  max-width: 40rem;
   min-height: 1.25rem;
+  max-height: 2.5rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-align: center;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25rem;
-}
-
-.rd-viewer__bar p.rd-viewer__caption {
-  max-width: 40rem;
-  overflow: hidden;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .rd-viewer__bar a {
@@ -366,44 +340,172 @@
   fill: #e5214a;
 }
 
-/* The upload panel on the student page. */
-.rd-page .rd-student-upload a {
-  color: #000;
+/* The student page: the upload screen, then their photos. */
+.rd-page .rd-upload .uppy-Root {
+  font-family: inherit;
 }
 
-/* A student's own uploads. */
+.rd-page .rd-upload .uppy-Dashboard-inner {
+  border: 2px solid #000;
+  border-radius: 0;
+  background: #fff;
+}
+
+.rd-page .rd-upload .uppy-Dashboard-AddFiles {
+  border-radius: 0;
+}
+
+.rd-page .rd-upload .uppy-Dashboard-browse {
+  color: #000;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--upload,
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--done,
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--retry {
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+}
+
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--done,
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--retry {
+  margin-right: 0.5rem;
+  padding: 0.5rem 1.25rem;
+}
+
+.rd-page .rd-upload .uppy-StatusBar-actionBtn--retry svg {
+  display: none;
+}
+
+.rd-page .rd-mine__actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rd-page .rd-upload .uppy-StatusBar-progress {
+  height: 6px;
+  background: #000;
+}
+
+.rd-page .rd-upload .uppy-StatusBar.is-complete .uppy-StatusBar-progress {
+  background: #1a7f37;
+}
+
+.rd-page .rd-photos__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.rd-page .rd-photos__head a {
+  color: #000;
+  font-weight: 600;
+}
+
+.rd-page .rd-mine__empty {
+  padding: 2rem 1rem;
+  border: 2px dashed #000;
+  text-align: center;
+}
+
 .rd-page .rd-mine {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 1.25rem;
-  margin: 1.5rem 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rd-page .rd-mine img {
+.rd-page .rd-mine__card {
+  border: 2px solid #000;
+  background: #fff;
+}
+
+.rd-page .rd-mine__photo {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.rd-page .rd-mine__photo img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
 }
 
-.rd-page .rd-mine label {
-  display: block;
-  margin: 0.5rem 0;
+.rd-page .rd-mine__photo .scaling-squares-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.rd-page .rd-mine__card[aria-busy="true"] img {
+  opacity: 0.4;
+}
+
+.rd-page .rd-mine__status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.3rem 0.6rem;
+  background: #53e17c;
+  color: #000;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.rd-page .rd-mine__status--pending {
+  background: #f7ec36;
+}
+
+.rd-page .rd-mine__status--hidden {
+  background: #000;
+  color: #fff;
+}
+
+.rd-page .rd-mine__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.rd-page .rd-mine__body label {
   font-weight: 600;
 }
 
-.rd-page .rd-mine textarea {
+.rd-page .rd-mine__body textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
+  margin-top: 0.25rem;
   padding: 0.5rem;
   border: 1px solid #000;
   background: #fff;
   color: #000;
   font: inherit;
   font-weight: 400;
+  resize: vertical;
+}
+
+.rd-page .rd-mine__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rd-page .rd-mine__body p {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.875rem;
 }
 
 /* Admin review */

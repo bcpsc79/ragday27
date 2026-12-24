@@ -42,13 +42,29 @@ function standing(p: Portal) {
   }
 }
 
-export function StudentPortal({ portal: p }: { portal: Portal }) {
+export function StudentPortal({
+  portal: p,
+  children,
+}: {
+  portal: Portal;
+  /** The photo upload and list, which come first on the page. */
+  children?: React.ReactNode;
+}) {
   const now = standing(p);
   const first = p.name.split(" ")[0];
 
   return (
     <div className="rd-student">
-      <h1>Hi {first}</h1>
+      <div className="rd-student__head">
+        <h1>Hi {first}</h1>
+        <form className="rd-student__out" action={logout}>
+          <MozButton type="submit">Sign out</MozButton>
+        </form>
+      </div>
+
+      {children}
+
+      <div className="rd-student__details">
 
       <section className={`rd-join-panel rd-join-panel--${now.color}`}>
         <h2 className="rd-join-panel__title">{now.title}</h2>
@@ -110,9 +126,7 @@ export function StudentPortal({ portal: p }: { portal: Portal }) {
         </section>
       )}
 
-      <form className="rd-student__out" action={logout}>
-        <MozButton type="submit">Sign out</MozButton>
-      </form>
+      </div>
     </div>
   );
 }

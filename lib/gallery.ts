@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import type { OwnPhoto, Photo } from "./gallery-shared";
+import { deleteImage, uploadPhoto } from "./storage";
 import { currentStudentId } from "./student";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -160,6 +161,35 @@ export async function livePhotos(
   if (error) throw new Error(error.message);
   const visitor = who ? null : await guest();
   return (data as unknown as Row[]).map((row) => shape(row, who, visitor));
+}
+
+export type Uploaded = { ok: true; waiting: boolean } | { ok: false; message: string };
+
+/** Saves a logged in student's photo into their folder. */
+export async function addUpload(file: File): Promise<Uploaded> {
+  const who = await studentUploader();
+  if (!who) return { ok: false, message: "Log in with your roll and ID number to add photos." };
+  const saved = await uploadPhoto(file);
+  if ("error" in saved) return { ok: false, message: saved.error as string };
+
+  const { error } = await createAdminClient().rpc("gallery_add", {
+    p_owner: who.person,
+    p_owner_name: who.name,
+    p_status: who.reviewed ? "pending" : "live",
+    // The database picks the folder: each student has one, named after them.
+    p_album: "",
+    p_url: saved.url,
+    p_thumb_url: saved.thumbUrl,
+    p_width: saved.width,
+    p_height: saved.height,
+    p_bytes: saved.bytes,
+  });
+  if (error) {
+    await Promise.all([deleteImage(saved.url, "gallery"), deleteImage(saved.thumbUrl, "thumbs")]);
+    console.error("Gallery save failed", error.message);
+    return { ok: false, message: "The photo could not be saved. Try again." };
+  }
+  return { ok: true, waiting: who.reviewed };
 }
 
 /** Everything a student has uploaded, newest first. */

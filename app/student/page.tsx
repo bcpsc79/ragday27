@@ -27,12 +27,11 @@ async function Portal() {
   if (!portal) redirect("/student/login");
   const [uploader, ready] = await Promise.all([studentUploader(), galleryReady()]);
   return (
-    <>
-      <StudentPortal portal={portal} />
+    <StudentPortal portal={portal}>
       {uploader && ready && (
         <StudentUpload reviewed={uploader.reviewed} photos={await ownPhotos(uploader.person)} />
       )}
-    </>
+    </StudentPortal>
   );
 }
 
