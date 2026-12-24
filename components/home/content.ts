@@ -21,7 +21,9 @@ export const nav: (NavLink & { children?: NavLink[] })[] = [
   { label: "Student login", href: "/student/login" },
 ];
 
-export const donate = { label: "Join In", href: "/join#join-form" };
+// The header and footer button. A visitor who is not logged in is sent to the
+// student login from there.
+export const donate = { label: "Upload Image", href: "/student" };
 
 export const headline = {
   lead: "One last",

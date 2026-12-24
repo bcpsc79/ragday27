@@ -1,6 +1,7 @@
 // Shapes and rules used by both the gallery pages and the server.
 
-export const REACTIONS = ["❤️", "😂", "😮", "🔥"] as const;
+/** How a like is stored in the database. It is drawn as a heart, never as this. */
+export const HEART = "❤️";
 
 export type Photo = {
   id: string;

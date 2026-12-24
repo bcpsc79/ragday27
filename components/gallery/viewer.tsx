@@ -3,8 +3,7 @@
 // The viewer is yet-another-react-lightbox (MIT), by Igor Danchenko:
 // github.com/igordanchenko/yet-another-react-lightbox. It brings swiping, pinch
 // zoom, pull down to close, slideshow, fullscreen and download. The
-// bar with reactions is ours.
-import Link from "next/link";
+// bar under the photo is ours.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Counter from "yet-another-react-lightbox/plugins/counter";
@@ -14,8 +13,9 @@ import Slideshow from "yet-another-react-lightbox/plugins/slideshow";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
-import { morePhotos, react, removePhoto, report } from "@/app/gallery/actions";
-import { type Photo, REACTIONS } from "@/lib/gallery-shared";
+import { like, morePhotos, removePhoto, report } from "@/app/gallery/actions";
+import { HEART, type Photo } from "@/lib/gallery-shared";
+import { Heart } from "./heart";
 
 const PAGE = 40;
 
@@ -110,24 +110,22 @@ export function Viewer({
 
   if (!photo) return null;
 
-  const toggle = async (emoji: string) => {
-    // Anyone may give a heart; the other reactions need a login.
-    if (!signedIn && !photo.demo && emoji !== REACTIONS[0]) return setNote("login");
-    const on = !photo.mine.includes(emoji);
-    const count = (photo.reactions[emoji] ?? 0) + (on ? 1 : -1);
-    const reactions = { ...photo.reactions, [emoji]: count };
-    if (count < 1) delete reactions[emoji];
+  const liked = photo.mine.includes(HEART);
+  const total = photo.reactions[HEART] ?? 0;
+
+  const toggle = async () => {
+    const on = !liked;
     change(photo.id, {
       ...photo,
-      reactions,
-      mine: on ? [...photo.mine, emoji] : photo.mine.filter((e) => e !== emoji),
+      reactions: { ...photo.reactions, [HEART]: total + (on ? 1 : -1) },
+      mine: on ? [HEART] : [],
     });
-    // Sample photos are not in the database, so theirs stay on this screen.
+    // Sample photos are not in the database, so their likes stay on this screen.
     if (photo.demo) return;
-    const ok = await react(photo.id, emoji, on).catch(() => false);
+    const ok = await like(photo.id, on).catch(() => false);
     if (!ok) {
       change(photo.id, photo);
-      setNote("Could not save your reaction.");
+      setNote("Could not save your like.");
     }
   };
 
@@ -141,20 +139,9 @@ export function Viewer({
 
   const bar = (
     <div className="rd-viewer__bar" key="bar">
-      <p role="status">
-        {note === "login" ? (
-          <Link href="/student/login?next=gallery">Log in to react</Link>
-        ) : (
-          note || photo.album?.name
-        )}
-      </p>
+      <p role="status">{note || photo.album?.name}</p>
       <div className="rd-viewer__actions">
-          {REACTIONS.map((emoji) => (
-            <button type="button" key={emoji} aria-pressed={photo.mine.includes(emoji)} onClick={() => toggle(emoji)}>
-              <span>{emoji}</span>
-              {photo.reactions[emoji] ?? ""}
-            </button>
-          ))}
+        <Heart key={photo.id} liked={liked} total={total} onPress={toggle} />
           {photo.canDelete ? (
             <button type="button" onClick={() => take(removePhoto, "Delete this photo for good?")}>
               Delete

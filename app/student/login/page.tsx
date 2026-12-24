@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/admin/auth-shell";
 import { StudentLoginForm } from "@/components/student/login-form";
+import { currentStudentId, loadPortal } from "@/lib/student";
 import "@/components/join/join.css";
 
 export const metadata: Metadata = {
@@ -11,6 +13,10 @@ export const metadata: Metadata = {
 
 async function Form({ searchParams }: { searchParams: Promise<{ expired?: string; next?: string }> }) {
   const { expired, next } = await searchParams;
+  // Already logged in: go straight on. The registration is checked too, or a
+  // removed one would bounce between this page and /student for ever.
+  const id = await currentStudentId();
+  if (id && (await loadPortal(id))) redirect(next === "gallery" ? "/gallery" : "/student");
   return <StudentLoginForm expired={expired === "1"} next={next} />;
 }
 

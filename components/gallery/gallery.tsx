@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import type { Album, Photo } from "@/lib/gallery-shared";
+import { type Album, HEART, type Photo } from "@/lib/gallery-shared";
+import { HeartIcon } from "./heart";
 import { Viewer } from "./viewer";
 
 const PAGE = 40;
@@ -53,11 +54,10 @@ export function Masonry({ photos, onOpen }: { photos: Photo[]; onOpen: (photo: P
               aria-label={`Open photo${photo.album ? ` from ${photo.album.name}’s folder` : ""}`}
             >
               <img src={photo.thumb} alt="" width={photo.width} height={photo.height} loading="lazy" />
-              {Object.keys(photo.reactions).length > 0 && (
+              {photo.reactions[HEART] > 0 && (
                 <span className="rd-gallery__count">
-                  {Object.entries(photo.reactions)
-                    .map(([emoji, n]) => `${emoji} ${n}`)
-                    .join("  ")}
+                  <HeartIcon full />
+                  {photo.reactions[HEART]}
                 </span>
               )}
             </button>
@@ -222,7 +222,7 @@ export function Gallery({
       )}
 
       <p className="rd-gallery__credit">
-        Reactions and folders from School Memories by Jotirmoy and Raiyan Bin Rashid.
+        Likes and folders from School Memories by Jotirmoy and Raiyan Bin Rashid.
       </p>
     </>
   );

@@ -1,7 +1,7 @@
 "use server";
 
 import { guest, livePhotos, viewer } from "@/lib/gallery";
-import { REACTIONS } from "@/lib/gallery-shared";
+import { HEART } from "@/lib/gallery-shared";
 import { deleteImage, pickedFile, uploadPhoto } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -59,14 +59,12 @@ async function live(id: string) {
   return data;
 }
 
-export async function react(id: string, emoji: string, on: boolean): Promise<boolean> {
-  const who = await viewer();
-  if (!(REACTIONS as readonly string[]).includes(emoji) || !(await live(id))) return false;
-  // Visitors may give a heart without logging in.
-  if (!who && emoji !== REACTIONS[0]) return false;
-  const person = who?.person ?? (await guest(true))!;
+/** Adds or takes back a like. Visitors can like without logging in. */
+export async function like(id: string, on: boolean): Promise<boolean> {
+  if (!(await live(id))) return false;
+  const person = (await viewer())?.person ?? (await guest(true))!;
   const table = createAdminClient().from("gallery_reactions");
-  const row = { photo_id: id, person, emoji };
+  const row = { photo_id: id, person, emoji: HEART };
   const { error } = on ? await table.upsert(row) : await table.delete().match(row);
   return !error;
 }
