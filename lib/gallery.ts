@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import type { Photo } from "./gallery-shared";
+import type { OwnPhoto, Photo } from "./gallery-shared";
 import { currentStudentId } from "./student";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
@@ -98,7 +98,7 @@ export async function galleryReady() {
 export const PAGE = 40;
 
 const COLUMNS =
-  "id, url, thumb_url, width, height, owner, owner_name, created_at, album:gallery_albums(id, name), gallery_reactions(emoji, person)";
+  "id, url, thumb_url, width, height, caption, owner, owner_name, created_at, album:gallery_albums(id, name), gallery_reactions(emoji, person)";
 
 type Row = {
   id: string;
@@ -106,6 +106,7 @@ type Row = {
   thumb_url: string;
   width: number;
   height: number;
+  caption: string;
   owner: string;
   owner_name: string;
   created_at: string;
@@ -127,6 +128,7 @@ function shape(row: Row, who: Viewer | null, visitor: string | null): Photo {
     thumb: row.thumb_url,
     width: row.width,
     height: row.height,
+    caption: row.caption,
     album: row.album,
     createdAt: row.created_at,
     reactions,
@@ -137,23 +139,38 @@ function shape(row: Row, who: Viewer | null, visitor: string | null): Photo {
   };
 }
 
-/** Newest live photos first. Pass the last photo's time to get the next page. */
+/**
+ * Live photos, each folder's together and the folder with the newest photo
+ * first. `offset` is how many are already loaded.
+ */
 export async function livePhotos(
   who: Viewer | null,
-  { album, before }: { album?: string; before?: string } = {},
+  { album, offset = 0 }: { album?: string; offset?: number } = {},
 ): Promise<Photo[]> {
   let query = createAdminClient()
-    .from("gallery_photos")
+    .from("gallery_feed")
     .select(COLUMNS)
-    .eq("status", "live")
+    .order("album_latest", { ascending: false })
+    .order("album_id")
     .order("created_at", { ascending: false })
-    .limit(PAGE);
+    .order("id")
+    .range(offset, offset + PAGE - 1);
   if (album) query = query.eq("album_id", album);
-  if (before) query = query.lt("created_at", before);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   const visitor = who ? null : await guest();
   return (data as unknown as Row[]).map((row) => shape(row, who, visitor));
+}
+
+/** Everything a student has uploaded, newest first. */
+export async function ownPhotos(person: string): Promise<OwnPhoto[]> {
+  const { data, error } = await createAdminClient()
+    .from("gallery_photos")
+    .select("id, url, thumb:thumb_url, caption, status")
+    .eq("owner", person)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return data as OwnPhoto[];
 }
 
 /** One live photo, for a shared link. */

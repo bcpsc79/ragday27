@@ -8,11 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGN_IN = "Log in again, then retry.";
 
-/** A page of photos: all of them or one folder's, from the newest or after `before`. */
-export async function morePhotos(before: string | null, album?: string) {
+/** The next page of photos: all of them or one folder's. */
+export async function morePhotos(offset: number, album?: string) {
   const who = await viewer();
-  if ((before && Number.isNaN(Date.parse(before))) || (album && !UUID.test(album))) return [];
-  return livePhotos(who, { before: before ?? undefined, album });
+  if (!Number.isSafeInteger(offset) || offset < 0 || (album && !UUID.test(album))) return [];
+  return livePhotos(who, { offset, album });
 }
 
 export type Uploaded = { ok: true; waiting: boolean } | { ok: false; message: string };
@@ -83,6 +83,33 @@ export async function report(id: string): Promise<{ ok: boolean; message: string
   const hidden = await db.from("gallery_photos").update({ status: "hidden" }).eq("id", id);
   if (hidden.error) return { ok: false, message: "Could not report it. Try again." };
   return { ok: true, message: "Hidden. An admin will check it." };
+}
+
+/** A student writes the details of their own photo. */
+export async function saveCaption(id: string, text: string): Promise<{ ok: boolean; message: string }> {
+  const who = (await viewer())?.student;
+  if (!who) return { ok: false, message: SIGN_IN };
+  if (!UUID.test(id)) return { ok: false, message: "That photo is no longer here." };
+  const caption = String(text).trim().slice(0, 200);
+  const db = createAdminClient();
+  const found = await db
+    .from("gallery_photos")
+    .select("status")
+    .eq("id", id)
+    .eq("owner", who.person)
+    .maybeSingle();
+  if (found.error) return { ok: false, message: "Could not save it. Try again." };
+  if (!found.data) return { ok: false, message: "That photo is no longer here." };
+  // Words are checked like photos: for those who need review, new text puts a
+  // live photo back in the queue.
+  const again = who.reviewed && caption !== "" && found.data.status === "live";
+  const { error } = await db
+    .from("gallery_photos")
+    .update(again ? { caption, status: "pending" } : { caption })
+    .eq("id", id)
+    .eq("owner", who.person);
+  if (error) return { ok: false, message: "Could not save it. Try again." };
+  return { ok: true, message: again ? "Saved. It shows again after an admin approves it." : "Saved." };
 }
 
 /** The uploader removes their own photo; an admin removes any. */

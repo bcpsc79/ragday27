@@ -13,6 +13,7 @@ type Waiting = {
   url: string;
   thumb_url: string;
   owner_name: string;
+  caption: string;
   status: "pending" | "hidden";
 };
 
@@ -29,7 +30,7 @@ export default async function Review() {
   const photos = unwrap<Waiting[]>(
     await createAdminClient()
       .from("gallery_photos")
-      .select("id, url, thumb_url, owner_name, status")
+      .select("id, url, thumb_url, owner_name, caption, status")
       .in("status", ["pending", "hidden"])
       .order("created_at")
       .limit(60),
@@ -53,6 +54,7 @@ export default async function Review() {
               {photo.owner_name}
               {photo.status === "hidden" && " (reported)"}
             </p>
+            {photo.caption && <p>{photo.caption}</p>}
             <input type="hidden" name="id" value={photo.id} />
             <div className="rd-gallery__row">
               <button className="rd-admin-button rd-admin-button--solid" name="decision" value="approve">

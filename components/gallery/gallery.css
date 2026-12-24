@@ -19,45 +19,34 @@
   margin: 3rem auto;
 }
 
-/* Albums: a row of covers with the name under each. */
-.rd-page .rd-gallery__albums {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  padding: 0.25rem 0 1rem;
-  scrollbar-width: none;
+/* The albums view: folder covers only. */
+.rd-page .rd-gallery__folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
 }
 
-.rd-page .rd-gallery__albums a {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 0.35rem;
-  width: 76px;
+.rd-page .rd-gallery__folders a {
+  display: block;
   color: #000;
-  font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
   text-decoration: none;
 }
 
-.rd-page .rd-gallery__albums img {
-  width: 76px;
-  height: 76px;
-  padding: 3px;
-  border: 2px solid transparent;
+.rd-page .rd-gallery__folders img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 0.5rem;
   object-fit: cover;
 }
 
-.rd-page .rd-gallery__albums a[aria-current] img {
-  border-color: #000;
-}
-
-.rd-page .rd-gallery__albums span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.rd-page .rd-gallery__title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.5rem;
 }
 
 /* Grid */
@@ -79,7 +68,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  cursor: zoom-in;
+  cursor: pointer;
   background: #eee;
   /* Hover zoom as on TinyTales: the whole photo, 1.03, 80ms ease-in. */
   transition: transform 80ms ease-in;
@@ -163,7 +152,8 @@
     padding: 0.75rem 0.25rem 3rem;
   }
   .rd-page .rd-gallery__head,
-  .rd-page .rd-gallery__albums,
+  .rd-page .rd-gallery__folders,
+  .rd-page .rd-gallery__title,
   .rd-page .rd-gallery > p {
     padding-inline: 0.375rem;
   }
@@ -218,6 +208,14 @@
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25rem;
+}
+
+.rd-viewer__bar p.rd-viewer__caption {
+  max-width: 40rem;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rd-viewer__bar a {
@@ -371,6 +369,41 @@
 /* The upload panel on the student page. */
 .rd-page .rd-student-upload a {
   color: #000;
+}
+
+/* A student's own uploads. */
+.rd-page .rd-mine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-page .rd-mine img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.rd-page .rd-mine label {
+  display: block;
+  margin: 0.5rem 0;
+  font-weight: 600;
+}
+
+.rd-page .rd-mine textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-weight: 400;
 }
 
 /* Admin review */

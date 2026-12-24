@@ -32,7 +32,7 @@ function useFolder(grid: Photo[], id: string) {
   const [photos, setPhotos] = useState(() =>
     grid.filter((p) => p.album?.id === start?.album?.id),
   );
-  const cursor = useRef<string | null>(null);
+  const loaded = useRef(0);
   const done = useRef(false);
   const busy = useRef(false);
 
@@ -40,9 +40,9 @@ function useFolder(grid: Photo[], id: string) {
     if (!album || busy.current || done.current) return;
     busy.current = true;
     try {
-      const page = await morePhotos(cursor.current, album);
+      const page = await morePhotos(loaded.current, album);
       done.current = page.length < PAGE;
-      cursor.current = page.at(-1)?.createdAt ?? cursor.current;
+      loaded.current += page.length;
       setPhotos((old) => {
         const fresh = new Map(page.map((p) => [p.id, p]));
         const kept = old.map((p) => fresh.get(p.id) ?? p);
@@ -140,6 +140,7 @@ export function Viewer({
   const bar = (
     <div className="rd-viewer__bar" key="bar">
       <p role="status">{note || photo.album?.name}</p>
+      {photo.caption && <p className="rd-viewer__caption">{photo.caption}</p>}
       <div className="rd-viewer__actions">
         <Heart key={photo.id} liked={liked} total={total} onPress={toggle} />
           {photo.canDelete ? (

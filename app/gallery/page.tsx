@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-type Search = Promise<{ album?: string; p?: string }>;
+type Search = Promise<{ album?: string; p?: string; view?: string }>;
 
 const isId = (value?: string) => (value && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined);
 
@@ -28,6 +28,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
   const search = await searchParams;
   const album = isId(search.album);
   const linked = isId(search.p);
+  const folders = search.view === "albums";
   const ready = await galleryReady();
   let photos: Photo[] = [];
   let albums: Album[] = [];
@@ -50,10 +51,11 @@ async function Content({ searchParams }: { searchParams: Search }) {
   return (
     <Gallery
       // A different album starts the list again.
-      key={album ?? "all"}
+      key={folders ? "folders" : (album ?? "all")}
       initial={!album && photos.length === 0 ? DEMO_PHOTOS : photos}
       albums={albums}
       album={album}
+      folders={folders}
       linked={open}
       signedIn={Boolean(who)}
       ready={ready}

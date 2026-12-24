@@ -15,6 +15,7 @@ export const DEMO_PHOTOS: Photo[] = SIZES.map(([width, height], i) => ({
   thumb: `/rd/gallery-demo/${i + 1}.avif`,
   width,
   height,
+  caption: "",
   album: { id: "demo", name: "Sample photos" },
   createdAt: "",
   reactions: {},

@@ -72,6 +72,7 @@ export function Gallery({
   initial,
   albums,
   album,
+  folders,
   linked,
   signedIn,
   ready,
@@ -79,6 +80,8 @@ export function Gallery({
   initial: Photo[];
   albums: Album[];
   album?: string;
+  /** Show the folders instead of the photos. */
+  folders: boolean;
   linked: Photo | null;
   signedIn: boolean;
   ready: boolean;
@@ -104,12 +107,11 @@ export function Gallery({
   }, [initial]);
 
   const more = useCallback(async () => {
-    const last = photos.at(-1);
-    if (busy.current || done || !last) return;
+    if (busy.current || done || !photos.length) return;
     busy.current = true;
     setFailed(false);
     try {
-      const next = await morePhotos(last.createdAt, album);
+      const next = await morePhotos(photos.length, album);
       if (next.length < PAGE) setDone(true);
       setPhotos((old) => [...old, ...next.filter((n) => !old.some((o) => o.id === n.id))]);
     } catch {
@@ -163,6 +165,14 @@ export function Gallery({
     return () => window.removeEventListener("popstate", back);
   }, []);
 
+  // The feed keeps a folder's photos together; each run gets one title.
+  const groups: { id: string; name: string; photos: Photo[] }[] = [];
+  for (const photo of photos) {
+    const id = photo.album?.id ?? "";
+    if (groups.at(-1)?.id !== id) groups.push({ id, name: photo.album?.name ?? "", photos: [] });
+    groups.at(-1)!.photos.push(photo);
+  }
+
   // A shared link may point at a photo further down than what is loaded.
   const list = shared && !photos.some((p) => p.id === shared.id) ? [shared, ...photos] : photos;
 
@@ -176,22 +186,10 @@ export function Gallery({
     <>
       <div className="rd-gallery__head">
         <h1>Gallery</h1>
+        <Link className="rd-btn-primary" href={folders ? "/gallery" : "/gallery?view=albums"}>
+          {folders ? "All photos" : "Albums"}
+        </Link>
       </div>
-
-      {albums.length > 0 && (
-        <nav className="rd-gallery__albums" aria-label="Folders">
-          <Link href="/gallery" aria-current={album ? undefined : "page"}>
-            <img src={albums[0].cover} alt="" width="72" height="72" />
-            <span>Everything</span>
-          </Link>
-          {albums.map((a) => (
-            <Link href={`/gallery?album=${a.id}`} key={a.id} aria-current={a.id === album ? "page" : undefined}>
-              <img src={a.cover} alt="" width="72" height="72" />
-              <span>{a.name}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
 
       {list.some((p) => p.demo) && (
         <p>
@@ -201,21 +199,40 @@ export function Gallery({
         </p>
       )}
 
-      {list.length === 0 ? (
-        <p>No photos here yet.</p>
+      {folders ? (
+        <ul className="rd-gallery__folders">
+          {(albums.length
+            ? albums.map((a) => ({ ...a, href: `/gallery?album=${a.id}` }))
+            : [{ id: "demo", name: "Sample photos", cover: initial[0]?.thumb, href: "/gallery" }]
+          ).map((a) => (
+            <li key={a.id}>
+              <Link href={a.href}>
+                <img src={a.cover} alt="" loading="lazy" />
+                <span>{a.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <Masonry photos={list} onOpen={(p) => open(p.id)} />
+        <>
+          {photos.length === 0 && <p>No photos here yet.</p>}
+          {groups.map((group) => (
+            <section key={group.photos[0].id}>
+              <h2 className="rd-gallery__title">{group.name}</h2>
+              <Masonry photos={group.photos} onOpen={(p) => open(p.id)} />
+            </section>
+          ))}
+          <div ref={end} className="rd-gallery__end">
+            {failed ? (
+              <button type="button" className="rd-admin-button" onClick={more}>
+                Couldn’t load more. Try again
+              </button>
+            ) : (
+              !done && <Spinner label="Loading more" className="scaling-squares-spinner--small" />
+            )}
+          </div>
+        </>
       )}
-
-      <div ref={end} className="rd-gallery__end">
-        {failed ? (
-          <button type="button" className="rd-admin-button" onClick={more}>
-            Couldn’t load more. Try again
-          </button>
-        ) : (
-          !done && <Spinner label="Loading more" className="scaling-squares-spinner--small" />
-        )}
-      </div>
 
       {openId && (
         <Viewer photos={list} id={openId} signedIn={signedIn} onOpen={open} onChange={change} />

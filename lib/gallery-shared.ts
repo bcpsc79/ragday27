@@ -9,6 +9,8 @@ export type Photo = {
   thumb: string;
   width: number;
   height: number;
+  /** A few words from the uploader. */
+  caption: string;
   album: { id: string; name: string } | null;
   createdAt: string;
   reactions: Record<string, number>;
@@ -18,6 +20,15 @@ export type Photo = {
   canDelete: boolean;
   /** A sample picture, not an upload: nothing to react to or remove. */
   demo?: boolean;
+};
+
+/** A photo as its uploader sees it, waiting ones included. */
+export type OwnPhoto = {
+  id: string;
+  url: string;
+  thumb: string;
+  caption: string;
+  status: "pending" | "live" | "hidden";
 };
 
 export type Album = { id: string; name: string; photos: number; cover: string };

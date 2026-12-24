@@ -6,7 +6,7 @@ import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Spinner } from "@/components/spinner";
 import { StudentPortal } from "@/components/student/portal";
-import { galleryReady, studentUploader } from "@/lib/gallery";
+import { galleryReady, ownPhotos, studentUploader } from "@/lib/gallery";
 import { loadPortal, currentStudentId } from "@/lib/student";
 import "@/components/home/home.css";
 import "@/components/acorn/acorn.css";
@@ -29,7 +29,9 @@ async function Portal() {
   return (
     <>
       <StudentPortal portal={portal} />
-      {uploader && ready && <StudentUpload reviewed={uploader.reviewed} />}
+      {uploader && ready && (
+        <StudentUpload reviewed={uploader.reviewed} photos={await ownPhotos(uploader.person)} />
+      )}
     </>
   );
 }
