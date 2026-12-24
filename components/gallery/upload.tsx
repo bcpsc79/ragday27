@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { addPhoto } from "@/app/gallery/actions";
-import type { Album } from "@/lib/gallery-shared";
 import { MAX_IMAGE_BYTES } from "@/lib/images";
 
 /**
@@ -40,17 +39,14 @@ async function send(data: FormData) {
 }
 
 export function Upload({
-  albums,
   reviewed,
   onDone,
 }: {
-  albums: Album[];
   reviewed: boolean;
   onDone: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [album, setAlbum] = useState("");
   const [progress, setProgress] = useState("");
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +60,6 @@ export function Upload({
     for (const [i, file] of files.entries()) {
       setProgress(`Adding ${i + 1} of ${files.length}`);
       const data = new FormData();
-      data.set("album", album);
       try {
         data.set("photo", await prepare(file));
       } catch {
@@ -112,21 +107,7 @@ export function Upload({
         {files.length > 0 && (
           <p>{files.length} picked.</p>
         )}
-        <label>
-          Album (pick one or type a new name)
-          <input
-            list="rd-albums"
-            maxLength={40}
-            value={album}
-            disabled={busy}
-            onChange={(e) => setAlbum(e.target.value)}
-          />
-          <datalist id="rd-albums">
-            {albums.map((a) => (
-              <option value={a.name} key={a.id} />
-            ))}
-          </datalist>
-        </label>
+        <p>They go into your own folder, under your name.</p>
         {reviewed && <p>An admin checks your photos before others see them.</p>}
         <p role="status">{progress || result}</p>
         <div className="rd-gallery__row">

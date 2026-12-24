@@ -39,7 +39,7 @@ export default async function Review() {
     <>
       <h1>Gallery review</h1>
       <p>
-        New photos and reported photos wait here. Nobody else can see them in the{" "}
+        New photos and reported photos wait here. Once approved, anyone can see them in the{" "}
         <Link href="/gallery">gallery</Link>.
       </p>
       {photos.length === 0 && <p>Nothing is waiting.</p>}

@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-async function Form({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
-  const { expired } = await searchParams;
-  return <StudentLoginForm expired={expired === "1"} />;
+async function Form({ searchParams }: { searchParams: Promise<{ expired?: string; next?: string }> }) {
+  const { expired, next } = await searchParams;
+  return <StudentLoginForm expired={expired === "1"} next={next} />;
 }
 
 export default function Page(props: {
-  searchParams: Promise<{ expired?: string }>;
+  searchParams: Promise<{ expired?: string; next?: string }>;
 }) {
   return (
     <AuthShell title="Student login">

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import type { Album, Photo } from "@/lib/gallery-shared";
+import { type Album, type Photo, REACTIONS } from "@/lib/gallery-shared";
 import { Upload } from "./upload";
 import { Viewer } from "./viewer";
 
@@ -24,6 +24,13 @@ function useColumns() {
   }, []);
   return columns;
 }
+
+/** The emoji counts on a tile. Hearts live in Lyket and show in the viewer. */
+const counts = (photo: Photo) =>
+  Object.entries(photo.reactions)
+    .filter(([emoji]) => emoji !== REACTIONS[0])
+    .map(([emoji, n]) => `${emoji} ${n}`)
+    .join("  ");
 
 /**
  * Each photo goes to the shortest column so far. Unlike CSS columns, newer
@@ -51,16 +58,10 @@ export function Masonry({ photos, onOpen }: { photos: Photo[]; onOpen: (photo: P
               className="rd-gallery__tile"
               key={photo.id}
               onClick={() => onOpen(photo)}
-              aria-label={`Open photo${photo.album ? ` from ${photo.album.name}` : ""}`}
+              aria-label={`Open photo${photo.album ? ` from ${photo.album.name}’s folder` : ""}`}
             >
               <img src={photo.thumb} alt="" width={photo.width} height={photo.height} loading="lazy" />
-              {Object.keys(photo.reactions).length > 0 && (
-                <span className="rd-gallery__count">
-                  {Object.entries(photo.reactions)
-                    .map(([emoji, n]) => `${emoji} ${n}`)
-                    .join("  ")}
-                </span>
-              )}
+              {counts(photo) && <span className="rd-gallery__count">{counts(photo)}</span>}
             </button>
           ))}
         </div>
@@ -74,15 +75,20 @@ export function Gallery({
   albums,
   album,
   linked,
-  reviewed,
+  signedIn,
+  uploader,
+  lyketKey,
   ready,
 }: {
   initial: Photo[];
   albums: Album[];
   album?: string;
   linked: Photo | null;
-  reviewed: boolean;
+  signedIn: boolean;
+  /** Set for a logged in student. */
+  uploader: { reviewed: boolean } | null;
   ready: boolean;
+  lyketKey: string;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState(initial);
@@ -131,14 +137,37 @@ export function Gallery({
     return () => observer.disconnect();
   }, [more, failed]);
 
-  // The address follows the open photo, so it can be shared.
+  // The address follows the open photo, so it can be shared. Opening adds one
+  // history step, so the phone's back button closes the photo, not the page.
+  const pushed = useRef(false);
   const open = useCallback((id: string | null) => {
     setOpenId(id);
-    if (!id) setShared(null);
     const url = new URL(window.location.href);
-    if (id) url.searchParams.set("p", id);
-    else url.searchParams.delete("p");
-    window.history.replaceState(null, "", url);
+    if (id) {
+      const first = !url.searchParams.has("p");
+      url.searchParams.set("p", id);
+      if (first) pushed.current = true;
+      window.history[first ? "pushState" : "replaceState"](null, "", url);
+      return;
+    }
+    setShared(null);
+    if (pushed.current) {
+      pushed.current = false;
+      window.history.back();
+    } else {
+      url.searchParams.delete("p");
+      window.history.replaceState(null, "", url);
+    }
+  }, []);
+
+  useEffect(() => {
+    const back = () => {
+      const id = new URL(window.location.href).searchParams.get("p");
+      if (!id) pushed.current = false;
+      setOpenId(id);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
   }, []);
 
   // A shared link may point at a photo further down than what is loaded.
@@ -154,20 +183,26 @@ export function Gallery({
     <>
       <div className="rd-gallery__head">
         <h1>Gallery</h1>
-        {ready && <Upload albums={albums} reviewed={reviewed} onDone={() => router.refresh()} />}
+        {ready &&
+          (uploader ? (
+            <Upload reviewed={uploader.reviewed} onDone={() => router.refresh()} />
+          ) : (
+            <Link className="rd-btn-primary rd-gallery__add" href="/student/login?next=gallery">
+              Log in to add photos
+            </Link>
+          ))}
       </div>
 
       {albums.length > 0 && (
-        <nav className="rd-gallery__albums" aria-label="Albums">
+        <nav className="rd-gallery__albums" aria-label="Folders">
           <Link href="/gallery" aria-current={album ? undefined : "page"}>
+            <img src={albums[0].cover} alt="" width="72" height="72" />
             <span>Everything</span>
           </Link>
           {albums.map((a) => (
             <Link href={`/gallery?album=${a.id}`} key={a.id} aria-current={a.id === album ? "page" : undefined}>
-              <img src={a.cover} alt="" width="56" height="56" />
-              <span>
-                {a.name} ({a.photos})
-              </span>
+              <img src={a.cover} alt="" width="72" height="72" />
+              <span>{a.name}</span>
             </Link>
           ))}
         </nav>
@@ -198,11 +233,11 @@ export function Gallery({
       </div>
 
       {openId && (
-        <Viewer photos={list} id={openId} onOpen={open} onChange={change} />
+        <Viewer photos={list} id={openId} signedIn={signedIn} lyketKey={lyketKey} onOpen={open} onChange={change} />
       )}
 
       <p className="rd-gallery__credit">
-        Viewer ideas from School Memories by Jotirmoy and ROBO GANG.
+        Reactions and folders from School Memories by Jotirmoy and Raiyan Bin Rashid.
       </p>
     </>
   );

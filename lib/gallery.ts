@@ -5,39 +5,21 @@ import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
 
 export type Viewer = {
-  /** Value stored as the owner of a photo, reaction or report. */
+  /** Value stored as the owner of a reaction or report. */
   person: string;
-  name: string;
   admin: boolean;
-  /** Whether their uploads wait for an admin. */
-  reviewed: boolean;
+  /** Every owner value that is this person: staff may also be a student. */
+  ids: string[];
+  /** Set for a logged in student, the only people who can upload. */
+  student: {
+    person: string;
+    name: string;
+    /** Whether their uploads wait for an admin. */
+    reviewed: boolean;
+  } | null;
 };
 
-/** A signed in team member or registered student, otherwise null. */
-export async function viewer(): Promise<Viewer | null> {
-  const supabase = await createClient();
-  const claims = await supabase.auth
-    .getClaims()
-    .then((r) => r.data?.claims)
-    .catch(() => undefined);
-  if (claims?.sub) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", claims.sub)
-      .eq("active", true)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (data) {
-      return {
-        person: `staff:${claims.sub}`,
-        name: data.full_name,
-        admin: data.role === "admin",
-        reviewed: false,
-      };
-    }
-  }
-
+async function student(): Promise<Viewer["student"]> {
   const studentId = await currentStudentId();
   if (!studentId) return null;
   const { data, error } = await createAdminClient()
@@ -50,10 +32,39 @@ export async function viewer(): Promise<Viewer | null> {
   return {
     person: `student:${studentId}`,
     name: data.full_name,
-    admin: false,
     // Boys' photos show at once. Girls', and anyone with no gender on record,
     // wait for an admin.
     reviewed: data.gender !== "boy",
+  };
+}
+
+async function staff() {
+  const supabase = await createClient();
+  const claims = await supabase.auth
+    .getClaims()
+    .then((r) => r.data?.claims)
+    .catch(() => undefined);
+  if (!claims?.sub) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", claims.sub)
+    .eq("active", true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? { person: `staff:${claims.sub}`, admin: data.role === "admin" } : null;
+}
+
+/** A logged in student or team member. Null for a visitor, who can only look. */
+export async function viewer(): Promise<Viewer | null> {
+  const [team, pupil] = await Promise.all([staff(), student()]);
+  const person = pupil?.person ?? team?.person;
+  if (!person) return null;
+  return {
+    person,
+    admin: team?.admin ?? false,
+    ids: [team?.person, pupil?.person].filter((id): id is string => Boolean(id)),
+    student: pupil,
   };
 }
 
@@ -83,14 +94,14 @@ type Row = {
   gallery_reactions: { emoji: string; person: string }[];
 };
 
-function shape(row: Row, who: Viewer): Photo {
+function shape(row: Row, who: Viewer | null): Photo {
   const reactions: Record<string, number> = {};
   const mine: string[] = [];
   for (const r of row.gallery_reactions) {
     reactions[r.emoji] = (reactions[r.emoji] ?? 0) + 1;
-    if (r.person === who.person) mine.push(r.emoji);
+    if (r.person === who?.person) mine.push(r.emoji);
   }
-  const own = row.owner === who.person;
+  const own = who?.ids.includes(row.owner) ?? false;
   return {
     id: row.id,
     url: row.url,
@@ -101,14 +112,15 @@ function shape(row: Row, who: Viewer): Photo {
     createdAt: row.created_at,
     reactions,
     mine,
-    uploader: own ? "You" : who.admin ? row.owner_name : null,
-    canDelete: own || who.admin,
+    // Visitors never learn who uploaded a photo.
+    uploader: own ? "You" : who?.admin ? row.owner_name : null,
+    canDelete: own || (who?.admin ?? false),
   };
 }
 
 /** Newest live photos first. Pass the last photo's time to get the next page. */
 export async function livePhotos(
-  who: Viewer,
+  who: Viewer | null,
   { album, before }: { album?: string; before?: string } = {},
 ): Promise<Photo[]> {
   let query = createAdminClient()
@@ -125,7 +137,7 @@ export async function livePhotos(
 }
 
 /** One live photo, for a shared link. */
-export async function livePhoto(who: Viewer, id: string): Promise<Photo | null> {
+export async function livePhoto(who: Viewer | null, id: string): Promise<Photo | null> {
   const { data, error } = await createAdminClient()
     .from("gallery_photos")
     .select(COLUMNS)

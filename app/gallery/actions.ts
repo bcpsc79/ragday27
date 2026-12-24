@@ -6,22 +6,22 @@ import { deleteImage, pickedFile, uploadPhoto } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIGN_IN = "Sign in again, then retry.";
+const SIGN_IN = "Log in again, then retry.";
 
-export async function morePhotos(before: string, album?: string) {
+/** A page of photos: all of them or one folder's, from the newest or after `before`. */
+export async function morePhotos(before: string | null, album?: string) {
   const who = await viewer();
-  if (!who || Number.isNaN(Date.parse(before)) || (album && !UUID.test(album))) return [];
-  return livePhotos(who, { before, album });
+  if ((before && Number.isNaN(Date.parse(before))) || (album && !UUID.test(album))) return [];
+  return livePhotos(who, { before: before ?? undefined, album });
 }
 
 export type Uploaded = { ok: true; waiting: boolean } | { ok: false; message: string };
 
 export async function addPhoto(data: FormData): Promise<Uploaded> {
-  const who = await viewer();
-  if (!who) return { ok: false, message: SIGN_IN };
+  const who = (await viewer())?.student;
+  if (!who) return { ok: false, message: "Log in with your roll and ID number to add photos." };
   const file = pickedFile(data, "photo");
   if (!file) return { ok: false, message: "Pick a photo." };
-  const album = String(data.get("album") ?? "").trim().slice(0, 40);
 
   const saved = await uploadPhoto(file);
   if ("error" in saved) return { ok: false, message: saved.error as string };
@@ -30,7 +30,8 @@ export async function addPhoto(data: FormData): Promise<Uploaded> {
     p_owner: who.person,
     p_owner_name: who.name,
     p_status: who.reviewed ? "pending" : "live",
-    p_album: album,
+    // The database picks the folder: each student has one, named after them.
+    p_album: "",
     p_url: saved.url,
     p_thumb_url: saved.thumbUrl,
     p_width: saved.width,
@@ -89,7 +90,7 @@ export async function removePhoto(id: string): Promise<{ ok: boolean; message: s
   if (!who) return { ok: false, message: SIGN_IN };
   if (!UUID.test(id)) return { ok: false, message: "That photo is no longer here." };
   let query = createAdminClient().from("gallery_photos").delete().eq("id", id);
-  if (!who.admin) query = query.eq("owner", who.person);
+  if (!who.admin) query = query.in("owner", who.ids);
   const { data, error } = await query.select("url, thumb_url");
   if (error) return { ok: false, message: "Could not delete it. Try again." };
   if (!data?.length) return { ok: false, message: "That photo is no longer here." };

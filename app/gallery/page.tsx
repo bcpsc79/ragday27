@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Gallery } from "@/components/gallery/gallery";
 import { Footer } from "@/components/home/footer";
@@ -11,6 +10,7 @@ import type { Album, Photo } from "@/lib/gallery-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import "@/components/home/home.css";
 import "@/components/admin/admin.css";
+import "@/components/acorn/acorn.css";
 import "@/components/gallery/gallery.css";
 
 export const metadata: Metadata = {
@@ -24,17 +24,6 @@ const isId = (value?: string) => (value && /^[0-9a-f-]{36}$/i.test(value) ? valu
 
 async function Content({ searchParams }: { searchParams: Search }) {
   const who = await viewer();
-  if (!who) {
-    return (
-      <div className="rd-gallery__gate">
-        <h1>Gallery</h1>
-        <p>Photos are for the batch only. Sign in with your roll and ID number to see and add them.</p>
-        <Link className="rd-btn-primary" href="/student/login">
-          Student login
-        </Link>
-      </div>
-    );
-  }
 
   const search = await searchParams;
   const album = isId(search.album);
@@ -66,7 +55,9 @@ async function Content({ searchParams }: { searchParams: Search }) {
       albums={albums}
       album={album}
       linked={open}
-      reviewed={who.reviewed}
+      signedIn={Boolean(who)}
+      lyketKey={process.env.LYKET_PUBLIC_API ?? ""}
+      uploader={who?.student ? { reviewed: who.student.reviewed } : null}
       ready={ready}
     />
   );

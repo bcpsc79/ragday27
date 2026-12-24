@@ -27,7 +27,7 @@ export async function login(
     };
   }
   await startSession(result.studentId);
-  redirect("/student");
+  redirect(data.get("next") === "gallery" ? "/gallery" : "/student");
 }
 
 export async function logout() {

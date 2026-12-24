@@ -9,7 +9,7 @@ import {
 import { DigitBoxes } from "@/components/join/digit-boxes";
 import { login } from "@/app/student/actions";
 
-export function StudentLoginForm({ expired }: { expired: boolean }) {
+export function StudentLoginForm({ expired, next }: { expired: boolean; next?: string }) {
   const [state, action, pending] = useActionState(login, null);
   const [id, setId] = useState("");
 
@@ -31,8 +31,9 @@ export function StudentLoginForm({ expired }: { expired: boolean }) {
           onChange={setId}
         />
         <input type="hidden" name="student_id" value={id} />
+        <input type="hidden" name="next" value={next ?? ""} />
         <MozButton type="submit" disabled={pending}>
-          {pending ? "Checking" : "Open my page"}
+          {pending ? "Checking" : next === "gallery" ? "Open the gallery" : "Open my page"}
         </MozButton>
         {expired && !state && (
           <MozMessageBar heading="That link has expired">
