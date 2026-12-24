@@ -52,9 +52,9 @@ export async function studentUploader(): Promise<Viewer["student"]> {
   return {
     person: `student:${studentId}`,
     name: data.full_name,
-    // Boys' photos show at once. Girls', and anyone with no gender on record,
+    // Girls' photos show at once. Boys', and anyone with no gender on record,
     // wait for an admin.
-    reviewed: data.gender !== "boy",
+    reviewed: data.gender !== "girl",
   };
 }
 
