@@ -114,3 +114,7 @@ workflow**, and enter the release name shown by `ragday27-site status`.
 A push updates only the app. After changing a script, the service or the sudo
 rules, copy this folder to the server and run `bash install.sh` again. nginx
 files are installed only if missing, so edit those on the server.
+
+When the gallery becomes static, hearts move to Lyket (lyket.dev). The working
+client is in commit 47d1913 (`lib/lyket.ts`); `LYKET_PUBLIC_API` is already in
+the server env.

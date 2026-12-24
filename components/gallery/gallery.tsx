@@ -6,31 +6,23 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import { type Album, type Photo, REACTIONS } from "@/lib/gallery-shared";
-import { Upload } from "./upload";
+import type { Album, Photo } from "@/lib/gallery-shared";
 import { Viewer } from "./viewer";
 
 const PAGE = 40;
 
-/** Two columns on a phone, up to five on a wide screen. */
+/** Big photos: one column on a phone, two or three on wider screens. */
 function useColumns() {
-  const [columns, setColumns] = useState(2);
+  const [columns, setColumns] = useState(1);
   useEffect(() => {
     const fit = () =>
-      setColumns(Math.max(2, Math.min(5, Math.floor(window.innerWidth / 270))));
+      setColumns(window.innerWidth < 600 ? 1 : Math.max(2, Math.min(3, Math.floor(window.innerWidth / 440))));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
   return columns;
 }
-
-/** The emoji counts on a tile. Hearts live in Lyket and show in the viewer. */
-const counts = (photo: Photo) =>
-  Object.entries(photo.reactions)
-    .filter(([emoji]) => emoji !== REACTIONS[0])
-    .map(([emoji, n]) => `${emoji} ${n}`)
-    .join("  ");
 
 /**
  * Each photo goes to the shortest column so far. Unlike CSS columns, newer
@@ -61,7 +53,13 @@ export function Masonry({ photos, onOpen }: { photos: Photo[]; onOpen: (photo: P
               aria-label={`Open photo${photo.album ? ` from ${photo.album.name}’s folder` : ""}`}
             >
               <img src={photo.thumb} alt="" width={photo.width} height={photo.height} loading="lazy" />
-              {counts(photo) && <span className="rd-gallery__count">{counts(photo)}</span>}
+              {Object.keys(photo.reactions).length > 0 && (
+                <span className="rd-gallery__count">
+                  {Object.entries(photo.reactions)
+                    .map(([emoji, n]) => `${emoji} ${n}`)
+                    .join("  ")}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -76,8 +74,6 @@ export function Gallery({
   album,
   linked,
   signedIn,
-  uploader,
-  lyketKey,
   ready,
 }: {
   initial: Photo[];
@@ -85,10 +81,7 @@ export function Gallery({
   album?: string;
   linked: Photo | null;
   signedIn: boolean;
-  /** Set for a logged in student. */
-  uploader: { reviewed: boolean } | null;
   ready: boolean;
-  lyketKey: string;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState(initial);
@@ -183,14 +176,6 @@ export function Gallery({
     <>
       <div className="rd-gallery__head">
         <h1>Gallery</h1>
-        {ready &&
-          (uploader ? (
-            <Upload reviewed={uploader.reviewed} onDone={() => router.refresh()} />
-          ) : (
-            <Link className="rd-btn-primary rd-gallery__add" href="/student/login?next=gallery">
-              Log in to add photos
-            </Link>
-          ))}
       </div>
 
       {albums.length > 0 && (
@@ -217,7 +202,7 @@ export function Gallery({
       )}
 
       {list.length === 0 ? (
-        <p>No photos here yet. Add the first one.</p>
+        <p>No photos here yet.</p>
       ) : (
         <Masonry photos={list} onOpen={(p) => open(p.id)} />
       )}
@@ -233,7 +218,7 @@ export function Gallery({
       </div>
 
       {openId && (
-        <Viewer photos={list} id={openId} signedIn={signedIn} lyketKey={lyketKey} onOpen={open} onChange={change} />
+        <Viewer photos={list} id={openId} signedIn={signedIn} onOpen={open} onChange={change} />
       )}
 
       <p className="rd-gallery__credit">

@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { StudentUpload } from "@/components/gallery/student-upload";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Spinner } from "@/components/spinner";
 import { StudentPortal } from "@/components/student/portal";
+import { galleryReady, studentUploader } from "@/lib/gallery";
 import { loadPortal, currentStudentId } from "@/lib/student";
 import "@/components/home/home.css";
 import "@/components/acorn/acorn.css";
 import "@/components/admin/admin.css";
 import "@/components/join/join.css";
 import "@/components/student/student.css";
+import "@/components/gallery/gallery.css";
 
 export const metadata: Metadata = {
   title: "My page - Rag Day 27",
@@ -22,7 +25,13 @@ async function Portal() {
   if (!studentId) redirect("/student/login");
   const portal = await loadPortal(studentId);
   if (!portal) redirect("/student/login");
-  return <StudentPortal portal={portal} />;
+  const [uploader, ready] = await Promise.all([studentUploader(), galleryReady()]);
+  return (
+    <>
+      <StudentPortal portal={portal} />
+      {uploader && ready && <StudentUpload reviewed={uploader.reviewed} />}
+    </>
+  );
 }
 
 export default function Page() {

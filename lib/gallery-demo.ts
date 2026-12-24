@@ -11,7 +11,8 @@ const SIZES = [
 export const DEMO_PHOTOS: Photo[] = SIZES.map(([width, height], i) => ({
   id: `demo-${i + 1}`,
   url: `/rd/gallery-demo/${i + 1}.avif`,
-  thumb: `/rd/gallery-demo/${i + 1}-s.avif`,
+  // The grid shows photos large, so the samples use the full file.
+  thumb: `/rd/gallery-demo/${i + 1}.avif`,
   width,
   height,
   album: { id: "demo", name: "Sample photos" },

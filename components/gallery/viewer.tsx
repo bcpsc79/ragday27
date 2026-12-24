@@ -16,7 +16,6 @@ import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { morePhotos, react, removePhoto, report } from "@/app/gallery/actions";
 import { type Photo, REACTIONS } from "@/lib/gallery-shared";
-import { type Likes, likes } from "@/lib/lyket";
 
 const PAGE = 40;
 
@@ -67,58 +66,16 @@ function useFolder(grid: Photo[], id: string) {
   return { photos, load, update };
 }
 
-/** Lyket's count for the open photo. Null until it answers. */
-function useHeart(key: string, id: string | undefined) {
-  const [state, setState] = useState<(Likes & { id: string }) | null>(null);
-  const busy = useRef(false);
-
-  useEffect(() => {
-    if (!key || !id) return;
-    let live = true;
-    // A short wait, so swiping past photos does not call for each one.
-    const timer = setTimeout(() => {
-      likes(key, id).then(
-        (next) => live && setState({ ...next, id }),
-        () => {},
-      );
-    }, 300);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [key, id]);
-
-  const heart = state && state.id === id ? state : null;
-
-  const press = async () => {
-    if (!heart || busy.current) return;
-    busy.current = true;
-    setState({ ...heart, liked: !heart.liked, total: heart.total + (heart.liked ? -1 : 1) });
-    try {
-      const next = await likes(key, heart.id, true);
-      setState((now) => (now?.id === heart.id ? { ...next, id: heart.id } : now));
-    } catch {
-      setState((now) => (now?.id === heart.id ? heart : now));
-    } finally {
-      busy.current = false;
-    }
-  };
-
-  return { heart, press };
-}
-
 export function Viewer({
   photos: grid,
   id,
   signedIn,
-  lyketKey,
   onOpen,
   onChange,
 }: {
   photos: Photo[];
   id: string;
   signedIn: boolean;
-  lyketKey: string;
   onOpen: (id: string | null) => void;
   onChange: (id: string, next: Photo | null) => void;
 }) {
@@ -146,8 +103,6 @@ export function Viewer({
     [photos],
   );
 
-  const { heart, press } = useHeart(lyketKey, photo?.demo ? undefined : photo?.id);
-
   useEffect(() => {
     setNote("");
     if (index >= photos.length - 5) load();
@@ -156,7 +111,8 @@ export function Viewer({
   if (!photo) return null;
 
   const toggle = async (emoji: string) => {
-    if (!signedIn) return setNote("login");
+    // Anyone may give a heart; the other reactions need a login.
+    if (!signedIn && !photo.demo && emoji !== REACTIONS[0]) return setNote("login");
     const on = !photo.mine.includes(emoji);
     const count = (photo.reactions[emoji] ?? 0) + (on ? 1 : -1);
     const reactions = { ...photo.reactions, [emoji]: count };
@@ -166,6 +122,8 @@ export function Viewer({
       reactions,
       mine: on ? [...photo.mine, emoji] : photo.mine.filter((e) => e !== emoji),
     });
+    // Sample photos are not in the database, so theirs stay on this screen.
+    if (photo.demo) return;
     const ok = await react(photo.id, emoji, on).catch(() => false);
     if (!ok) {
       change(photo.id, photo);
@@ -190,14 +148,8 @@ export function Viewer({
           note || photo.album?.name
         )}
       </p>
-      {!photo.demo && (
-        <div className="rd-viewer__actions">
-          <button type="button" aria-label="Like" aria-pressed={heart?.liked ?? false} onClick={press}>
-            <span>{REACTIONS[0]}</span>
-            {heart?.total || ""}
-          </button>
-          {/* The first one, the heart, is Lyket's button above. */}
-          {REACTIONS.slice(1).map((emoji) => (
+      <div className="rd-viewer__actions">
+          {REACTIONS.map((emoji) => (
             <button type="button" key={emoji} aria-pressed={photo.mine.includes(emoji)} onClick={() => toggle(emoji)}>
               <span>{emoji}</span>
               {photo.reactions[emoji] ?? ""}
@@ -208,14 +160,13 @@ export function Viewer({
               Delete
             </button>
           ) : (
-            signedIn && (
+            signedIn && !photo.demo && (
               <button type="button" onClick={() => take(report, "Report this photo? It is hidden until an admin checks it.")}>
                 Report
               </button>
             )
           )}
-        </div>
-      )}
+      </div>
     </div>
   );
 

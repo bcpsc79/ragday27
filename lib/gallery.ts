@@ -1,8 +1,27 @@
 import "server-only";
+import { cookies } from "next/headers";
 import type { Photo } from "./gallery-shared";
 import { currentStudentId } from "./student";
 import { createAdminClient } from "./supabase/admin";
 import { createClient } from "./supabase/server";
+
+/** A visitor's random id, so their heart counts once and can be taken back. */
+export async function guest(create = false): Promise<string | null> {
+  const jar = await cookies();
+  let id = jar.get("rd_guest")?.value;
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) {
+    if (!create) return null;
+    id = crypto.randomUUID();
+    jar.set("rd_guest", id, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 365,
+      path: "/",
+    });
+  }
+  return `guest:${id}`;
+}
 
 export type Viewer = {
   /** Value stored as the owner of a reaction or report. */
@@ -19,7 +38,7 @@ export type Viewer = {
   } | null;
 };
 
-async function student(): Promise<Viewer["student"]> {
+export async function studentUploader(): Promise<Viewer["student"]> {
   const studentId = await currentStudentId();
   if (!studentId) return null;
   const { data, error } = await createAdminClient()
@@ -57,7 +76,7 @@ async function staff() {
 
 /** A logged in student or team member. Null for a visitor, who can only look. */
 export async function viewer(): Promise<Viewer | null> {
-  const [team, pupil] = await Promise.all([staff(), student()]);
+  const [team, pupil] = await Promise.all([staff(), studentUploader()]);
   const person = pupil?.person ?? team?.person;
   if (!person) return null;
   return {
@@ -94,12 +113,12 @@ type Row = {
   gallery_reactions: { emoji: string; person: string }[];
 };
 
-function shape(row: Row, who: Viewer | null): Photo {
+function shape(row: Row, who: Viewer | null, visitor: string | null): Photo {
   const reactions: Record<string, number> = {};
   const mine: string[] = [];
   for (const r of row.gallery_reactions) {
     reactions[r.emoji] = (reactions[r.emoji] ?? 0) + 1;
-    if (r.person === who?.person) mine.push(r.emoji);
+    if (r.person === (who?.person ?? visitor)) mine.push(r.emoji);
   }
   const own = who?.ids.includes(row.owner) ?? false;
   return {
@@ -133,7 +152,8 @@ export async function livePhotos(
   if (before) query = query.lt("created_at", before);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data as unknown as Row[]).map((row) => shape(row, who));
+  const visitor = who ? null : await guest();
+  return (data as unknown as Row[]).map((row) => shape(row, who, visitor));
 }
 
 /** One live photo, for a shared link. */
@@ -145,5 +165,5 @@ export async function livePhoto(who: Viewer | null, id: string): Promise<Photo |
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? shape(data as unknown as Row, who) : null;
+  return data ? shape(data as unknown as Row, who, who ? null : await guest()) : null;
 }

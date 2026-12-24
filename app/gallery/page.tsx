@@ -56,8 +56,6 @@ async function Content({ searchParams }: { searchParams: Search }) {
       album={album}
       linked={open}
       signedIn={Boolean(who)}
-      lyketKey={process.env.LYKET_PUBLIC_API ?? ""}
-      uploader={who?.student ? { reviewed: who.student.reviewed } : null}
       ready={ready}
     />
   );

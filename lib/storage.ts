@@ -151,7 +151,7 @@ export async function uploadPhoto(file: File) {
   let full, thumb;
   try {
     full = await resize(2560, 65);
-    thumb = await resize(600, 60);
+    thumb = await resize(1200, 60);
   } catch (error) {
     console.error("Photo resize failed", error);
     return { error: "That photo can’t be read. Pick another one." };
