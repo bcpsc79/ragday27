@@ -45,9 +45,11 @@ To put the site on a server, follow `deploy/SERVER.md`.
    It counts only after the manager presses **Confirm** on their own **Money**
    page. Money handed back is recorded there with a minus, and the manager
    confirms that too. A hand over nobody has confirmed yet can be deleted.
-7. A manager records what they spent on **Expenses**, with a receipt photo. It
-   counts at once. Only the admin can void a mistake, with a reason. A voided
-   expense stays on the public list, crossed out, and stops counting.
+7. A manager records what they spent on **Expenses**, with a receipt photo if
+   there is one. It counts at once. Only the admin can **Edit** a saved expense
+   or add its voucher later with **Add voucher**. The admin can also void a
+   mistake, with a reason. A voided expense stays on the public list, crossed
+   out, and stops counting.
 8. If a manager's cash does not match the records, the admin counts it and uses
    **Correct a balance** on **Money**. A reason is required. It counts at once
    and is listed publicly under Corrections.
@@ -61,8 +63,8 @@ Payments are checked by a person. The site is not connected to bKash.
 
 Anyone on the team can add a receipt photo to an expense and set their own
 picture on **Photo**. A photo's address is long and random, but anyone who has
-it can open it. Every expense needs a receipt photo, and expenses are never
-deleted, so receipts stay.
+it can open it. When the admin changes or removes a voucher, the old photo is
+deleted.
 
 The homepage section **Meet the Crew** shows names and pictures of accounts that
 are switched on: everyone on a phone, the first three on a computer. People with

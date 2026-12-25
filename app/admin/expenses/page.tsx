@@ -1,5 +1,6 @@
 import { voidExpense } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
+import { ExpenseEditor } from "@/components/admin/expense-editor";
 import { ExpenseForm } from "@/components/admin/expense-form";
 import { ImageViewer } from "@/components/image-viewer";
 import { Table, Tag, unwrap } from "@/components/admin/parts";
@@ -47,7 +48,7 @@ export default async function Expenses() {
       <h1>Expenses</h1>
       <p>
         {admin
-          ? "An expense counts as soon as it is added. Add the receipt photo if there is one. A mistake is voided with a reason. It stays on the public list, crossed out."
+          ? "An expense counts as soon as it is added. Add the receipt photo now or later. Edit fixes a mistake. Void stops an expense from counting and keeps it on the public list, crossed out, with the reason."
           : "An expense counts as soon as you add it. Add the receipt photo if there is one. If you made a mistake, ask the admin to void it, then add it again."}
       </p>
       <ExpenseForm today={today} managers={managers} />
@@ -97,22 +98,25 @@ export default async function Expenses() {
               ...(admin
                 ? [
                     voided ? null : (
-                      <ActionForm action={voidExpense} key="void">
-                        <input type="hidden" name="id" value={expense.id} />
-                        <input
-                          name="reason"
-                          maxLength={200}
-                          aria-label="Reason"
-                          placeholder="Why void it?"
-                          required
-                        />
-                        <button
-                          className="rd-admin-button"
-                          data-confirm={`Void “${expense.title}”? It will stop counting and stay on the public list.`}
-                        >
-                          Void
-                        </button>
-                      </ActionForm>
+                      <div key="actions">
+                        <ExpenseEditor expense={expense} />
+                        <ActionForm action={voidExpense}>
+                          <input type="hidden" name="id" value={expense.id} />
+                          <input
+                            name="reason"
+                            maxLength={200}
+                            aria-label="Reason"
+                            placeholder="Why void it?"
+                            required
+                          />
+                          <button
+                            className="rd-admin-button"
+                            data-confirm={`Void “${expense.title}”? It will stop counting and stay on the public list.`}
+                          >
+                            Void
+                          </button>
+                        </ActionForm>
+                      </div>
                     ),
                   ]
                 : []),

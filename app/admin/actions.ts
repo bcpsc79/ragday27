@@ -37,16 +37,23 @@ function finish(
   return { ok: true, message };
 }
 
-export async function addExpense(data: FormData): Promise<Result> {
-  const { supabase, staff } = await requireStaff();
+/** The fields an expense has when it is added and when it is edited. */
+function expenseFields(data: FormData) {
   const title = text(data, "title");
   const category = text(data, "category");
   const amount = whole(data, "amount");
-  const spentOn = text(data, "spent_on");
-  if (!title) return fail("Say what the money was spent on.");
-  if (!CATEGORIES.includes(category)) return fail("Pick a category.");
-  if (!(amount > 0)) return fail("Amount must be a whole number above 0.");
-  if (!spentOn) return fail("Pick the date.");
+  const spent_on = text(data, "spent_on");
+  if (!title) return { error: "Say what the money was spent on." };
+  if (!CATEGORIES.includes(category)) return { error: "Pick a category." };
+  if (!(amount > 0)) return { error: "Amount must be a whole number above 0." };
+  if (!spent_on) return { error: "Pick the date." };
+  return { fields: { title, category, amount, spent_on } };
+}
+
+export async function addExpense(data: FormData): Promise<Result> {
+  const { supabase, staff } = await requireStaff();
+  const { fields, error: problem } = expenseFields(data);
+  if (!fields) return fail(problem);
 
   const photo = pickedFile(data, "receipt");
   let receipt: string | null = null;
@@ -85,10 +92,7 @@ export async function addExpense(data: FormData): Promise<Result> {
     await supabase
       .from("expenses")
       .insert({
-        title,
-        category,
-        amount,
-        spent_on: spentOn,
+        ...fields,
         receipt_url: receipt,
         manager_id: owner,
       })
@@ -96,6 +100,69 @@ export async function addExpense(data: FormData): Promise<Result> {
     "Expense added.",
   );
   if (!saved.ok) await discardReceipt();
+  return saved;
+}
+
+/** The admin fixes a saved expense. A voided one stays as it is. */
+export async function updateExpense(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const { fields, error: problem } = expenseFields(data);
+  if (!fields) return fail(problem);
+  return finish(
+    await supabase
+      .from("expenses")
+      .update(fields)
+      .eq("id", text(data, "id"))
+      .is("voided_at", null)
+      .select("id"),
+    "Saved.",
+  );
+}
+
+/** The admin adds, changes or removes the voucher photo of a saved expense. */
+export async function setVoucher(data: FormData): Promise<Result> {
+  const { supabase } = await requireAdmin();
+  const id = text(data, "id");
+  const remove = text(data, "remove") === "yes";
+  const photo = remove ? null : pickedFile(data, "receipt");
+  if (!remove && !photo) return fail("Pick a photo.");
+
+  const { data: before, error } = await supabase
+    .from("expenses")
+    .select("receipt_url")
+    .eq("id", id)
+    .is("voided_at", null)
+    .maybeSingle();
+  if (error) return fail(error.message);
+  if (!before) return fail("Nothing changed. Reload the page.");
+
+  let receipt: string | null = null;
+  if (photo) {
+    const upload = await uploadImage(photo, "receipts");
+    if ("error" in upload) return fail(upload.error);
+    receipt = upload.url;
+  }
+  const saved = finish(
+    await supabase
+      .from("expenses")
+      .update({ receipt_url: receipt })
+      .eq("id", id)
+      .is("voided_at", null)
+      .select("id"),
+    remove ? "Voucher removed." : "Voucher saved.",
+  );
+  if (!saved.ok) {
+    await deleteImage(receipt, "receipts");
+    return saved;
+  }
+  // The old photo goes too, unless another expense still shows it.
+  if (before.receipt_url) {
+    const { count, error: unsure } = await supabase
+      .from("expenses")
+      .select("id", { count: "exact", head: true })
+      .eq("receipt_url", before.receipt_url);
+    if (!unsure && count === 0) await deleteImage(before.receipt_url, "receipts");
+  }
   return saved;
 }
 

@@ -12,11 +12,14 @@ import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "@/lib/images";
 export function ActionForm({
   action,
   reset = false,
+  onDone,
   className = "rd-admin-inline",
   children,
 }: {
   action: (data: FormData) => Promise<Result>;
   reset?: boolean;
+  /** Runs after the action succeeds, for example to close the form. */
+  onDone?: () => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -44,6 +47,7 @@ export function ActionForm({
         const answer = await action(data);
         setResult(answer);
         if (answer.ok && reset) form.reset();
+        if (answer.ok) onDone?.();
       } catch {
         setResult({ ok: false, message: "Something went wrong. Try again." });
       }

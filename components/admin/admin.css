@@ -386,6 +386,41 @@
   margin-top: 0.5rem;
 }
 
+/* Edit and voucher forms inside the expense table */
+.rd-page .rd-expense-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.rd-page .rd-expense-editor {
+  margin-bottom: 0.75rem;
+}
+
+.rd-page .rd-expense-editor label {
+  display: grid;
+  gap: 0.25rem;
+  inline-size: 100%;
+}
+
+.rd-page .rd-expense-editor input,
+.rd-page .rd-expense-editor select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 14rem;
+}
+
+.rd-page .rd-expense-editor select {
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  font: inherit;
+  line-height: 1.3;
+}
+
 /* Inline order size editor */
 .rd-page .rd-order-editor {
   margin-top: 0.5rem;
