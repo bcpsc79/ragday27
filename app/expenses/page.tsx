@@ -100,27 +100,6 @@ async function Ledger() {
         </>
       )}
 
-      {!transfers.error && (transfers.data as Transfer[]).length > 0 && (
-        <>
-          <h2>Money transfers</h2>
-          <p>Cash passed from one person on the team to another.</p>
-          <Table
-            empty=""
-            head={["Date", "From", "To", "Amount", "Note"]}
-            rows={(transfers.data as Transfer[]).map((row) => ({
-              key: row.id,
-              cells: [
-                day(row.made_on),
-                row.from_name,
-                row.to_name,
-                taka(row.amount),
-                row.note,
-              ],
-            }))}
-          />
-        </>
-      )}
-
       <h2>What it was spent on</h2>
       <Table
         empty="Nothing spent yet."
@@ -174,6 +153,27 @@ async function Ledger() {
             rows={(corrections.data as Correction[]).map((row) => ({
               key: row.id,
               cells: [day(row.made_on), row.name, taka(row.amount), row.note],
+            }))}
+          />
+        </>
+      )}
+
+      {!transfers.error && (transfers.data as Transfer[]).length > 0 && (
+        <>
+          <h2>Money transfers</h2>
+          <p>Cash passed from one person on the team to another.</p>
+          <Table
+            empty=""
+            head={["Date", "From", "To", "Amount", "Note"]}
+            rows={(transfers.data as Transfer[]).map((row) => ({
+              key: row.id,
+              cells: [
+                day(row.made_on),
+                row.from_name,
+                row.to_name,
+                taka(row.amount),
+                row.note,
+              ],
             }))}
           />
         </>
