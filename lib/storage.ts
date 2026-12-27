@@ -4,6 +4,20 @@ import { Client } from "minio";
 import sharp from "sharp";
 import { IMAGE_TOO_BIG, MAX_IMAGE_BYTES } from "./images";
 
+// Photo work is the heaviest thing this small app does, so memory is kept low:
+// one thread per photo, nothing cached, and one photo at a time (see inTurn).
+sharp.cache(false);
+sharp.concurrency(1);
+
+let lastJob: Promise<unknown> = Promise.resolve();
+
+/** Runs photo jobs one after another, however many people upload at once. */
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const result = lastJob.then(job);
+  lastJob = result.catch(() => {});
+  return result;
+}
+
 // Photos are kept in MinIO on the server. The database stores only their public
 // address, which nginx serves from the bucket. See deploy/SERVER.md.
 
@@ -82,7 +96,8 @@ export async function uploadImage(
   // Product pictures show on the join page, so they are made smaller too.
   if (folder === "avatars" || folder === "products") {
     try {
-      bytes = await portrait(bytes);
+      const original = bytes;
+      bytes = await inTurn(() => portrait(original));
     } catch (error) {
       console.error("Photo resize failed", error);
       return { error: "That photo can’t be read. Pick another one." };
@@ -150,8 +165,10 @@ export async function uploadPhoto(file: File) {
 
   let full, thumb;
   try {
-    full = await resize(2560, 65);
-    thumb = await resize(1200, 60);
+    [full, thumb] = await inTurn(async () => [
+      await resize(2560, 65),
+      await resize(1200, 60),
+    ]);
   } catch (error) {
     console.error("Photo resize failed", error);
     return { error: "That photo can’t be read. Pick another one." };

@@ -70,7 +70,12 @@ workflow in GitHub and delete the repository secrets.
 ```bash
 ragday27-site status
 journalctl -u 'ragday27@*' -n 100 --no-pager
+journalctl -u ragday27-health -n 50 --no-pager   # automatic restarts
 ```
+
+`ragday27-health.timer` checks the live app every minute and restarts it if it
+gives no answer three times in a row. At 800 MB the app is killed and starts
+again by itself.
 
 To go back to an earlier build: GitHub, **Actions**, **Deploy to VPS**, **Run
 workflow**, and enter the release name shown by `ragday27-site status`.

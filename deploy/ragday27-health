@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Installed as /usr/local/sbin/ragday27-health and run by root every minute from
+# ragday27-health.timer. Restarts the live app when it is running but gives no
+# answer three times in a row. Any answer counts, even an error page, so a
+# database problem does not cause restarts. Touches nothing but ragday27.
+set -euo pipefail
+
+APP=/srv/ragday27
+UPSTREAM=/etc/nginx/conf.d/ragday27_upstream.conf
+
+live_port() {
+  grep -oE '127\.0\.0\.1:302[78]' "$UPSTREAM" | cut -d: -f2
+}
+
+# Leave the app alone while it is switched off, stopped or being deployed.
+watched() {
+  [ ! -e "$APP/shared/off" ] || return 1
+  systemctl is-active --quiet "ragday27@$1" || return 1
+  flock -n "$APP/slots/.lock" true
+}
+
+port=$(live_port)
+watched "$port" || exit 0
+for try in 1 2 3; do
+  if curl -s -o /dev/null --max-time 10 "http://127.0.0.1:$port/"; then exit 0; fi
+  [ "$try" -eq 3 ] || sleep 5
+done
+
+if [ "$(live_port)" != "$port" ] || ! watched "$port"; then exit 0; fi
+echo "ragday27@$port does not answer, restarting it"
+systemctl restart "ragday27@$port"

@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart Rag Day 27 if it stops answering
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ragday27-health

@@ -37,11 +37,12 @@ install -d -o root -g ragday27 -m 750 "$APP/shared"
 [ -e "$APP/shared/env" ] || install -o root -g ragday27 -m 640 /dev/null "$APP/shared/env"
 
 install -m 755 ragday27-deploy /usr/local/bin/ragday27-deploy
-install -m 755 ragday27-switch ragday27-site /usr/local/sbin/
-install -m 644 ragday27@.service /etc/systemd/system/
+install -m 755 ragday27-switch ragday27-site ragday27-health /usr/local/sbin/
+install -m 644 ragday27@.service ragday27-health.service ragday27-health.timer /etc/systemd/system/
 visudo -c -q -f sudoers
 install -m 440 sudoers /etc/sudoers.d/ragday27
 systemctl daemon-reload
+systemctl enable --now --quiet ragday27-health.timer
 
 # nginx is shared: if the new files are rejected, take them out again.
 added=()

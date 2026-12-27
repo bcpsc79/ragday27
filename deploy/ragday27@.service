@@ -8,6 +8,8 @@ User=ragday27
 Group=ragday27
 WorkingDirectory=/srv/ragday27/slots/%i
 Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=%i
+# Fewer memory pools, so memory used for photos is given back.
+Environment=MALLOC_ARENA_MAX=2
 EnvironmentFile=/srv/ragday27/shared/env
 ExecStart=/usr/bin/node server.js
 Restart=always
@@ -20,8 +22,10 @@ SuccessExitStatus=143
 # core or 800 MB, and is stopped first if memory runs out.
 CPUWeight=50
 CPUQuota=100%
-MemoryHigh=600M
+# There is no MemoryHigh on purpose: above it Linux slows the app to a standstill
+# instead of stopping it. At MemoryMax it is killed and starts again in seconds.
 MemoryMax=800M
+MemorySwapMax=0
 TasksMax=200
 OOMScoreAdjust=500
 
