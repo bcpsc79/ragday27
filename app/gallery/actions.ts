@@ -1,6 +1,6 @@
 "use server";
 
-import { guest, livePhotos, viewer } from "@/lib/gallery";
+import { guest, livePhotos, shuffledPhotos, viewer } from "@/lib/gallery";
 import { HEART } from "@/lib/gallery-shared";
 import { deleteImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,10 +8,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGN_IN = "Log in again, then retry.";
 
-/** The next page of photos: all of them or one folder's. */
-export async function morePhotos(offset: number, album?: string) {
+/** The next page of photos: one folder's, all mixed by a seed, or all folder by folder. */
+export async function morePhotos(offset: number, { album, seed }: { album?: string; seed?: number }) {
   const who = await viewer();
   if (!Number.isSafeInteger(offset) || offset < 0 || (album && !UUID.test(album))) return [];
+  if (seed !== undefined) return Number.isSafeInteger(seed) ? shuffledPhotos(who, seed, offset) : [];
   return livePhotos(who, { offset, album });
 }
 

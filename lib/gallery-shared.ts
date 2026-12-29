@@ -17,7 +17,6 @@ export type Photo = {
   mine: string[];
   /** Filled in only for the uploader ("You") and admins. */
   uploader: string | null;
-  canDelete: boolean;
   /** A sample picture, not an upload: nothing to react to or remove. */
   demo?: boolean;
 };
@@ -30,5 +29,8 @@ export type OwnPhoto = {
   caption: string;
   status: "pending" | "live" | "hidden";
 };
+
+/** All photos mixed, all photos folder by folder, the folder covers, or one folder. */
+export type GalleryView = "shuffled" | "one-by-one" | "albums" | "album";
 
 export type Album = { id: string; name: string; photos: number; cover: string };

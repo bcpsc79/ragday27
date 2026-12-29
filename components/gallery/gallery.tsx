@@ -6,11 +6,17 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import { type Album, HEART, type Photo } from "@/lib/gallery-shared";
+import { type Album, type GalleryView, HEART, type Photo } from "@/lib/gallery-shared";
 import { HeartIcon } from "./heart";
 import { Viewer } from "./viewer";
 
 const PAGE = 40;
+
+const VIEWS: { view: GalleryView; label: string; href: string }[] = [
+  { view: "shuffled", label: "Shuffled", href: "/gallery" },
+  { view: "one-by-one", label: "One by one", href: "/gallery?view=one-by-one" },
+  { view: "albums", label: "Albums", href: "/gallery?view=albums" },
+];
 
 /** Big photos: one column on a phone, two or three on wider screens. */
 function useColumns() {
@@ -72,7 +78,8 @@ export function Gallery({
   initial,
   albums,
   album,
-  folders,
+  view,
+  seed: firstSeed,
   linked,
   signedIn,
   ready,
@@ -80,14 +87,18 @@ export function Gallery({
   initial: Photo[];
   albums: Album[];
   album?: string;
-  /** Show the folders instead of the photos. */
-  folders: boolean;
+  view: GalleryView;
+  /** The order of the shuffled view. */
+  seed?: number;
   linked: Photo | null;
   signedIn: boolean;
   ready: boolean;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState(initial);
+  // Kept from the first render: a refresh makes a new seed, which would mix up
+  // what is already on screen.
+  const [seed] = useState(firstSeed);
   const [done, setDone] = useState(initial.length < PAGE);
   const [failed, setFailed] = useState(false);
   const [openId, setOpenId] = useState<string | null>(linked?.id ?? null);
@@ -100,18 +111,20 @@ export function Gallery({
     setPhotos((old) => {
       // The first real upload replaces the samples.
       const kept = initial.some((p) => !p.demo) ? old.filter((p) => !p.demo) : old;
+      // A refreshed first page of the shuffled view is a different mix, not new photos.
+      if (view === "shuffled" && kept.length) return kept;
       const known = new Set(kept.map((p) => p.id));
       const added = initial.filter((p) => !known.has(p.id));
       return added.length ? [...added, ...kept] : kept;
     });
-  }, [initial]);
+  }, [initial, view]);
 
   const more = useCallback(async () => {
     if (busy.current || done || !photos.length) return;
     busy.current = true;
     setFailed(false);
     try {
-      const next = await morePhotos(photos.length, album);
+      const next = await morePhotos(photos.length, { album, seed });
       if (next.length < PAGE) setDone(true);
       setPhotos((old) => [...old, ...next.filter((n) => !old.some((o) => o.id === n.id))]);
     } catch {
@@ -119,7 +132,7 @@ export function Gallery({
     } finally {
       busy.current = false;
     }
-  }, [photos, done, album]);
+  }, [photos, done, album, seed]);
 
   useEffect(() => {
     const mark = end.current;
@@ -165,16 +178,18 @@ export function Gallery({
     return () => window.removeEventListener("popstate", back);
   }, []);
 
-  // The feed keeps a folder's photos together; each run gets one title.
+  // The feed keeps a folder's photos together; each run gets one title. The
+  // shuffled view is one untitled group.
   const groups: { id: string; name: string; photos: Photo[] }[] = [];
   for (const photo of photos) {
-    const id = photo.album?.id ?? "";
-    if (groups.at(-1)?.id !== id) groups.push({ id, name: photo.album?.name ?? "", photos: [] });
+    const id = view === "shuffled" ? "" : (photo.album?.id ?? "");
+    if (groups.at(-1)?.id !== id) groups.push({ id, name: id && (photo.album?.name ?? ""), photos: [] });
     groups.at(-1)!.photos.push(photo);
   }
 
-  // A shared link may point at a photo further down than what is loaded.
-  const list = shared && !photos.some((p) => p.id === shared.id) ? [shared, ...photos] : photos;
+  // A shared link may point at a photo further down than what is loaded, so it
+  // goes first, and stays there when the grid reaches it.
+  const list = shared ? [shared, ...photos.filter((p) => p.id !== shared.id)] : photos;
 
   const change = (id: string, next: Photo | null) => {
     setPhotos((old) => old.flatMap((p) => (p.id !== id ? [p] : next ? [next] : [])));
@@ -186,9 +201,13 @@ export function Gallery({
     <>
       <div className="rd-gallery__head">
         <h1>Gallery</h1>
-        <Link className="rd-btn-primary" href={folders ? "/gallery" : "/gallery?view=albums"}>
-          {folders ? "All photos" : "Albums"}
-        </Link>
+        <nav className="rd-gallery__views" aria-label="Gallery views">
+          {VIEWS.filter((v) => v.view !== view).map((v) => (
+            <Link className="rd-btn-primary" href={v.href} key={v.view}>
+              {v.label}
+            </Link>
+          ))}
+        </nav>
       </div>
 
       {list.some((p) => p.demo) && (
@@ -199,7 +218,7 @@ export function Gallery({
         </p>
       )}
 
-      {folders ? (
+      {view === "albums" ? (
         <ul className="rd-gallery__folders">
           {(albums.length
             ? albums.map((a) => ({ ...a, href: `/gallery?album=${a.id}` }))
@@ -218,7 +237,7 @@ export function Gallery({
           {photos.length === 0 && <p>No photos here yet.</p>}
           {groups.map((group) => (
             <section key={group.photos[0].id}>
-              <h2 className="rd-gallery__title">{group.name}</h2>
+              {group.name && <h2 className="rd-gallery__title">{group.name}</h2>}
               <Masonry photos={group.photos} onOpen={(p) => open(p.id)} />
             </section>
           ))}
@@ -235,7 +254,14 @@ export function Gallery({
       )}
 
       {openId && (
-        <Viewer photos={list} id={openId} signedIn={signedIn} onOpen={open} onChange={change} />
+        <Viewer
+          photos={list}
+          id={openId}
+          signedIn={signedIn}
+          onOpen={open}
+          onChange={change}
+          onMore={more}
+        />
       )}
 
       <p className="rd-gallery__credit">

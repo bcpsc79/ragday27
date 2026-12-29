@@ -1,12 +1,13 @@
+import { randomInt } from "node:crypto";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Gallery } from "@/components/gallery/gallery";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Spinner } from "@/components/spinner";
-import { galleryReady, livePhoto, livePhotos, viewer } from "@/lib/gallery";
+import { galleryReady, livePhoto, livePhotos, shuffledPhotos, viewer } from "@/lib/gallery";
 import { DEMO_PHOTOS } from "@/lib/gallery-demo";
-import type { Album, Photo } from "@/lib/gallery-shared";
+import type { Album, GalleryView, Photo } from "@/lib/gallery-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import "@/components/home/home.css";
 import "@/components/admin/admin.css";
@@ -28,14 +29,20 @@ async function Content({ searchParams }: { searchParams: Search }) {
   const search = await searchParams;
   const album = isId(search.album);
   const linked = isId(search.p);
-  const folders = search.view === "albums";
+  const view: GalleryView = album
+    ? "album"
+    : search.view === "albums" || search.view === "one-by-one"
+      ? search.view
+      : "shuffled";
+  // A new mix on every visit.
+  const seed = view === "shuffled" ? randomInt(2 ** 31) : undefined;
   const ready = await galleryReady();
   let photos: Photo[] = [];
   let albums: Album[] = [];
   let open: Photo | null = null;
   if (ready) {
     const [list, names, one] = await Promise.all([
-      livePhotos(who, { album }),
+      seed === undefined ? livePhotos(who, { album }) : shuffledPhotos(who, seed),
       createAdminClient()
         .from("gallery_album_list")
         .select("id, name, photos, cover")
@@ -50,12 +57,13 @@ async function Content({ searchParams }: { searchParams: Search }) {
 
   return (
     <Gallery
-      // A different album starts the list again.
-      key={folders ? "folders" : (album ?? "all")}
+      // A different album or view starts the list again.
+      key={album ?? view}
       initial={!album && photos.length === 0 ? DEMO_PHOTOS : photos}
       albums={albums}
       album={album}
-      folders={folders}
+      view={view}
+      seed={seed}
       linked={open}
       signedIn={Boolean(who)}
       ready={ready}

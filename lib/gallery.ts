@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import type { OwnPhoto, Photo } from "./gallery-shared";
 import { deleteImage, uploadPhoto } from "./storage";
@@ -136,7 +137,6 @@ function shape(row: Row, who: Viewer | null, visitor: string | null): Photo {
     mine,
     // Visitors never learn who uploaded a photo.
     uploader: own ? "You" : who?.admin ? row.owner_name : null,
-    canDelete: own || (who?.admin ?? false),
   };
 }
 
@@ -161,6 +161,45 @@ export async function livePhotos(
   if (error) throw new Error(error.message);
   const visitor = who ? null : await guest();
   return (data as unknown as Row[]).map((row) => shape(row, who, visitor));
+}
+
+/**
+ * Live photos from every folder, mixed. The seed fixes the order, so the next
+ * page carries on from the last one even if photos were added in between.
+ */
+export async function shuffledPhotos(who: Viewer | null, seed: number, offset = 0): Promise<Photo[]> {
+  const db = createAdminClient();
+  const ids: string[] = [];
+  // The database may cap how many rows one request returns.
+  for (let total = 1; ids.length < total; ) {
+    const { data, count, error } = await db
+      .from("gallery_photos")
+      .select("id", { count: "exact" })
+      .eq("status", "live")
+      .order("id")
+      .range(ids.length, ids.length + 999);
+    if (error) throw new Error(error.message);
+    if (!data.length) break;
+    ids.push(...data.map((row) => row.id as string));
+    total = count ?? 0;
+  }
+  const page = ids
+    .map((id) => ({ id, rank: createHash("md5").update(`${seed}:${id}`).digest("hex") }))
+    .sort((a, b) => (a.rank < b.rank ? -1 : 1))
+    .slice(offset, offset + PAGE)
+    .map((p) => p.id);
+  if (!page.length) return [];
+
+  const { data, error } = await db
+    .from("gallery_photos")
+    .select(COLUMNS)
+    .eq("status", "live")
+    .in("id", page);
+  if (error) throw new Error(error.message);
+  const visitor = who ? null : await guest();
+  return (data as unknown as Row[])
+    .sort((a, b) => page.indexOf(a.id) - page.indexOf(b.id))
+    .map((row) => shape(row, who, visitor));
 }
 
 export type Uploaded = { ok: true; waiting: boolean } | { ok: false; message: string };

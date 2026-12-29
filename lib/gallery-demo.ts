@@ -21,6 +21,5 @@ export const DEMO_PHOTOS: Photo[] = SIZES.map(([width, height], i) => ({
   reactions: {},
   mine: [],
   uploader: null,
-  canDelete: false,
   demo: true,
 }));
