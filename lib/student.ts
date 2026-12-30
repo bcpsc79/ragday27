@@ -13,6 +13,8 @@ export const LINK_DAYS = 30;
 const SESSION_DAYS = 7;
 const DAY = 24 * 60 * 60;
 const MAX_DEVICES = 2;
+/** Wrong tries on one ID number after which its phone number is asked for. */
+const SUSPICIOUS_MISSES = 3;
 
 type Kind = "link" | "session";
 
@@ -149,10 +151,30 @@ async function address() {
 
 export type Attempt =
   | { ok: true; studentId: string }
-  | { ok: false; reason: "wrong" | "slow" | "failed" };
+  | { ok: false; reason: "wrong" | "slow" | "failed" | "phone" | "wrong-phone" };
 
-/** Checks a roll and ID number pair against the registrations. */
-export async function attempt(roll: string, studentId: string): Promise<Attempt> {
+/** The last ten digits, so 017…, 88017… and +88017… all match. */
+const phoneDigits = (phone: string) => phone.replace(/\D/g, "").slice(-10);
+
+/** Whether this ID number is logged in somewhere, or has been guessed at. */
+async function looksOdd(studentId: string) {
+  if (recent(`id:${studentId}`).length >= SUSPICIOUS_MISSES) return true;
+  const since = new Date(Date.now() - SESSION_DAYS * DAY * 1000).toISOString();
+  const { data, error } = await createAdminClient()
+    .from("student_sessions")
+    .select("id")
+    .eq("student_id", studentId)
+    .gte("created_at", since)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return data.length > 0;
+}
+
+/**
+ * Checks a roll and ID number pair against the registrations. When something
+ * looks odd, the registration's phone number has to match too.
+ */
+export async function attempt(roll: string, studentId: string, phone = ""): Promise<Attempt> {
   const ids = [`ip:${await address()}`, `id:${studentId}`];
   if (ids.some((id) => recent(id).length >= MAX_MISSES)) {
     return { ok: false, reason: "slow" };
@@ -160,7 +182,7 @@ export async function attempt(roll: string, studentId: string): Promise<Attempt>
 
   const { data, error } = await createAdminClient()
     .from("registrations")
-    .select("roll")
+    .select("roll, phone")
     .eq("student_id", studentId)
     .maybeSingle();
   if (error) {
@@ -168,9 +190,23 @@ export async function attempt(roll: string, studentId: string): Promise<Attempt>
     return { ok: false, reason: "failed" };
   }
 
-  if (data && sameRoll(String(data.roll), roll)) return { ok: true, studentId };
-  for (const id of ids) misses.set(id, [...recent(id), Date.now()]);
-  return { ok: false, reason: "wrong" };
+  const miss = () => {
+    for (const id of ids) misses.set(id, [...recent(id), Date.now()]);
+  };
+  if (!data || !sameRoll(String(data.roll), roll)) {
+    miss();
+    return { ok: false, reason: "wrong" };
+  }
+  const known = phoneDigits(String(data.phone ?? ""));
+  // A registration with no usable phone number cannot be asked for one.
+  if (known.length === 10 && (await looksOdd(studentId))) {
+    if (!phone) return { ok: false, reason: "phone" };
+    if (phoneDigits(phone) !== known) {
+      miss();
+      return { ok: false, reason: "wrong-phone" };
+    }
+  }
+  return { ok: true, studentId };
 }
 
 // The portal -------------------------------------------------------------------------

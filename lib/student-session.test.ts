@@ -28,6 +28,8 @@ function query() {
     select: () => q,
     order: () => q,
     range: (a: number) => ((from = a), q),
+    gte: () => q,
+    limit: () => q,
     eq: (k: keyof Row, v: string) => (tests.push((r) => r[k] === v), q),
     in: (k: keyof Row, v: string[]) => (tests.push((r) => v.includes(r[k] as string)), q),
     single: async () => run(),
@@ -38,7 +40,15 @@ function query() {
 }
 
 vi.mock("server-only", () => ({}));
-vi.mock("./supabase/admin", () => ({ createAdminClient: () => ({ from: query }) }));
+const registration = { roll: "12", phone: "01712-345678" };
+const registrations = {
+  select: () => registrations,
+  eq: () => registrations,
+  maybeSingle: async () => ({ data: registration, error: null }),
+};
+vi.mock("./supabase/admin", () => ({
+  createAdminClient: () => ({ from: (table: string) => (table === "registrations" ? registrations : query()) }),
+}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({
@@ -48,7 +58,7 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-const { currentStudentId, endSession, startSession } = await import("./student");
+const { attempt, currentStudentId, endSession, startSession } = await import("./student");
 
 /** Logs in on a fresh browser and returns its cookies. */
 async function device(id = "123456") {
@@ -83,5 +93,20 @@ describe("student sessions", () => {
     jar = b;
     await endSession();
     expect(await who(copy)).toBeNull();
+  });
+
+  it("asks for the phone number once the ID is logged in elsewhere", async () => {
+    jar = new Map();
+    expect(await attempt("12", "222222")).toMatchObject({ ok: true });
+    await startSession("222222");
+    jar = new Map();
+    expect(await attempt("12", "222222")).toMatchObject({ reason: "phone" });
+    expect(await attempt("12", "222222", "01999999999")).toMatchObject({ reason: "wrong-phone" });
+    expect(await attempt("12", "222222", "+880 1712 345678")).toMatchObject({ ok: true });
+  });
+
+  it("asks for it after three wrong tries on an ID", async () => {
+    for (let i = 0; i < 3; i++) await attempt("99", "333333");
+    expect(await attempt("12", "333333")).toMatchObject({ reason: "phone" });
   });
 });

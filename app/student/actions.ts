@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { attempt, startSession } from "@/lib/student";
 
-export type LoginState = { error: string } | null;
+export type LoginState = { error: string; needPhone?: boolean } | null;
 
 export async function login(
   _previous: LoginState,
@@ -15,13 +15,20 @@ export async function login(
     return { error: "Enter your roll number and your 6 digit ID number." };
   }
 
-  const result = await attempt(roll, studentId);
+  const phone = String(data.get("phone") ?? "").trim();
+  const result = await attempt(roll, studentId, phone);
   if (!result.ok) {
     return {
+      // Once asked for, the field stays.
+      needPhone: _previous?.needPhone || result.reason === "phone" || result.reason === "wrong-phone",
       error:
         result.reason === "slow"
           ? "Too many tries. Wait a few minutes and try again."
-          : result.reason === "failed"
+          : result.reason === "phone"
+            ? "Enter the phone number you registered with."
+            : result.reason === "wrong-phone"
+              ? "That phone number doesn't match your registration."
+              : result.reason === "failed"
             ? "Something went wrong on our side. Try again in a moment."
             : "Those details don't match a registration.",
     };
