@@ -22,7 +22,7 @@ export async function GET(
   return new Response(Readable.toWeb(file) as ReadableStream, {
     headers: {
       "Content-Type": "image/avif",
-      // Kept only by this browser, and not for long on a shared phone.
+      // Kept only by this browser. A file never changes under the same name.
       "Cache-Control": "private, max-age=604800, immutable",
       "X-Content-Type-Options": "nosniff",
     },
