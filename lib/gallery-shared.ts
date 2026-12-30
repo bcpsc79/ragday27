@@ -55,3 +55,17 @@ export const downloadUrl = (url: string) =>
   url.includes("/studio-photo/")
     ? `${url}?as=jpg`
     : url.replace(/\/media\/gallery\/([0-9a-f-]{36})\.avif$/, "/jpg/$1.jpg");
+
+/** A photo's own address: its album's, then six characters of its ID. */
+export const photoPath = (photo: { id: string; album: { id: string; name: string } | null }) =>
+  `${albumPath(photo.album)}/p/${photo.id.slice(0, 6)}`;
+
+/** The short code in a photo's address, or null on any other page. */
+export const photoCode = (path: string) => /\/p\/([0-9a-f]{6})$/.exec(path)?.[1] ?? null;
+
+/** The lowest and highest ID that a link's code or full ID can mean, or null. */
+export function photoRange(ref: string): [string, string] | null {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref)) return [ref, ref];
+  if (!/^[0-9a-f]{6}$/.test(ref)) return null;
+  return [`${ref}00-0000-0000-0000-000000000000`, `${ref}ff-ffff-ffff-ffff-ffffffffffff`];
+}

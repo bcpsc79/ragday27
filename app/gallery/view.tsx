@@ -22,7 +22,7 @@ async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girls
 
   const search = await load();
   const album = isId(search.album);
-  const linked = isId(search.p);
+  const linked = search.p;
   const view: GalleryView = album
     ? "album"
     : search.view === "albums" || search.view === "one-by-one"

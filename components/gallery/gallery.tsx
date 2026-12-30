@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import { type Album, type GalleryView, HEART, type Photo, albumPath } from "@/lib/gallery-shared";
+import { type Album, type GalleryView, HEART, type Photo, albumPath, photoCode, photoPath } from "@/lib/gallery-shared";
 import { HeartIcon } from "./heart";
 import { Viewer } from "./viewer";
 
@@ -154,17 +154,14 @@ export function Gallery({
   const open = useCallback((id: string | null) => {
     setOpenId(id);
     const url = new URL(window.location.href);
+    const onPhoto = photoCode(url.pathname) !== null || url.searchParams.has("p");
     if (id) {
-      const first = !url.searchParams.has("p");
-      // The open photo's address carries its album's name.
-      const album = shown.current.find((p) => p.id === id)?.album ?? null;
-      if (album) {
-        url.pathname = albumPath(album);
-        url.search = "";
-      }
-      url.searchParams.set("p", id);
-      if (first) pushed.current = true;
-      window.history[first ? "pushState" : "replaceState"](null, "", url);
+      const photo = shown.current.find((p) => p.id === id);
+      if (!photo) return;
+      url.pathname = photoPath(photo);
+      url.search = "";
+      if (!onPhoto) pushed.current = true;
+      window.history[onPhoto ? "replaceState" : "pushState"](null, "", url);
       return;
     }
     setShared(null);
@@ -172,16 +169,19 @@ export function Gallery({
       pushed.current = false;
       window.history.back();
     } else {
-      url.searchParams.delete("p");
+      url.pathname = url.pathname.replace(/\/p\/[0-9a-f]{6}$/, "");
+      url.search = "";
       window.history.replaceState(null, "", url);
     }
   }, []);
 
   useEffect(() => {
     const back = () => {
-      const id = new URL(window.location.href).searchParams.get("p");
+      const url = new URL(window.location.href);
+      const code = photoCode(url.pathname);
+      const id = code ? shown.current.find((p) => p.id.startsWith(code))?.id : url.searchParams.get("p");
       if (!id) pushed.current = false;
-      setOpenId(id);
+      setOpenId(id ?? null);
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

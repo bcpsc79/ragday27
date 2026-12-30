@@ -14,7 +14,7 @@ import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { like, report } from "@/app/gallery/actions";
-import { albumPath, downloadUrl, HEART, type Photo } from "@/lib/gallery-shared";
+import { albumPath, downloadUrl, HEART, photoPath, type Photo } from "@/lib/gallery-shared";
 import { Heart } from "./heart";
 
 /** Swipes through every photo in the grid, in the same order. */
@@ -94,7 +94,7 @@ export function Viewer({
   const shareable = !photo.demo && !photo.url.includes("/studio-photo/");
 
   const share = async () => {
-    const url = new URL(`${albumPath(photo.album)}?p=${photo.id}`, window.location.origin).href;
+    const url = new URL(photoPath(photo), window.location.origin).href;
     try {
       if (navigator.share) return await navigator.share({ url });
       await navigator.clipboard.writeText(url);

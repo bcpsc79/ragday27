@@ -1,3 +1,4 @@
+import { photoRange } from "@/lib/gallery-shared";
 import "server-only";
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
@@ -257,12 +258,15 @@ export async function ownPhotos(person: string): Promise<OwnPhoto[]> {
 }
 
 /** One live photo, for a shared link. */
-export async function livePhoto(who: Viewer | null, id: string): Promise<Photo | null> {
+export async function livePhoto(who: Viewer | null, ref: string): Promise<Photo | null> {
+  const range = photoRange(ref);
+  if (!range) return null;
   let query = createAdminClient()
     .from("gallery_photos")
     .select(COLUMNS)
     .eq("status", "live")
-    .eq("id", id);
+    .gte("id", range[0])
+    .lte("id", range[1]);
   if (!seesAll(who)) query = query.eq("audience", "all");
   const { data, error } = await query.maybeSingle();
   if (error) throw new Error(error.message);
