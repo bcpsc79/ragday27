@@ -202,14 +202,19 @@ export async function uploadPhoto(file: File) {
   };
 }
 
-/** A girls-only file, or null. The caller checks who is asking. */
-export async function readPrivate(folder: "gallery" | "thumbs", name: string) {
+async function read(key: string) {
   const storage = config();
   if (!storage) return null;
   try {
-    return await storage.client.getObject(storage.bucket, `girls/${folder}/${name}`);
+    return await storage.client.getObject(storage.bucket, key);
   } catch (error) {
     if ((error as { code?: string }).code === "NoSuchKey") return null;
     throw error;
   }
 }
+
+/** A girls-only file, or null. The caller checks who is asking. */
+export const readPrivate = (folder: "gallery" | "thumbs", name: string) => read(`girls/${folder}/${name}`);
+
+/** A photo that anyone may see, or null. */
+export const readPublic = (name: string) => read(`gallery/${name}`);

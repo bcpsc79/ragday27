@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { morePhotos } from "@/app/gallery/actions";
 import { Spinner } from "@/components/spinner";
-import { type Album, type GalleryView, HEART, type Photo } from "@/lib/gallery-shared";
+import { type Album, type GalleryView, HEART, type Photo, albumPath } from "@/lib/gallery-shared";
 import { HeartIcon } from "./heart";
 import { Viewer } from "./viewer";
 
@@ -150,11 +150,18 @@ export function Gallery({
   // The address follows the open photo, so it can be shared. Opening adds one
   // history step, so the phone's back button closes the photo, not the page.
   const pushed = useRef(false);
+  const shown = useRef<Photo[]>([]);
   const open = useCallback((id: string | null) => {
     setOpenId(id);
     const url = new URL(window.location.href);
     if (id) {
       const first = !url.searchParams.has("p");
+      // The open photo's address carries its album's name.
+      const album = shown.current.find((p) => p.id === id)?.album ?? null;
+      if (album) {
+        url.pathname = albumPath(album);
+        url.search = "";
+      }
       url.searchParams.set("p", id);
       if (first) pushed.current = true;
       window.history[first ? "pushState" : "replaceState"](null, "", url);
@@ -192,11 +199,13 @@ export function Gallery({
   // A shared link may point at a photo further down than what is loaded, so it
   // goes first, and stays there when the grid reaches it.
   const list = shared ? [shared, ...photos.filter((p) => p.id !== shared.id)] : photos;
+  shown.current = list;
 
   const change = (id: string, next: Photo | null) => {
     setPhotos((old) => old.flatMap((p) => (p.id !== id ? [p] : next ? [next] : [])));
     if (shared?.id === id) setShared(next);
-    if (!next) router.refresh();
+    // Waits for the address to go back first, so the same page is refreshed.
+    if (!next) setTimeout(() => router.refresh(), 100);
   };
 
   return (
@@ -225,7 +234,7 @@ export function Gallery({
           {(albums.length
             ? albums.map((a) => ({
                 ...a,
-                href: a.name === "FotoFilm" ? "/gallery/fotofilm" : `/gallery?album=${a.id}`,
+                href: albumPath(a),
               }))
             : [{ id: "demo", name: "Sample photos", cover: initial[0]?.thumb, href: "/gallery" }]
           ).map((a) => (

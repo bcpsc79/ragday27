@@ -50,9 +50,19 @@
   object-fit: cover;
 }
 
-.rd-page .rd-gallery__title {
+/* Outranks the site's large page headings. */
+.rd-page.rd-redesign .rd-gallery__title {
   margin: 1.5rem 0 0.75rem;
-  font-size: 1.5rem;
+  font-family: inherit;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.rd-page .rd-gallery__folders span {
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 /* Grid */

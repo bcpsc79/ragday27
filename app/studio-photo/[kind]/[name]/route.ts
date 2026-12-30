@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
+import sharp from "sharp";
 import { seesAll, viewer } from "@/lib/gallery";
 import { readPrivate } from "@/lib/storage";
 import { markFor } from "@/lib/watermark";
@@ -24,9 +25,11 @@ export async function GET(
 
   // The browser may keep a copy but has to ask before every use, so it stops
   // showing the photo once this person logs out.
-  const tag = `"${createHash("sha256").update(`${who.person} ${kind} ${name}`).digest("hex").slice(0, 32)}"`;
+  // Downloads ask for JPEG, which every phone can open.
+  const jpeg = new URL(request.url).searchParams.get("as") === "jpg";
+  const tag = `"${createHash("sha256").update(`${who.person} ${kind} ${name} ${jpeg}`).digest("hex").slice(0, 32)}"`;
   const headers = {
-    "Content-Type": "image/avif",
+    "Content-Type": jpeg ? "image/jpeg" : "image/avif",
     "Cache-Control": "private, no-cache",
     ETag: tag,
     "X-Content-Type-Options": "nosniff",
@@ -38,10 +41,15 @@ export async function GET(
   const file = await readPrivate(kind, name);
   if (!file) return missing;
   if (kind === "thumbs") {
+    if (jpeg) return missing;
     return new Response(Readable.toWeb(file) as ReadableStream, { headers });
   }
   try {
-    return new Response(await markFor(who, name, file), { headers });
+    const marked = await markFor(who, name, file);
+    if (!jpeg) return new Response(marked, { headers });
+    // The mark survives the change of format.
+    const copy = await sharp(Buffer.from(marked)).jpeg({ quality: 90 }).toBuffer();
+    return new Response(new Uint8Array(copy), { headers });
   } catch (error) {
     console.error("studio-photo: could not mark", error);
     return new Response("Try again shortly", {

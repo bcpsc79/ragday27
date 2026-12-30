@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { galleryMetadata } from "../metadata";
 import { fotofilmId } from "./album";
 import { GalleryPage, type Search } from "../view";
 
-export const metadata: Metadata = {
-  title: "FotoFilm - Rag Day 27",
-  robots: { index: false },
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Search> }): Promise<Metadata> {
+  return galleryMetadata((await searchParams).p, "FotoFilm");
+}
 
 export default function Page({ searchParams }: { searchParams: Promise<Search> }) {
   return (

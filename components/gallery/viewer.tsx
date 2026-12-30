@@ -14,7 +14,7 @@ import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { like, report } from "@/app/gallery/actions";
-import { HEART, type Photo } from "@/lib/gallery-shared";
+import { albumPath, downloadUrl, HEART, type Photo } from "@/lib/gallery-shared";
 import { Heart } from "./heart";
 
 /** Swipes through every photo in the grid, in the same order. */
@@ -46,7 +46,11 @@ export function Viewer({
         height: p.height,
 
         alt: p.album ? `Photo from ${p.album.name}’s folder` : "Batch photo",
-        download: { url: p.url, filename: `ragday27-${p.id.slice(0, 8)}.avif` },
+        // Older uploads may not be AVIF; they are saved as they are.
+        download: {
+          url: downloadUrl(p.url),
+          filename: `ragday27-${p.id.slice(0, 8)}.${downloadUrl(p.url) === p.url ? p.url.split(".").pop() : "jpg"}`,
+        },
       })),
     [photos],
   );
@@ -90,7 +94,7 @@ export function Viewer({
   const shareable = !photo.demo && !photo.url.includes("/studio-photo/");
 
   const share = async () => {
-    const url = `${window.location.origin}/gallery?p=${photo.id}`;
+    const url = new URL(`${albumPath(photo.album)}?p=${photo.id}`, window.location.origin).href;
     try {
       if (navigator.share) return await navigator.share({ url });
       await navigator.clipboard.writeText(url);
@@ -103,6 +107,11 @@ export function Viewer({
 
   const bar = (
     <div className="rd-viewer__bar" key="bar">
+      {photo.album && (
+        <p>
+          <a href={albumPath(photo.album)}>{photo.album.name}</a>
+        </p>
+      )}
       <p role="status">{note || photo.caption}</p>
       <div className="rd-viewer__actions">
         <Heart key={photo.id} liked={liked} total={total} onPress={toggle} />

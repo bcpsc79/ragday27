@@ -34,3 +34,24 @@ export type OwnPhoto = {
 export type GalleryView = "shuffled" | "one-by-one" | "albums" | "album";
 
 export type Album = { id: string; name: string; photos: number; cover: string };
+
+/** An album's name as it appears in its address. Names are unique. */
+export const albumSlug = (name: string) =>
+  name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** An album's address. The ID stands in where the name cannot. */
+export function albumPath(album: { id: string; name: string } | null) {
+  if (!album) return "/gallery";
+  const slug = albumSlug(album.name);
+  return `/gallery/${!slug || slug === "upload" ? album.id : slug}`;
+}
+
+/** The JPEG copy of a full-size photo, for downloading. */
+export const downloadUrl = (url: string) =>
+  url.includes("/studio-photo/")
+    ? `${url}?as=jpg`
+    : url.replace(/\/media\/gallery\/([0-9a-f-]{36})\.avif$/, "/jpg/$1.jpg");
