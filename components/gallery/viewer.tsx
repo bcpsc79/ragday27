@@ -131,7 +131,8 @@ export function Viewer({
       on={{ view: ({ index: i }) => photos[i] && photos[i].id !== id && onOpen(photos[i].id) }}
       plugins={[Counter, Slideshow, Fullscreen, Download, Zoom]}
       controller={{ closeOnPullDown: true, closeOnBackdropClick: true }}
-      carousel={{ finite: photos.length < 2, padding: 0, spacing: "8%" }}
+      // Each girls-only photo is marked as it is fetched, so fetch fewer ahead.
+      carousel={{ finite: photos.length < 2, padding: 0, spacing: "8%", preload: shareable ? 2 : 1 }}
       animation={{ swipe: 320 }}
       zoom={{ maxZoomPixelRatio: 3, scrollToZoom: true }}
       slideshow={{ delay: 3500 }}

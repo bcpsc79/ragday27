@@ -21,12 +21,13 @@ BITS = 40
 CACHE = os.environ.get("CACHE", "/tmp")
 torch.set_num_threads(1)
 tm = TrustMark(verbose=False, model_type="Q", encoding_type=TrustMark.Encoding.BCH_SUPER)
-lock = threading.Lock()
+# One core each. More at once would only take longer and use more memory.
+lock = threading.Semaphore(2)
 
 
 def mark(data: bytes, code: int) -> bytes:
     path = os.path.join(CACHE, f"{hashlib.sha256(data).hexdigest()}-{code}.avif")
-    # One at a time: a page asks for many at once and memory is shared.
+    # A couple at a time: many are asked for at once and memory is shared.
     with lock:
         if os.path.exists(path):
             with open(path, "rb") as kept:
@@ -35,9 +36,10 @@ def mark(data: bytes, code: int) -> bytes:
         marked = tm.encode(image, format(code, f"0{BITS}b"), MODE="binary")
         out = io.BytesIO()
         marked.save(out, "AVIF", quality=70, speed=8)
-        with open(path + ".part", "wb") as kept:
+        part = f"{path}.{threading.get_ident()}.part"
+        with open(part, "wb") as kept:
             kept.write(out.getvalue())
-        os.replace(path + ".part", path)
+        os.replace(part, path)
     return out.getvalue()
 
 
