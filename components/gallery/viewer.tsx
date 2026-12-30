@@ -86,11 +86,31 @@ export function Viewer({
     onChange(photo.id, null);
   };
 
+  // Girls-only photos are not for passing on, and samples have no page of their own.
+  const shareable = !photo.demo && !photo.url.includes("/studio-photo/");
+
+  const share = async () => {
+    const url = `${window.location.origin}/gallery?p=${photo.id}`;
+    try {
+      if (navigator.share) return await navigator.share({ url });
+      await navigator.clipboard.writeText(url);
+      setNote("Link copied.");
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      if ((error as Error).name !== "AbortError") setNote(url);
+    }
+  };
+
   const bar = (
     <div className="rd-viewer__bar" key="bar">
       <p role="status">{note || photo.caption}</p>
       <div className="rd-viewer__actions">
         <Heart key={photo.id} liked={liked} total={total} onPress={toggle} />
+        {shareable && (
+          <button type="button" onClick={share}>
+            Share
+          </button>
+        )}
         {/* Deleting is done from the student page or the admin review page. */}
         {signedIn && !photo.demo && photo.uploader !== "You" && (
           <button type="button" onClick={sendReport}>
