@@ -49,23 +49,26 @@ fi
 
 mc mb --ignore-existing "local/$NAME"
 
-# Anyone with a file's address may read it. Nobody may list the bucket.
+# Anyone with a file's address may read it, except under girls/ (girls-only
+# photos) and incoming/ (uploads not yet sorted). Nobody may list the bucket.
 put read.json <<EOF
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow",
 "Principal":{"AWS":["*"]},"Action":["s3:GetObject"],
-"Resource":["arn:aws:s3:::$NAME/*"]}]}
+"Resource":["arn:aws:s3:::$NAME/avatars/*","arn:aws:s3:::$NAME/receipts/*",
+"arn:aws:s3:::$NAME/products/*","arn:aws:s3:::$NAME/gallery/*",
+"arn:aws:s3:::$NAME/thumbs/*"]}]}
 EOF
 mc anonymous set-json "$work/read.json" "local/$NAME"
 
-# The app's key can add and delete files in this bucket and nothing else.
+# The app's key can read, add and delete files in this bucket and nothing else.
 put app.json <<EOF
 {"Version":"2012-10-17","Statement":[
 {"Effect":"Allow","Action":["s3:GetBucketLocation"],
 "Resource":["arn:aws:s3:::$NAME"]},
-{"Effect":"Allow","Action":["s3:PutObject","s3:DeleteObject"],
+{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],
 "Resource":["arn:aws:s3:::$NAME/*"]}]}
 EOF
-mc admin policy create local "$NAME" "$work/app.json"
+mc admin policy create local "$NAME" "$work/app.json" # also updates it
 
 # Keep the key already in the settings, so running this again changes nothing.
 secret=$(sed -n 's/^MINIO_SECRET_KEY=//p' "$ENV_FILE" | tail -n 1)

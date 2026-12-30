@@ -124,12 +124,17 @@ export async function uploadImage(
  */
 export async function deleteImage(url: string | null, folder: Folder) {
   const storage = config();
-  if (!storage || !url?.startsWith(`${storage.base}/${folder}/`)) return;
+  if (!storage || !url) return;
+  let key: string;
+  if (url.startsWith(`${storage.base}/${folder}/`)) key = url.slice(storage.base.length + 1);
+  else {
+    // Girls-only photos have an address on this app and are kept under girls/.
+    const [, name] = url.match(new RegExp(`/studio-photo/${folder}/([0-9a-f-]{36}\\.avif)$`)) ?? [];
+    if (!name) return;
+    key = `girls/${folder}/${name}`;
+  }
   try {
-    await storage.client.removeObject(
-      storage.bucket,
-      url.slice(storage.base.length + 1),
-    );
+    await storage.client.removeObject(storage.bucket, key);
   } catch (error) {
     console.error("Photo delete failed", error);
   }
@@ -195,4 +200,16 @@ export async function uploadPhoto(file: File) {
     height: full.info.height,
     bytes: full.data.length + thumb.data.length,
   };
+}
+
+/** A girls-only file, or null. The caller checks who is asking. */
+export async function readPrivate(folder: "gallery" | "thumbs", name: string) {
+  const storage = config();
+  if (!storage) return null;
+  try {
+    return await storage.client.getObject(storage.bucket, `girls/${folder}/${name}`);
+  } catch (error) {
+    if ((error as { code?: string }).code === "NoSuchKey") return null;
+    throw error;
+  }
 }

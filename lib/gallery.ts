@@ -37,8 +37,12 @@ export type Viewer = {
     name: string;
     /** Whether their uploads wait for an admin. */
     reviewed: boolean;
+    girl: boolean;
   } | null;
 };
+
+/** Girls-only photos are for logged in girls and admins. */
+export const seesAll = (who: Viewer | null) => Boolean(who?.admin || who?.student?.girl);
 
 export async function studentUploader(): Promise<Viewer["student"]> {
   const studentId = await currentStudentId();
@@ -56,6 +60,7 @@ export async function studentUploader(): Promise<Viewer["student"]> {
     // Girls' photos show at once. Boys', and anyone with no gender on record,
     // wait for an admin.
     reviewed: data.gender !== "girl",
+    girl: data.gender === "girl",
   };
 }
 
@@ -157,6 +162,7 @@ export async function livePhotos(
     .order("id")
     .range(offset, offset + PAGE - 1);
   if (album) query = query.eq("album_id", album);
+  if (!seesAll(who)) query = query.eq("audience", "all");
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   const visitor = who ? null : await guest();
@@ -172,10 +178,9 @@ export async function shuffledPhotos(who: Viewer | null, seed: number, offset = 
   const ids: string[] = [];
   // The database may cap how many rows one request returns.
   for (let total = 1; ids.length < total; ) {
-    const { data, count, error } = await db
-      .from("gallery_photos")
-      .select("id", { count: "exact" })
-      .eq("status", "live")
+    let query = db.from("gallery_photos").select("id", { count: "exact" }).eq("status", "live");
+    if (!seesAll(who)) query = query.eq("audience", "all");
+    const { data, count, error } = await query
       .order("id")
       .range(ids.length, ids.length + 999);
     if (error) throw new Error(error.message);
@@ -244,12 +249,13 @@ export async function ownPhotos(person: string): Promise<OwnPhoto[]> {
 
 /** One live photo, for a shared link. */
 export async function livePhoto(who: Viewer | null, id: string): Promise<Photo | null> {
-  const { data, error } = await createAdminClient()
+  let query = createAdminClient()
     .from("gallery_photos")
     .select(COLUMNS)
     .eq("status", "live")
-    .eq("id", id)
-    .maybeSingle();
+    .eq("id", id);
+  if (!seesAll(who)) query = query.eq("audience", "all");
+  const { data, error } = await query.maybeSingle();
   if (error) throw new Error(error.message);
   return data ? shape(data as unknown as Row, who, who ? null : await guest()) : null;
 }

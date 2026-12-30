@@ -5,7 +5,7 @@ import { Gallery } from "@/components/gallery/gallery";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Spinner } from "@/components/spinner";
-import { galleryReady, livePhoto, livePhotos, shuffledPhotos, viewer } from "@/lib/gallery";
+import { galleryReady, livePhoto, livePhotos, seesAll, shuffledPhotos, viewer } from "@/lib/gallery";
 import { DEMO_PHOTOS } from "@/lib/gallery-demo";
 import type { Album, GalleryView, Photo } from "@/lib/gallery-shared";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,7 +44,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
     const [list, names, one] = await Promise.all([
       seed === undefined ? livePhotos(who, { album }) : shuffledPhotos(who, seed),
       createAdminClient()
-        .from("gallery_album_list")
+        .from(seesAll(who) ? "gallery_album_list" : "gallery_album_list_public")
         .select("id, name, photos, cover")
         .order("latest", { ascending: false }),
       linked ? livePhoto(who, linked) : null,

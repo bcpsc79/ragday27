@@ -1,6 +1,6 @@
 "use server";
 
-import { guest, livePhotos, shuffledPhotos, viewer } from "@/lib/gallery";
+import { guest, livePhotos, seesAll, shuffledPhotos, type Viewer, viewer } from "@/lib/gallery";
 import { HEART } from "@/lib/gallery-shared";
 import { deleteImage } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,23 +16,25 @@ export async function morePhotos(offset: number, { album, seed }: { album?: stri
   return livePhotos(who, { offset, album });
 }
 
-/** The live photo with this ID, or null. */
-async function live(id: string) {
+/** The live photo with this ID that this person may see, or null. */
+async function live(id: string, who: Viewer | null) {
   if (!UUID.test(id)) return null;
-  const { data, error } = await createAdminClient()
+  let query = createAdminClient()
     .from("gallery_photos")
     .select("id")
     .eq("id", id)
-    .eq("status", "live")
-    .maybeSingle();
+    .eq("status", "live");
+  if (!seesAll(who)) query = query.eq("audience", "all");
+  const { data, error } = await query.maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }
 
 /** Adds or takes back a like. Visitors can like without logging in. */
 export async function like(id: string, on: boolean): Promise<boolean> {
-  if (!(await live(id))) return false;
-  const person = (await viewer())?.person ?? (await guest(true))!;
+  const who = await viewer();
+  if (!(await live(id, who))) return false;
+  const person = who?.person ?? (await guest(true))!;
   const table = createAdminClient().from("gallery_reactions");
   const row = { photo_id: id, person, emoji: HEART };
   const { error } = on ? await table.upsert(row) : await table.delete().match(row);
@@ -43,7 +45,7 @@ export async function like(id: string, on: boolean): Promise<boolean> {
 export async function report(id: string): Promise<{ ok: boolean; message: string }> {
   const who = await viewer();
   if (!who) return { ok: false, message: SIGN_IN };
-  if (!(await live(id))) return { ok: false, message: "That photo is no longer here." };
+  if (!(await live(id, who))) return { ok: false, message: "That photo is no longer here." };
   const db = createAdminClient();
   const { error } = await db.from("gallery_reports").insert({ photo_id: id, person: who.person });
   if (error?.code === "23505") {
