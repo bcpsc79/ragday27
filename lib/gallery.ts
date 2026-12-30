@@ -104,6 +104,10 @@ export async function galleryReady() {
 
 export const PAGE = 40;
 
+// The studio's photos are added under a staff account, which students' never
+// are. They show in their own folder only, not among everyone's mixed photos.
+const STUDIO = "staff:%";
+
 const COLUMNS =
   "id, url, thumb_url, width, height, caption, owner, owner_name, created_at, album:gallery_albums(id, name), gallery_reactions(emoji, person)";
 
@@ -161,7 +165,7 @@ export async function livePhotos(
     .order("created_at", { ascending: false })
     .order("id")
     .range(offset, offset + PAGE - 1);
-  if (album) query = query.eq("album_id", album);
+  query = album ? query.eq("album_id", album) : query.not("owner", "like", STUDIO);
   if (!seesAll(who)) query = query.eq("audience", "all");
   const { data, error } = await query;
   if (error) throw new Error(error.message);
@@ -178,7 +182,11 @@ export async function shuffledPhotos(who: Viewer | null, seed: number, offset = 
   const ids: string[] = [];
   // The database may cap how many rows one request returns.
   for (let total = 1; ids.length < total; ) {
-    let query = db.from("gallery_photos").select("id", { count: "exact" }).eq("status", "live");
+    let query = db
+      .from("gallery_photos")
+      .select("id", { count: "exact" })
+      .eq("status", "live")
+      .not("owner", "like", STUDIO);
     if (!seesAll(who)) query = query.eq("audience", "all");
     const { data, count, error } = await query
       .order("id")
