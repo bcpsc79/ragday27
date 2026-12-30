@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Row = { id: string; student_id: string; created_at: number };
+type Row = { id: string; student_id: string; created_at: number; ended_at: string | null };
 let rows: Row[] = [];
 let jar = new Map<string, string>();
 let made = 0;
@@ -10,26 +10,29 @@ function query() {
   const tests: ((r: Row) => boolean)[] = [];
   let action = "select";
   let from = 0;
+  let to = Infinity;
   let row: Row;
+  let change: Partial<Row>;
   const run = () => {
     if (action === "insert") return { data: row, error: null };
     const hit = rows.filter((r) => tests.every((t) => t(r))).sort((a, b) => b.created_at - a.created_at);
-    if (action === "delete") rows = rows.filter((r) => !hit.includes(r));
-    return { data: hit.slice(from), error: null };
+    if (action === "update") hit.forEach((r) => Object.assign(r, change));
+    return { data: hit.slice(from, to), error: null };
   };
   const q = {
     insert(v: { student_id: string }) {
       action = "insert";
-      row = { id: `s${++made}`, student_id: v.student_id, created_at: made };
+      row = { id: `s${++made}`, student_id: v.student_id, created_at: made, ended_at: null };
       rows.push(row);
       return q;
     },
-    delete: () => ((action = "delete"), q),
+    update: (v: Partial<Row>) => ((action = "update"), (change = v), q),
+    is: (k: keyof Row, v: null) => (tests.push((r) => r[k] === v), q),
     select: () => q,
     order: () => q,
     range: (a: number) => ((from = a), q),
     gte: () => q,
-    limit: () => q,
+    limit: (n: number) => ((to = n), q),
     eq: (k: keyof Row, v: string) => (tests.push((r) => r[k] === v), q),
     in: (k: keyof Row, v: string[]) => (tests.push((r) => v.includes(r[k] as string)), q),
     single: async () => run(),
@@ -95,18 +98,15 @@ describe("student sessions", () => {
     expect(await who(copy)).toBeNull();
   });
 
-  it("asks for the phone number once the ID is logged in elsewhere", async () => {
-    jar = new Map();
-    expect(await attempt("12", "222222")).toMatchObject({ ok: true });
-    await startSession("222222");
-    jar = new Map();
+  it("asks for the phone number from the third login in a day", async () => {
+    for (let i = 0; i < 2; i++) {
+      jar = new Map();
+      expect(await attempt("12", "222222")).toMatchObject({ ok: true });
+      await startSession("222222");
+      await endSession(); // logging out does not reset the count
+    }
     expect(await attempt("12", "222222")).toMatchObject({ reason: "phone" });
     expect(await attempt("12", "222222", "01999999999")).toMatchObject({ reason: "wrong-phone" });
     expect(await attempt("12", "222222", "+880 1712 345678")).toMatchObject({ ok: true });
-  });
-
-  it("asks for it after three wrong tries on an ID", async () => {
-    for (let i = 0; i < 3; i++) await attempt("99", "333333");
-    expect(await attempt("12", "333333")).toMatchObject({ reason: "phone" });
   });
 });

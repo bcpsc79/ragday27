@@ -6,15 +6,15 @@ import { createAdminClient } from "./supabase/admin";
 // Student access. Students have no account: they are let in either by the link
 // in their email or by roll number plus ID number. Both end in the same signed
 // cookie, which names a row in student_sessions. Only the newest few rows of an
-// ID number are kept, so logging in on another device signs the oldest one out.
+// ID number stand, so logging in on another device signs the oldest one out.
 
 export const COOKIE = "rd_student";
 export const LINK_DAYS = 30;
 const SESSION_DAYS = 7;
 const DAY = 24 * 60 * 60;
 const MAX_DEVICES = 2;
-/** Wrong tries on one ID number after which its phone number is asked for. */
-const SUSPICIOUS_MISSES = 3;
+/** Logins of one ID number in a day after which its phone number is asked for. */
+const FREE_LOGINS = 2;
 
 type Kind = "link" | "session";
 
@@ -77,11 +77,12 @@ export async function startSession(studentId: string) {
   const older = await table()
     .select("id")
     .eq("student_id", studentId)
+    .is("ended_at", null)
     .order("created_at", { ascending: false })
     .range(MAX_DEVICES, MAX_DEVICES + 100);
   if (older.error) throw new Error(older.error.message);
   if (older.data.length) {
-    const { error } = await table().delete().in("id", older.data.map((row) => row.id));
+    const { error } = await table().update(ended()).in("id", older.data.map((row) => row.id));
     if (error) throw new Error(error.message);
   }
 
@@ -94,11 +95,13 @@ export async function startSession(studentId: string) {
   });
 }
 
+const ended = () => ({ ended_at: new Date().toISOString() });
+
 /** Frees this browser's place. */
 async function dropSession() {
   const current = await cookieSession();
   if (!current) return;
-  const { error } = await createAdminClient().from("student_sessions").delete().eq("id", current.session);
+  const { error } = await createAdminClient().from("student_sessions").update(ended()).eq("id", current.session);
   if (error) throw new Error(error.message);
 }
 
@@ -116,6 +119,7 @@ export async function currentStudentId() {
     .select("id")
     .eq("id", current.session)
     .eq("student_id", current.studentId)
+    .is("ended_at", null)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? current.studentId : null;
@@ -156,18 +160,17 @@ export type Attempt =
 /** The last ten digits, so 017…, 88017… and +88017… all match. */
 const phoneDigits = (phone: string) => phone.replace(/\D/g, "").slice(-10);
 
-/** Whether this ID number is logged in somewhere, or has been guessed at. */
+/** Whether this ID number has been logging in often. */
 async function looksOdd(studentId: string) {
-  if (recent(`id:${studentId}`).length >= SUSPICIOUS_MISSES) return true;
-  const since = new Date(Date.now() - SESSION_DAYS * DAY * 1000).toISOString();
+  const since = new Date(Date.now() - DAY * 1000).toISOString();
   const { data, error } = await createAdminClient()
     .from("student_sessions")
     .select("id")
     .eq("student_id", studentId)
     .gte("created_at", since)
-    .limit(1);
+    .limit(FREE_LOGINS);
   if (error) throw new Error(error.message);
-  return data.length > 0;
+  return data.length >= FREE_LOGINS;
 }
 
 /**
