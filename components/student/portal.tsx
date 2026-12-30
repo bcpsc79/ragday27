@@ -1,6 +1,5 @@
 "use client";
 
-import { logout } from "@/app/student/actions";
 import { MozButton } from "@/components/acorn/acorn";
 import { day, taka } from "@/lib/money";
 import type { Portal } from "@/lib/student";
@@ -57,7 +56,7 @@ export function StudentPortal({
     <div className="rd-student">
       <div className="rd-student__head">
         <h1>Hi {first}</h1>
-        <form className="rd-student__out" action={logout}>
+        <form className="rd-student__out" action="/student/logout" method="post">
           <MozButton type="submit">Sign out</MozButton>
         </form>
       </div>

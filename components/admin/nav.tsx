@@ -13,6 +13,8 @@ export function SignOutButton() {
       className="rd-admin-button rd-admin-button--solid"
       onClick={async () => {
         await createClient().auth.signOut();
+        // Also throws away the photos this browser had saved.
+        await fetch("/student/logout", { method: "POST", redirect: "manual" });
         router.push("/auth/login");
         router.refresh();
       }}

@@ -221,7 +221,10 @@ export function Gallery({
       {view === "albums" ? (
         <ul className="rd-gallery__folders">
           {(albums.length
-            ? albums.map((a) => ({ ...a, href: `/gallery?album=${a.id}` }))
+            ? albums.map((a) => ({
+                ...a,
+                href: a.name === "FotoFilm" ? "/gallery/fotofilm" : `/gallery?album=${a.id}`,
+              }))
             : [{ id: "demo", name: "Sample photos", cover: initial[0]?.thumb, href: "/gallery" }]
           ).map((a) => (
             <li key={a.id}>

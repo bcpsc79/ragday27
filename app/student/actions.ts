@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { attempt, endSession, startSession } from "@/lib/student";
+import { attempt, startSession } from "@/lib/student";
 
 export type LoginState = { error: string } | null;
 
@@ -28,9 +28,4 @@ export async function login(
   }
   await startSession(result.studentId);
   redirect(data.get("next") === "gallery" ? "/gallery" : "/student");
-}
-
-export async function logout() {
-  await endSession();
-  redirect("/student/login");
 }
