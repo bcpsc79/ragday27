@@ -155,7 +155,7 @@ function shape(row: Row, who: Viewer | null, visitor: string | null): Photo {
  */
 export async function livePhotos(
   who: Viewer | null,
-  { album, offset = 0 }: { album?: string; offset?: number } = {},
+  { album, offset = 0, girlsOnly }: { album?: string; offset?: number; girlsOnly?: boolean } = {},
 ): Promise<Photo[]> {
   let query = createAdminClient()
     .from("gallery_feed")
@@ -166,6 +166,7 @@ export async function livePhotos(
     .order("id")
     .range(offset, offset + PAGE - 1);
   query = album ? query.eq("album_id", album) : query.not("owner", "like", STUDIO);
+  if (girlsOnly) query = query.eq("audience", "girls");
   if (!seesAll(who)) query = query.eq("audience", "all");
   const { data, error } = await query;
   if (error) throw new Error(error.message);

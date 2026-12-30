@@ -17,7 +17,7 @@ export type Search = { album?: string; p?: string; view?: string };
 
 const isId = (value?: string) => (value && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined);
 
-async function Content({ load }: { load: () => Promise<Search> }) {
+async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girlsOnly?: boolean }) {
   const who = await viewer();
 
   const search = await load();
@@ -36,7 +36,7 @@ async function Content({ load }: { load: () => Promise<Search> }) {
   let open: Photo | null = null;
   if (ready) {
     const [list, names, one] = await Promise.all([
-      seed === undefined ? livePhotos(who, { album }) : shuffledPhotos(who, seed),
+      seed === undefined ? livePhotos(who, { album, girlsOnly }) : shuffledPhotos(who, seed),
       createAdminClient()
         .from(seesAll(who) ? "gallery_album_list" : "gallery_album_list_public")
         .select("id, name, photos, cover")
@@ -56,6 +56,7 @@ async function Content({ load }: { load: () => Promise<Search> }) {
       initial={!album && photos.length === 0 ? DEMO_PHOTOS : photos}
       albums={albums}
       album={album}
+      girlsOnly={girlsOnly}
       view={view}
       seed={seed}
       linked={open}
@@ -65,14 +66,21 @@ async function Content({ load }: { load: () => Promise<Search> }) {
   );
 }
 
-export function GalleryPage({ load }: { load: () => Promise<Search> }) {
+export function GalleryPage({
+  load,
+  girlsOnly,
+}: {
+  load: () => Promise<Search>;
+  /** Only the photos that girls and admins alone may see. */
+  girlsOnly?: boolean;
+}) {
   return (
     <div className="rd-page rd-redesign rd-default">
       <Header alwaysShowLogo />
       <div className="rd-main-content-wrapper">
         <main className="rd-gallery">
           <Suspense fallback={<Spinner className="scaling-squares-spinner--page" />}>
-            <Content load={load} />
+            <Content load={load} girlsOnly={girlsOnly} />
           </Suspense>
         </main>
         <Footer />

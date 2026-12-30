@@ -78,6 +78,7 @@ export function Gallery({
   initial,
   albums,
   album,
+  girlsOnly,
   view,
   seed: firstSeed,
   linked,
@@ -87,6 +88,7 @@ export function Gallery({
   initial: Photo[];
   albums: Album[];
   album?: string;
+  girlsOnly?: boolean;
   view: GalleryView;
   /** The order of the shuffled view. */
   seed?: number;
@@ -124,7 +126,7 @@ export function Gallery({
     busy.current = true;
     setFailed(false);
     try {
-      const next = await morePhotos(photos.length, { album, seed });
+      const next = await morePhotos(photos.length, { album, seed, girlsOnly });
       if (next.length < PAGE) setDone(true);
       setPhotos((old) => [...old, ...next.filter((n) => !old.some((o) => o.id === n.id))]);
     } catch {
@@ -132,7 +134,7 @@ export function Gallery({
     } finally {
       busy.current = false;
     }
-  }, [photos, done, album, seed]);
+  }, [photos, done, album, seed, girlsOnly]);
 
   useEffect(() => {
     const mark = end.current;

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StudentUpload } from "@/components/gallery/student-upload";
@@ -28,6 +29,13 @@ async function Portal() {
   const [uploader, ready] = await Promise.all([studentUploader(), galleryReady()]);
   return (
     <StudentPortal portal={portal}>
+      {uploader?.girl && ready && (
+        <p>
+          <Link className="moz-button rd-btn-primary" href="/gallery/fotofilm/girls">
+            Girls-only photos
+          </Link>
+        </p>
+      )}
       {uploader && ready && (
         <StudentUpload reviewed={uploader.reviewed} photos={await ownPhotos(uploader.person)} />
       )}
