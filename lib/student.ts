@@ -5,12 +5,14 @@ import { createAdminClient } from "./supabase/admin";
 
 // Student access. Students have no account: they are let in either by the link
 // in their email or by roll number plus ID number. Both end in the same signed
-// cookie. Nothing is stored for it, so no database change is needed.
+// cookie, which names a row in student_sessions. Only the newest few rows of an
+// ID number are kept, so logging in on another device signs the oldest one out.
 
 export const COOKIE = "rd_student";
 export const LINK_DAYS = 30;
 const SESSION_DAYS = 7;
 const DAY = 24 * 60 * 60;
+const MAX_DEVICES = 2;
 
 type Kind = "link" | "session";
 
@@ -26,25 +28,27 @@ const sign = (text: string) =>
 
 const now = () => Math.floor(Date.now() / 1000);
 
-function make(kind: Kind, studentId: string, seconds: number) {
-  const body = `${kind}.${studentId}.${now() + seconds}`;
+/** A signed token. A session also carries its row in student_sessions. */
+function make(kind: Kind, studentId: string, seconds: number, session?: string) {
+  const body = [kind, studentId, now() + seconds, ...(session ? [session] : [])].join(".");
   return `${body}.${sign(body)}`;
 }
 
-/** The ID number in a valid, unexpired token of this kind, otherwise null. */
+/** What a valid, unexpired token of this kind says, otherwise null. */
 function read(token: string | undefined, kind: Kind) {
   const parts = token?.split(".");
-  if (!parts || parts.length !== 4) return null;
-  const [k, studentId, expires, signature] = parts;
+  if (!parts || parts.length !== (kind === "session" ? 5 : 4)) return null;
+  const signature = parts.pop()!;
+  const [k, studentId, expires, session] = parts;
   if (k !== kind || !/^\d{6}$/.test(studentId) || !/^\d+$/.test(expires)) {
     return null;
   }
-  const expected = Buffer.from(sign(`${k}.${studentId}.${expires}`));
+  const expected = Buffer.from(sign(parts.join(".")));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
     return null;
   }
-  return Number(expires) > now() ? studentId : null;
+  return Number(expires) > now() ? { studentId, session } : null;
 }
 
 /** The address in a student's email. Good for 30 days. */
@@ -55,11 +59,31 @@ export function studentLink(studentId: string | null | undefined) {
   return `${site}/student/enter?t=${encodeURIComponent(token)}`;
 }
 
-export const linkOwner = (token: string | undefined) => read(token, "link");
+export const linkOwner = (token: string | undefined) => read(token, "link")?.studentId ?? null;
+
+/** The signed session in this browser's cookie, whether or not it still stands. */
+const cookieSession = async () => read((await cookies()).get(COOKIE)?.value, "session");
 
 /** Lets this student in on this browser. */
 export async function startSession(studentId: string) {
-  (await cookies()).set(COOKIE, make("session", studentId, SESSION_DAYS * DAY), {
+  await dropSession();
+  const table = () => createAdminClient().from("student_sessions");
+  const device = (await headers()).get("user-agent")?.slice(0, 200) ?? "";
+  const added = await table().insert({ student_id: studentId, device }).select("id").single();
+  if (added.error) throw new Error(added.error.message);
+
+  const older = await table()
+    .select("id")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false })
+    .range(MAX_DEVICES, MAX_DEVICES + 100);
+  if (older.error) throw new Error(older.error.message);
+  if (older.data.length) {
+    const { error } = await table().delete().in("id", older.data.map((row) => row.id));
+    if (error) throw new Error(error.message);
+  }
+
+  (await cookies()).set(COOKIE, make("session", studentId, SESSION_DAYS * DAY, added.data.id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -68,13 +92,31 @@ export async function startSession(studentId: string) {
   });
 }
 
+/** Frees this browser's place. */
+async function dropSession() {
+  const current = await cookieSession();
+  if (!current) return;
+  const { error } = await createAdminClient().from("student_sessions").delete().eq("id", current.session);
+  if (error) throw new Error(error.message);
+}
+
 export async function endSession() {
+  await dropSession();
   (await cookies()).delete(COOKIE);
 }
 
 /** ID number of the signed in student, or null. */
 export async function currentStudentId() {
-  return read((await cookies()).get(COOKIE)?.value, "session");
+  const current = await cookieSession();
+  if (!current) return null;
+  const { data, error } = await createAdminClient()
+    .from("student_sessions")
+    .select("id")
+    .eq("id", current.session)
+    .eq("student_id", current.studentId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? current.studentId : null;
 }
 
 /** Same roll with or without leading zeros. */
