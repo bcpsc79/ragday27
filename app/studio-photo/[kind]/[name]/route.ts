@@ -23,7 +23,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/avif",
       // Kept only by this browser, and not for long on a shared phone.
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": "private, max-age=604800, immutable",
       "X-Content-Type-Options": "nosniff",
     },
   });
