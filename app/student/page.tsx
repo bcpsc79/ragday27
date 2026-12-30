@@ -29,10 +29,13 @@ async function Portal() {
   const [uploader, ready] = await Promise.all([studentUploader(), galleryReady()]);
   return (
     <StudentPortal portal={portal}>
-      {uploader?.girl && ready && (
-        <p>
-          <Link className="moz-button rd-btn-primary" href="/gallery/fotofilm/girls">
-            Girls-only photos
+      {ready && (
+        <p className="rd-student__gallery">
+          <Link
+            className="moz-button rd-btn-primary"
+            href={uploader?.girl ? "/gallery/fotofilm/girls" : "/gallery"}
+          >
+            {uploader?.girl ? "Girls-only photos" : "View gallery"}
           </Link>
         </p>
       )}

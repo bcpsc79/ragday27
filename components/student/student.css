@@ -92,3 +92,7 @@
   font-weight: 600;
   color: #d13109;
 }
+
+.rd-page .rd-student p.rd-student__gallery {
+  text-align: center;
+}
