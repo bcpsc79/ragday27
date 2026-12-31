@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
+import { fotofilmId } from "./fotofilm/album";
 import { Suspense } from "react";
-import { Gallery } from "@/components/gallery/gallery";
+import { Gallery, type Studio } from "@/components/gallery/gallery";
 import { Footer } from "@/components/home/footer";
 import { Header } from "@/components/home/header";
 import { Spinner } from "@/components/spinner";
@@ -16,6 +17,23 @@ import "@/components/gallery/gallery.css";
 export type Search = { album?: string; p?: string; view?: string };
 
 const isId = (value?: string) => (value && /^[0-9a-f-]{36}$/i.test(value) ? value : undefined);
+
+/** A few photos from across the studio's album, for its pinned card. */
+async function studioFrames(): Promise<Studio | undefined> {
+  const id = await fotofilmId();
+  if (!id) return;
+  // Public photos only, so the card looks the same to everyone.
+  const { data, error } = await createAdminClient()
+    .from("gallery_photos")
+    .select("thumb_url")
+    .eq("album_id", id)
+    .eq("status", "live")
+    .eq("audience", "all")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  const count = Math.min(5, data.length);
+  return { id, frames: Array.from({ length: count }, (_, i) => data[Math.floor((i * data.length) / count)].thumb_url) };
+}
 
 async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girlsOnly?: boolean }) {
   const who = await viewer();
@@ -34,6 +52,7 @@ async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girls
   let photos: Photo[] = [];
   let albums: Album[] = [];
   let open: Photo | null = null;
+  let studio: Studio | undefined;
   if (ready) {
     const [list, names, one] = await Promise.all([
       seed === undefined ? livePhotos(who, { album, girlsOnly }) : shuffledPhotos(who, seed),
@@ -46,6 +65,7 @@ async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girls
     if (names.error) throw new Error(names.error.message);
     photos = list;
     albums = names.data as Album[];
+    if (view === "albums") studio = await studioFrames();
     open = one;
   }
 
@@ -55,6 +75,7 @@ async function Content({ load, girlsOnly }: { load: () => Promise<Search>; girls
       key={album ?? view}
       initial={!album && photos.length === 0 ? DEMO_PHOTOS : photos}
       albums={albums}
+      studio={studio}
       album={album}
       girlsOnly={girlsOnly}
       view={view}

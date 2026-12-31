@@ -74,9 +74,30 @@ export function Masonry({ photos, onOpen }: { photos: Photo[]; onOpen: (photo: P
   );
 }
 
+/** The studio's album and the photos on its pinned card. */
+export type Studio = { id: string; frames: string[] };
+
+function StudioCard({ album, frames }: { album: Album; frames: string[] }) {
+  return (
+    <Link className="rd-gallery__studio" href={albumPath(album)}>
+      <span className="rd-gallery__frames">
+        {(frames.length ? frames : [album.cover]).map((src) => (
+          <img key={src} src={src} alt="" />
+        ))}
+      </span>
+      <span className="rd-gallery__studio-text">
+        <strong>{album.name}</strong>
+        <span>{album.photos} photos</span>
+        <em>Pinned</em>
+      </span>
+    </Link>
+  );
+}
+
 export function Gallery({
   initial,
   albums,
+  studio,
   album,
   girlsOnly,
   view,
@@ -87,6 +108,7 @@ export function Gallery({
 }: {
   initial: Photo[];
   albums: Album[];
+  studio?: Studio;
   album?: string;
   girlsOnly?: boolean;
   view: GalleryView;
@@ -208,6 +230,8 @@ export function Gallery({
     if (!next) setTimeout(() => router.refresh(), 100);
   };
 
+  const pinned = albums.find((a) => a.id === studio?.id);
+
   return (
     <>
       <div className="rd-gallery__head">
@@ -230,22 +254,25 @@ export function Gallery({
       )}
 
       {view === "albums" ? (
-        <ul className="rd-gallery__folders">
-          {(albums.length
-            ? albums.map((a) => ({
-                ...a,
-                href: albumPath(a),
-              }))
-            : [{ id: "demo", name: "Sample photos", cover: initial[0]?.thumb, href: "/gallery" }]
-          ).map((a) => (
-            <li key={a.id}>
-              <Link href={a.href}>
-                <img src={a.cover} alt="" loading="lazy" />
-                <span>{a.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          {pinned && <StudioCard album={pinned} frames={studio!.frames} />}
+          <ul className="rd-gallery__folders">
+            {(albums.length
+              ? albums.filter((a) => a !== pinned).map((a) => ({
+                  ...a,
+                  href: albumPath(a),
+                }))
+              : [{ id: "demo", name: "Sample photos", cover: initial[0]?.thumb, href: "/gallery" }]
+            ).map((a) => (
+              <li key={a.id}>
+                <Link href={a.href}>
+                  <img src={a.cover} alt="" loading="lazy" />
+                  <span>{a.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <>
           {photos.length === 0 && <p>No photos here yet.</p>}

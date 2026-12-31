@@ -50,6 +50,69 @@
   object-fit: cover;
 }
 
+/* The studio's album, pinned above the folders and drawn as a film strip. */
+.rd-page .rd-gallery__studio {
+  display: block;
+  margin: 1rem 0 1.5rem;
+  background: #000;
+  color: #fff;
+  text-decoration: none;
+}
+
+/* Sprocket holes. */
+.rd-page .rd-gallery__studio::before,
+.rd-page .rd-gallery__studio::after {
+  display: block;
+  height: 0.75rem;
+  margin: 0 0.5rem;
+  padding: 0.5rem 0;
+  background: repeating-linear-gradient(90deg, #fff 0 0.625rem, transparent 0.625rem 1.25rem) content-box;
+  content: "";
+}
+
+.rd-page .rd-gallery__frames {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.rd-page .rd-gallery__frames img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.rd-page .rd-gallery__studio-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 0.75rem 0.25rem;
+}
+
+.rd-page .rd-gallery__studio-text strong {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.rd-page .rd-gallery__studio-text em {
+  margin-left: auto;
+  padding: 0.2rem 0.6rem;
+  background: #f7ec36;
+  color: #000;
+  font-size: 0.8125rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rd-page .rd-gallery__studio:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
 /* Outranks the site's large page headings. */
 .rd-page.rd-redesign .rd-gallery__title {
   margin: 1.5rem 0 0.75rem;
@@ -154,6 +217,10 @@
   }
   .rd-page .rd-gallery__tile {
     border-radius: 8px;
+  }
+  /* Three frames are enough on a narrow screen. */
+  .rd-page .rd-gallery__frames img:nth-child(n + 4) {
+    display: none;
   }
 }
 
